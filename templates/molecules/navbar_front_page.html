@@ -2,15 +2,13 @@
 version of the logo with text if the "bw-nav--expanded" is added to the navbar.{% endcomment %}
 <nav class="bw-nav bw-nav--expanded">
     <div class="container bw-nav__container">
-        {% url 'vs-catalog' as catalog_url %}
-        {% url 'sounds-search' as sounds_search_url %}
-        <form method="get" action="{{ catalog_url|default:sounds_search_url }}">
+        <form method="get" action="{% url "sounds-search" %}">
         <div class="bw-nav__logo-search-container">
             <div class="bw-nav__logo-with-text">
                 <a href="/" class="no-hover"></a>
             </div>
             <div class="input-wrapper">
-                <input name="q" type="search" placeholder="{% if catalog_url %}Buscar VS{% else %}Search sounds...{% endif %}" aria-label="{% if catalog_url %}Buscar VS{% else %}Search sounds{% endif %}" value="{{ query|default: }}" autocomplete="off" />
+                <input name="q" type="search" placeholder="Search sounds..." autocomplete="off" />
             </div>
         </div>
         </form>

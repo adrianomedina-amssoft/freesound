@@ -4,7 +4,17 @@
 {% block navbar %}{% include 'molecules/navbar_front_page.html' %}{% endblock %}
 {% block content %}
 <main class="container v-spacing-5">
-    <h1>Catálogo de VS</h1>
+    <div class="bw-front__hero-container">
+        <header><h1>Catálogo de VS</h1></header>
+        <div class="bw-front__hero-container--search">
+            <form method="get" action="{% url 'vs-catalog' %}">
+                <div class="input-wrapper">
+                    <input name="q" type="search" class="bw-front__hero-search" aria-label="Buscar VS"
+                           placeholder="Buscar VS" value="{{ query }}">
+                </div>
+            </form>
+        </div>
+    </div>
     <ul class="row list-unstyled">
         {% for card in cards %}
         <li class="col-12 col-sm-6 col-lg-4">
