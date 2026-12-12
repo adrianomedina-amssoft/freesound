@@ -39,25 +39,23 @@ def encode_stem(sound, output):
             raise CommandError(f"Could not decode sound {sound.pk}")
     label = sound.original_filename.rsplit(" \u2014 ", 1)[-1]
     return {
-        "id": sound.pk, "label": label, "muted": label.casefold() in {"clique", "guia"},
+        "id": sound.pk, "label": label,
         "samples": total, "peak": peak / 32768,
     }
 
 
 def build_mix(sounds, manifest, directory):
-    audible = {stem["id"] for stem in manifest["stems"] if not stem["muted"]}
-    inputs = [sound for sound in sounds if sound.pk in audible]
-    if not inputs:
-        raise CommandError("Pack has no audible tracks")
+    if not sounds:
+        raise CommandError("Pack has no tracks")
     command = ["ffmpeg", "-nostdin", "-loglevel", "error"]
-    for sound in inputs:
+    for sound in sounds:
         command += ["-i", sound.locations("path")]
     filters = [
         f"[{i}:a]aformat=sample_fmts=s16:sample_rates={RATE}:channel_layouts=stereo[a{i}]"
-        for i in range(len(inputs))
+        for i in range(len(sounds))
     ]
-    sources = "".join(f"[a{i}]" for i in range(len(inputs)))
-    filters.append(f"{sources}amix=inputs={len(inputs)}:normalize=0,volume={manifest['gain']}[mix]")
+    sources = "".join(f"[a{i}]" for i in range(len(sounds)))
+    filters.append(f"{sources}amix=inputs={len(sounds)}:normalize=0,volume={manifest['gain']}[mix]")
     temporary = directory / f"mix-{uuid4().hex}.mp3"
     try:
         subprocess.run(command + [

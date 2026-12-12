@@ -3,7 +3,9 @@
 {% load display_sound %}
 {% load bw_templatetags %}
 
-{% if size == 'small' %}
+{% if vs_card %}
+    {% include 'sounds/vs_card.html' with card=vs_card %}
+{% elif size == 'small' %}
     <div class="bw-display-pack v-spacing-3">
         <div class="bw-carousel-container">
             <div class="bw-carousel-wrapper">

@@ -20,6 +20,7 @@
 
 
 from django import template
+from django.conf import settings
 
 from sounds.models import Pack
 
@@ -51,11 +52,17 @@ def display_pack(context, pack, size="small", show_bookmark_similarity_buttons=T
             pack = None
 
     request = context.get("request")
+    vs_card = None
+    if pack is not None and settings.ROOT_URLCONF == "deployment_urls":
+        from sounds.multitrack import vs_cards
+
+        vs_card = next(iter(vs_cards([pack])), None)
 
     # Add 'request' to the returned context dictionary below so when the display_sound templatetag is called inside
     # display_pack templatetag it is given request in the context as well.
     return {
         "pack": pack,
+        "vs_card": vs_card,
         "size": size,
         "request": request,
         "show_bookmark_similarity_buttons": show_bookmark_similarity_buttons,
