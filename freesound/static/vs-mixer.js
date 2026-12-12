@@ -31,8 +31,12 @@
     channels.forEach((channel) => {
       const audible = solo === null ? !channel.muted : solo === channel.id;
       if (context) channel.gain.gain.setTargetAtTime(+audible, context.currentTime, 0.005);
-      root.querySelector('[data-mute="' + channel.id + '"]').setAttribute('aria-pressed', channel.muted);
-      root.querySelector('[data-solo="' + channel.id + '"]').setAttribute('aria-pressed', solo === channel.id);
+      for (const [control, pressed] of [['mute', channel.muted], ['solo', solo === channel.id]]) {
+        const button = root.querySelector('[data-' + control + '="' + channel.id + '"]');
+        button.setAttribute('aria-pressed', pressed);
+        button.classList.toggle('btn-primary', pressed);
+        button.classList.toggle('btn-secondary', !pressed);
+      }
     });
   };
 
@@ -170,6 +174,7 @@
       applyMix();
     });
   });
+  applyMix();
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && active) { stop(); status.textContent = ''; }
   });
