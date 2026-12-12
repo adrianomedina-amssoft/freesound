@@ -6,8 +6,8 @@ from uuid import uuid4
 
 from django.core.management.base import BaseCommand, CommandError
 
-from sounds.models import Sound
-from sounds.multitrack import preview_root
+from sounds.models import Pack, Sound
+from sounds.multitrack import manifest_for, preview_root
 
 RATE = 24000
 SECONDS = 8
@@ -41,17 +41,50 @@ def encode_stem(sound, output):
     }
 
 
+def build_mix(sounds, manifest, directory):
+    audible = {stem["id"] for stem in manifest["stems"] if not stem["muted"]}
+    inputs = [sound for sound in sounds if sound.pk in audible]
+    if not inputs:
+        raise CommandError("Pack has no audible tracks")
+    command = ["ffmpeg", "-nostdin", "-loglevel", "error"]
+    for sound in inputs:
+        command += ["-i", sound.locations("path")]
+    filters = [
+        f"[{i}:a]aformat=sample_fmts=s16:sample_rates={RATE}:channel_layouts=stereo[a{i}]"
+        for i in range(len(inputs))
+    ]
+    sources = "".join(f"[a{i}]" for i in range(len(inputs)))
+    filters.append(f"{sources}amix=inputs={len(inputs)}:normalize=0,volume={manifest['gain']}[mix]")
+    temporary = directory / f"mix-{uuid4().hex}.mp3"
+    try:
+        subprocess.run(command + [
+            "-filter_complex", ";".join(filters), "-map", "[mix]",
+            "-c:a", "libmp3lame", "-b:a", "128k", str(temporary),
+        ], check=True)
+        temporary.replace(directory / "mix.mp3")
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
 class Command(BaseCommand):
     help = "Build and activate synchronized previews for a published VS pack."
 
     def add_arguments(self, parser):
         parser.add_argument("pack_id", type=int)
+        parser.add_argument("--mix-only", action="store_true")
 
     def handle(self, pack_id, **options):
         sounds = list(Sound.public.filter(pack_id=pack_id, pack__is_deleted=False).order_by("id"))
         if not sounds:
             raise CommandError("Pack has no public sounds")
         directory = preview_root() / str(pack_id)
+        if options["mix_only"]:
+            manifest = manifest_for(Pack.objects.get(pk=pack_id))
+            if not manifest:
+                raise CommandError("Pack has no current multitrack manifest")
+            build_mix(sounds, manifest, directory / manifest["version"])
+            self.stdout.write(f"Pack {pack_id}: stereo mix ready")
+            return
         version = uuid4().hex
         output = directory / version
         output.mkdir(parents=True)
@@ -67,6 +100,7 @@ class Command(BaseCommand):
             "chunks": (samples + RATE * SECONDS - 1) // (RATE * SECONDS),
             "gain": min(1, 0.95 / peak) if peak else 1, "stems": stems,
         }
+        build_mix(sounds, manifest, output)
         temporary = directory / f"{version}.json"
         temporary.write_text(json.dumps(manifest), encoding="utf-8")
         temporary.replace(directory / "manifest.json")

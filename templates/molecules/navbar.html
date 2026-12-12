@@ -2,19 +2,18 @@
  search input box. Some pages can implement their customized versions of the navbar.{% endcomment %}
 <nav class="bw-nav">
     <div class="container bw-nav__container">
-        <form method="get" action="/search/">
+        {% url 'vs-catalog' as vs_catalog_url %}
+        <form method="get" action="{{ vs_catalog_url|default:'/search/' }}">
         <div class="bw-nav__logo-search-container">
             <div class="bw-nav__logo">
                 <a href="/" class="no-hover"></a>
             </div>
             <div class="input-wrapper">
-                <input name="q" type="search" placeholder="Search sounds..." autocomplete="off" />
+                <input name="q" type="search" placeholder="{% if vs_catalog_url %}Buscar VS{% else %}Search sounds...{% endif %}" aria-label="{% if vs_catalog_url %}Buscar VS{% else %}Search sounds{% endif %}" autocomplete="off" />
             </div>
         </div>
         </form>
         <ul class="bw-nav__actions" role="menu">
-            {% url 'vs-catalog' as vs_catalog_url %}
-            {% if vs_catalog_url %}<li><a href="{{ vs_catalog_url }}" class="bw-link--black">Catálogo de VS</a></li>{% endif %}
             {% include 'molecules/navbar_common_actions.html' %}
             {% include 'molecules/navbar_user_section.html' %}
         </ul>

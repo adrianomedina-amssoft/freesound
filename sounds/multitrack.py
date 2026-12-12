@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 
 from django.conf import settings
-from django.http import Http404, HttpResponse
+from django.http import Http404, HttpResponse, HttpResponseRedirect
 from django.shortcuts import render
 from django.urls import reverse
 from django.views.decorators.http import require_safe
@@ -22,7 +22,7 @@ def manifest_for(pack):
     ids = {stem["id"] for stem in manifest["stems"]}
     if ids != set(Sound.public.filter(pack=pack).values_list("id", flat=True)):
         return None
-    manifest["base"] = reverse("vs-catalog") + f"preview/{pack.pk}/{manifest['version']}/"
+    manifest["base"] = reverse("vs-catalog-legacy") + f"preview/{pack.pk}/{manifest['version']}/"
     return manifest
 
 
@@ -31,7 +31,38 @@ def catalog(request):
     query = request.GET.get("q", "").strip()[:120]
     ids = [int(p.parent.name) for p in preview_root().glob("*/manifest.json") if p.parent.name.isdecimal()]
     packs = Pack.objects.filter(pk__in=ids, is_deleted=False, name__icontains=query).select_related("user")
-    return render(request, "sounds/vs_catalog.html", {"packs": [p for p in packs if manifest_for(p)], "query": query})
+    cards = []
+    for pack in packs:
+        if manifest := manifest_for(pack):
+            version = manifest["version"]
+            ready = (preview_root() / str(pack.pk) / version / "mix.mp3").is_file()
+            cards.append({
+                "pack": pack,
+                "mix": reverse("vs-mix", args=[pack.pk, version]) if ready else "",
+                "duration": f'{int(manifest["duration"]) // 60}:{int(manifest["duration"]) % 60:02d}',
+            })
+    return render(request, "sounds/vs_catalog.html", {"cards": cards, "query": query})
+
+
+@require_safe
+def legacy_catalog(request):
+    query = request.GET.urlencode()
+    return HttpResponseRedirect(reverse("vs-catalog") + (f"?{query}" if query else ""))
+
+
+@require_safe
+def mix(request, pack_id, version):
+    pack = Pack.objects.filter(pk=pack_id, is_deleted=False).first()
+    manifest = manifest_for(pack) if pack else None
+    if not manifest or version != manifest["version"]:
+        raise Http404
+    relative = f"{pack_id}/{version}/mix.mp3"
+    if not (preview_root() / relative).is_file():
+        raise Http404
+    response = HttpResponse(content_type="audio/mpeg")
+    response["X-Accel-Redirect"] = f"/secret/multitrack/{relative}"
+    response["Cache-Control"] = "no-store"
+    return response
 
 
 @require_safe

@@ -1,19 +1,28 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Catálogo de VS{% endblock %}
 {% block content %}
 <main class="container v-spacing-5">
     <h1>Catálogo de VS</h1>
-    <form method="get" class="v-spacing-3">
-        <label for="vs-query">Buscar por título</label>
-        <input id="vs-query" type="search" name="q" value="{{ query }}">
-        <button class="btn-primary" type="submit">Buscar</button>
-    </form>
+    <audio id="vs-catalog-audio" preload="none"></audio>
+    <p id="vs-catalog-status" role="status" hidden></p>
     <ul class="list-unstyled">
-        {% for pack in packs %}
-            <li class="v-spacing-3"><a class="btn-secondary display-inline-block" href="{{ pack.get_absolute_url }}">{{ pack.name }}</a></li>
+        {% for card in cards %}
+            <li class="v-spacing-3">
+                <article class="padding-3 border rounded">
+                    <h2>{{ card.pack.name }}</h2>
+                    <p>{{ card.duration }}</p>
+                    {% if card.mix %}
+                    <button class="btn-primary" type="button" data-vs-mix="{{ card.mix }}"
+                            data-title="{{ card.pack.name }}" disabled>Reproduzir</button>
+                    {% endif %}
+                    <a class="btn-secondary display-inline-block" href="{{ card.pack.get_absolute_url }}">Abrir faixas</a>
+                </article>
+            </li>
         {% empty %}
             <li>Nenhum VS encontrado.</li>
         {% endfor %}
     </ul>
 </main>
+<script src="{% static 'vs-catalog.js' %}" defer></script>
 {% endblock %}

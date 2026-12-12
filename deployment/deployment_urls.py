@@ -23,7 +23,9 @@ def upload_preview(request, user_id, digest, filename):
     return response
 
 urlpatterns = [
-    path("vs/", multitrack.catalog, name="vs-catalog"),
+    path("", multitrack.catalog, name="vs-catalog"),
+    path("vs/", multitrack.legacy_catalog, name="vs-catalog-legacy"),
+    path("vs/mix/<int:pack_id>/<str:version>/", multitrack.mix, name="vs-mix"),
     path("vs/preview/<int:pack_id>/<str:version>/<int:sound_id>/<int:chunk>/", multitrack.preview),
     path("data/processing_before_description/<int:user_id>/<str:digest>/<str:filename>", upload_preview),
     *upstream_urls,
