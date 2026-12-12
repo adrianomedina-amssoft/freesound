@@ -1019,7 +1019,19 @@ def pack(request, username, pack_id):
     if settings.ROOT_URLCONF == "deployment_urls":
         from sounds.multitrack import manifest_for
 
-        tvars["multitrack"] = manifest_for(pack)
+        if manifest := manifest_for(pack):
+            public_sounds = Sound.public.filter(pack=pack).in_bulk()
+            for stem in manifest["stems"]:
+                sound = public_sounds.get(stem["id"])
+                stem["wave"] = sound.locations("display.wave.M.url") if sound else ""
+                label = stem["label"].casefold()
+                stem["icon"] = (
+                    "strings" if label.startswith(("guitarra", "violão", "baixo")) else
+                    "keys" if label.startswith(("teclado", "órgão")) else
+                    "drums" if label.startswith(("bateria", "percussão")) else
+                    "click" if label == "clique" else "guide" if label == "guia" else "wave"
+                )
+            tvars["multitrack"] = manifest
     return render(request, "sounds/pack.html", tvars)
 
 

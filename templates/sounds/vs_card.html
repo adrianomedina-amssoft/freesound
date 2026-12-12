@@ -1,0 +1,16 @@
+{% load bw_templatetags l10n %}
+<article class="bw-display-pack v-spacing-3">
+                {% if card.mix %}
+                <div class="bw-player" data-size="{% if card.wave and card.spectrum %}small{% else %}minimal{% endif %}"
+                     data-vs-preview="true" data-mp3="{{ card.mix }}" data-title="{{ card.pack.name }}"
+                     data-duration="{{ card.seconds|unlocalize }}" data-waveform="{{ card.wave }}" data-spectrum="{{ card.spectrum }}"
+                     data-collection="false" data-bookmark="false" data-similar-sounds="false" data-remix-group="false"></div>
+                {% endif %}
+                <div class="between line-height-percentage-150 v-spacing-top-1">
+                    <h2 class="text-18 ellipsis">
+                        {% bw_icon 'stack' 'text-light-grey h-spacing-1' %}
+                        <a class="bw-link--black" href="{{ card.pack.get_absolute_url }}">{{ card.pack.name }}</a>
+                    </h2>
+                </div>
+                <a class="bw-link--grey" href="{{ card.pack.get_absolute_url }}">Abrir faixas</a>
+            </article>

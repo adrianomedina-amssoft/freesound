@@ -31,7 +31,7 @@
   let timer;
   const buffers = new Map();
   const playing = new Set();
-  const channels = manifest.stems.map((stem) => ({ ...stem }));
+  const channels = manifest.stems.map((stem) => ({ ...stem, muted: false }));
 
   const applyMix = () => {
     channels.forEach((channel) => {
@@ -49,6 +49,7 @@
   function updateTime(value) {
     position = Math.max(0, Math.min(value, manifest.duration));
     seek.value = position;
+    root.style.setProperty("--vs-position", (100 * position / manifest.duration) + "%");
     const whole = Math.floor(position);
     time.textContent = Math.floor(whole / 60) + ':' + String(whole % 60).padStart(2, '0');
   }
@@ -161,11 +162,23 @@
   play.addEventListener('click', () => {
     if (active) { stop(); status.textContent = ''; } else { start(); }
   });
-  seek.addEventListener('input', () => {
+  function jump(value) {
     const resume = active;
     stop();
-    updateTime(Number(seek.value));
+    updateTime(value);
     if (resume && position < manifest.duration) start();
+  }
+
+  seek.addEventListener('input', () => jump(Number(seek.value)));
+  root.querySelectorAll('[data-wave-seek]').forEach((wave) => {
+    wave.addEventListener('click', (event) => {
+      if (event.detail === 0) {
+        seek.focus();
+        return;
+      }
+      const box = wave.getBoundingClientRect();
+      jump((event.clientX - box.left) / box.width * manifest.duration);
+    });
   });
   root.querySelectorAll('[data-mute],[data-solo]').forEach((button) => {
     button.disabled = false;

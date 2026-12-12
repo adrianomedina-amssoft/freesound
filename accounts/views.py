@@ -1412,7 +1412,20 @@ def charts(request):
 @redirect_if_old_username
 def account(request, username):
     user = get_parameter_user_or_404(request)
-    latest_sounds = list(Sound.objects.bulk_sounds_for_user(user.id, settings.SOUNDS_PER_PAGE_PROFILE_PACK_PAGE))
+    cards = []
+    has_ordinary_packs = True
+    latest_sounds = Sound.objects.bulk_sounds_for_user(user.id)
+    if settings.ROOT_URLCONF == "deployment_urls":
+        from sounds.multitrack import vs_cards, vs_packs
+
+        registered = vs_packs().filter(user=user)
+        latest_sounds = latest_sounds.exclude(pack_id__in=registered.values("pk"))
+        cards = vs_cards(registered)
+        if cards:
+            has_ordinary_packs = Pack.objects.filter(user=user, is_deleted=False, num_sounds__gt=0).exclude(
+                pk__in=registered.values("pk")
+            ).exists()
+    latest_sounds = list(latest_sounds[:settings.SOUNDS_PER_PAGE_PROFILE_PACK_PAGE])
     following = follow_utils.get_users_following_qs(user)
     followers = follow_utils.get_users_followers_qs(user)
     following_tags = follow_utils.get_tags_following_qs(user)
@@ -1451,6 +1464,8 @@ def account(request, username):
         "home": request.user == user,
         "user": user,
         "latest_sounds": latest_sounds,
+        "vs_cards": cards,
+        "has_ordinary_packs": has_ordinary_packs,
         "follow_user_url": follow_user_url,
         "following": following,
         "followers": followers,
@@ -1494,6 +1509,10 @@ def account_latest_packs_section(request, username):
         # Note we don't pass latest packs data because it is requested from the template
         # if there is no cache available
     }
+    if settings.ROOT_URLCONF == "deployment_urls":
+        from sounds.multitrack import vs_packs
+
+        tvars["excluded_vs_pack_ids"] = set(vs_packs().filter(user=user).values_list("pk", flat=True))
     return render(request, "accounts/account_latest_packs_section.html", tvars)
 
 

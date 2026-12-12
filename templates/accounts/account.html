@@ -146,15 +146,25 @@
         <div class="divider-light"></div>
         <div class="row bw-profile__taps_nav">
             <ol>
-                <li class="active" data-toggle="tap" data-target="#sounds">Latest sounds</li>
-                <li data-toggle="tap" data-target="#packs">Latest packs</li>
+                {% if vs_cards %}<li class="active" data-toggle="tap" data-target="#vs">VS</li>{% endif %}
+                {% if not vs_cards or latest_sounds %}<li {% if not vs_cards %}class="active"{% endif %} data-toggle="tap" data-target="#sounds">Latest sounds</li>{% endif %}
+                {% if has_ordinary_packs %}<li data-toggle="tap" data-target="#packs">Latest packs</li>{% endif %}
                 {% comment %}<li data-toggle="tap" data-target="#tapDownloaded">Downloads</li>{% endcomment %}
             </ol>
         </div>
         <div class="divider-light"></div>
         <div class="row">
             <div class="col-md-8 v-spacing-top-4">
-                <div class="bw-profile__tap_container bw-profile__tap_container__active" id="sounds">
+                {% if vs_cards %}
+                <div class="bw-profile__tap_container bw-profile__tap_container__active" id="vs">
+                    <div class="row">
+                    {% for card in vs_cards %}
+                        <div class="col-12 col-sm-6">{% include "sounds/vs_card.html" %}</div>
+                    {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+                <div class="bw-profile__tap_container {% if not vs_cards %}bw-profile__tap_container__active{% endif %}" id="sounds">
                     {% if latest_sounds %}
                         <div class="row">
                             {% for sound in latest_sounds %}
@@ -185,10 +195,14 @@
             </div>
             <aside class="col-md-4 col-extra-left-padding-middle-md bw-profile__sections">
                 <div class="divider-light v-spacing-top-6 v-spacing-5 d-md-none"></div>
+                {% if vs_cards %}
+                <section class="v-spacing-top-4">{{ vs_cards|length }} VS</section>
+                {% else %}
                 <section class="bw-profile__section_stats v-spacing-top-4 async-section"
                     data-async-section-content-url="{% url 'account-stats-section' user.username %}?ajax=1">
                     <img width="12px" height="12px" src="{% static 'bw-frontend/public/bw_indicator.gif' %}">
                 </section>
+                {% endif %}
                 {% if last_geotags_serialized %}
                 <div class="divider-light"></div>
                 <section id="latest_geotags" class="v-spacing-top-4 v-spacing-4" data-map-loaded="false">

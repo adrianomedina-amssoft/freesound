@@ -26,11 +26,12 @@ def manifest_for(pack):
     return manifest
 
 
-@require_safe
-def catalog(request):
-    query = request.GET.get("q", "").strip()[:120]
+def vs_packs():
     ids = [int(p.parent.name) for p in preview_root().glob("*/manifest.json") if p.parent.name.isdecimal()]
-    packs = Pack.objects.filter(pk__in=ids, is_deleted=False, name__icontains=query).select_related("user")
+    return Pack.objects.filter(pk__in=ids, is_deleted=False).select_related("user")
+
+
+def vs_cards(packs):
     cards = []
     for pack in packs:
         if manifest := manifest_for(pack):
@@ -46,7 +47,15 @@ def catalog(request):
                             if (preview_root() / str(pack.pk) / version / "spectrum.jpg").is_file() else "",
                 "duration": f'{int(manifest["duration"]) // 60}:{int(manifest["duration"]) % 60:02d}',
             })
-    return render(request, "sounds/vs_catalog.html", {"cards": cards, "query": query})
+    return cards
+
+
+@require_safe
+def catalog(request):
+    query = request.GET.get("q", "").strip()[:120]
+    return render(request, "sounds/vs_catalog.html", {
+        "cards": vs_cards(vs_packs().filter(name__icontains=query)), "query": query,
+    })
 
 
 @require_safe

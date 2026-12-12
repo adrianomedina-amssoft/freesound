@@ -1,14 +1,14 @@
 {% load display_pack %}
 {% load cache %}
-{% cache 43200 bw_user_profile_latest_packs_section user.id is_authenticated %}
+{% cache 43200 bw_user_profile_latest_packs_section user.id is_authenticated excluded_vs_pack_ids %}
 {% with user.profile.get_latest_packs_for_profile_page as latest_packs %}
 {% if latest_packs %}
     <div class="row">
-        {% for pack in latest_packs %}
+        {% for pack in latest_packs %}{% if pack.id not in excluded_vs_pack_ids %}
             <div class="col-6 col-lg-4">
                 {% display_pack pack %}
             </div>
-        {% endfor %}
+        {% endif %}{% endfor %}
     </div>
     <div class="v-spacing-top-4 text-center">
         <a class="no-hover" href="{{ user.profile.get_user_packs_in_search_url }}"><button class="btn-primary">See all packs by {{ user.username }}</button></a>
