@@ -1,0 +1,23 @@
+{% load static %}
+<section class="v-spacing-top-5" id="vs-mixer">
+    <a href="{% url 'vs-catalog' %}">Catálogo de VS</a>
+    <h2>Prévia multitrack</h2>
+    <button type="button" class="btn-primary" data-play disabled>Reproduzir</button>
+    <label class="d-block v-spacing-top-2" for="vs-position">Posição na faixa</label>
+    <input id="vs-position" class="w-100" type="range" min="0" max="1" value="0" step="0.1" disabled>
+    <p data-time>0:00</p>
+    <p data-status role="status"></p>
+    <ul class="list-unstyled">
+        {% for stem in multitrack.stems %}
+        <li class="d-flex justify-content-between align-items-center v-spacing-2">
+            <span>{{ stem.label }}</span>
+            <span>
+                <button type="button" class="btn-secondary" data-mute="{{ stem.id }}" aria-label="Mute {{ stem.label }}" aria-pressed="{% if stem.muted %}true{% else %}false{% endif %}" disabled>Mute</button>
+                <button type="button" class="btn-secondary" data-solo="{{ stem.id }}" aria-label="Solo {{ stem.label }}" aria-pressed="false" disabled>Solo</button>
+            </span>
+        </li>
+        {% endfor %}
+    </ul>
+    {{ multitrack|json_script:"vs-manifest" }}
+    <script src="{% static 'vs-mixer.js' %}" defer></script>
+</section>

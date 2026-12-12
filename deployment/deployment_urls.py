@@ -4,6 +4,7 @@ from django.urls import path
 from pathlib import Path
 import re
 from freesound.urls import urlpatterns as upstream_urls
+from sounds import multitrack
 
 def upload_preview(request, user_id, digest, filename):
     if (
@@ -22,6 +23,8 @@ def upload_preview(request, user_id, digest, filename):
     return response
 
 urlpatterns = [
+    path("vs/", multitrack.catalog, name="vs-catalog"),
+    path("vs/preview/<int:pack_id>/<str:version>/<int:sound_id>/<int:chunk>/", multitrack.preview),
     path("data/processing_before_description/<int:user_id>/<str:digest>/<str:filename>", upload_preview),
     *upstream_urls,
 ]

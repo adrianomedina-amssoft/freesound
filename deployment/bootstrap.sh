@@ -1,5 +1,5 @@
 set -euo pipefail
-for folder in avatars displays previews sounds packs uploads csv analysis tmp_uploads tmp_processing processing_before_description data_packs archived_data cdn_sounds _mail _cache; do
+for folder in multitrack avatars displays previews sounds packs uploads csv analysis tmp_uploads tmp_processing processing_before_description data_packs archived_data cdn_sounds _mail _cache; do
     install -d -o fsweb -g fsweb "/freesound-data/$folder"
 done
 chmod 700 /freesound-data/_mail

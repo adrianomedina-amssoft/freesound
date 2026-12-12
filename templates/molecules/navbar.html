@@ -13,6 +13,8 @@
         </div>
         </form>
         <ul class="bw-nav__actions" role="menu">
+            {% url 'vs-catalog' as vs_catalog_url %}
+            {% if vs_catalog_url %}<li><a href="{{ vs_catalog_url }}" class="bw-link--black">Catálogo de VS</a></li>{% endif %}
             {% include 'molecules/navbar_common_actions.html' %}
             {% include 'molecules/navbar_user_section.html' %}
         </ul>

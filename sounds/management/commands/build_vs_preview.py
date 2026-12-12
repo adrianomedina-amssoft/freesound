@@ -1,0 +1,73 @@
+import json
+import subprocess
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from uuid import uuid4
+
+from django.core.management.base import BaseCommand, CommandError
+
+from sounds.models import Sound
+from sounds.multitrack import preview_root
+
+RATE = 24000
+SECONDS = 8
+FRAME_BYTES = 4
+
+
+def encode_stem(sound, output):
+    directory = output / str(sound.pk)
+    directory.mkdir()
+    total = 0
+    peak = 0
+    command = ["ffmpeg", "-nostdin", "-loglevel", "error", "-i", sound.locations("path"),
+               "-ar", str(RATE), "-ac", "2", "-f", "s16le", "pipe:1"]
+    with subprocess.Popen(command, stdout=subprocess.PIPE) as source:
+        index = 0
+        while pcm := source.stdout.read(RATE * SECONDS * FRAME_BYTES):
+            total += len(pcm) // FRAME_BYTES
+            peak = max(peak, max(abs(sample) for sample in memoryview(pcm).cast("h")))
+            subprocess.run(
+                ["ffmpeg", "-nostdin", "-loglevel", "error", "-f", "s16le", "-ar", str(RATE), "-ac", "2",
+                 "-i", "pipe:0", "-c:a", "flac", str(directory / f"{index}.flac")],
+                input=pcm, check=True,
+            )
+            index += 1
+        if source.wait() or not total:
+            raise CommandError(f"Could not decode sound {sound.pk}")
+    label = sound.original_filename.rsplit(" \u2014 ", 1)[-1]
+    return {
+        "id": sound.pk, "label": label, "muted": label.casefold() in {"clique", "guia"},
+        "samples": total, "peak": peak / 32768,
+    }
+
+
+class Command(BaseCommand):
+    help = "Build and activate synchronized previews for a published VS pack."
+
+    def add_arguments(self, parser):
+        parser.add_argument("pack_id", type=int)
+
+    def handle(self, pack_id, **options):
+        sounds = list(Sound.public.filter(pack_id=pack_id, pack__is_deleted=False).order_by("id"))
+        if not sounds:
+            raise CommandError("Pack has no public sounds")
+        directory = preview_root() / str(pack_id)
+        version = uuid4().hex
+        output = directory / version
+        output.mkdir(parents=True)
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            stems = list(pool.map(lambda sound: encode_stem(sound, output), sounds))
+        lengths = {stem.pop("samples") for stem in stems}
+        if len(lengths) != 1:
+            raise CommandError("Stems must have equal decoded durations to share a timeline")
+        samples = lengths.pop()
+        peak = sum(stem.pop("peak") for stem in stems)
+        manifest = {
+            "version": version, "duration": samples / RATE, "seconds": SECONDS,
+            "chunks": (samples + RATE * SECONDS - 1) // (RATE * SECONDS),
+            "gain": min(1, 0.95 / peak) if peak else 1, "stems": stems,
+        }
+        temporary = directory / f"{version}.json"
+        temporary.write_text(json.dumps(manifest), encoding="utf-8")
+        temporary.replace(directory / "manifest.json")
+        self.stdout.write(f"Pack {pack_id}: {len(stems)} stems, {manifest['chunks']} segments each")

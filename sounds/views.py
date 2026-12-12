@@ -1016,6 +1016,10 @@ def pack(request, username, pack_id):
         "geotags_in_pack_serialized": geotags_in_pack_serialized,
         "download_limit_reached": user_download_limit_reached(request),
     }
+    if settings.ROOT_URLCONF == "deployment_urls":
+        from sounds.multitrack import manifest_for
+
+        tvars["multitrack"] = manifest_for(pack)
     return render(request, "sounds/pack.html", tvars)
 
 

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Catálogo de VS{% endblock %}
+{% block content %}
+<main class="container v-spacing-5">
+    <h1>Catálogo de VS</h1>
+    <form method="get" class="v-spacing-3">
+        <label for="vs-query">Buscar por título</label>
+        <input id="vs-query" type="search" name="q" value="{{ query }}">
+        <button class="btn-primary" type="submit">Buscar</button>
+    </form>
+    <ul class="list-unstyled">
+        {% for pack in packs %}
+            <li class="v-spacing-3"><a class="btn-secondary display-inline-block" href="{{ pack.get_absolute_url }}">{{ pack.name }}</a></li>
+        {% empty %}
+            <li>Nenhum VS encontrado.</li>
+        {% endfor %}
+    </ul>
+</main>
+{% endblock %}
