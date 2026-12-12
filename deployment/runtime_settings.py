@@ -12,3 +12,5 @@ EMAIL_BACKEND = "django.core.mail.backends.filebased.EmailBackend"
 EMAIL_FILE_PATH = "/freesound-data/_mail"
 
 ROOT_URLCONF = "deployment_urls"
+
+BUILD_DOWNLOAD_ZIP_IN_DJANGO = True

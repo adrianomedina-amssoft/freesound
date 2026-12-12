@@ -23,9 +23,12 @@ from __future__ import annotations
 import datetime
 import random
 import zlib
+from tempfile import TemporaryFile
 from typing import TYPE_CHECKING
+from zipfile import ZipFile
 
-from django.http import HttpResponse
+from django.conf import settings
+from django.http import FileResponse, HttpResponse
 from django.utils import timezone
 
 if TYPE_CHECKING:
@@ -52,6 +55,20 @@ def download_sounds(
     Returns:
         information of the wav files of the sounds and a text file with the license
     """
+    if getattr(settings, "BUILD_DOWNLOAD_ZIP_IN_DJANGO", False):
+        archive = TemporaryFile()
+        try:
+            with ZipFile(archive, "w") as zip_file:
+                zip_file.writestr("_readme_and_license.txt", licenses_file_content)
+                for sound in sounds_list:
+                    path, name, _ = prepare_sendfile_arguments_for_sound_download(sound)
+                    zip_file.write(path, name)
+            archive.seek(0)
+            return FileResponse(archive, as_attachment=True, filename=download_filename, content_type="application/zip")
+        except Exception:
+            archive.close()
+            raise
+
     license_crc = zlib.crc32(licenses_file_content.encode("UTF-8")) & 0xFFFFFFFF
     filelist = "%02x %i %s %s\r\n" % (
         license_crc,
