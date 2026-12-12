@@ -39,6 +39,11 @@ def catalog(request):
             cards.append({
                 "pack": pack,
                 "mix": reverse("vs-mix", args=[pack.pk, version]) if ready else "",
+                "seconds": manifest["duration"],
+                "wave": reverse("vs-mix-display", args=[pack.pk, version, "wave.png"])
+                        if (preview_root() / str(pack.pk) / version / "wave.png").is_file() else "",
+                "spectrum": reverse("vs-mix-display", args=[pack.pk, version, "spectrum.jpg"])
+                            if (preview_root() / str(pack.pk) / version / "spectrum.jpg").is_file() else "",
                 "duration": f'{int(manifest["duration"]) // 60}:{int(manifest["duration"]) % 60:02d}',
             })
     return render(request, "sounds/vs_catalog.html", {"cards": cards, "query": query})
@@ -51,15 +56,18 @@ def legacy_catalog(request):
 
 
 @require_safe
-def mix(request, pack_id, version):
+def mix(request, pack_id, version, display="mix.mp3"):
+    content_types = {"mix.mp3": "audio/mpeg", "wave.png": "image/png", "spectrum.jpg": "image/jpeg"}
+    if display not in content_types:
+        raise Http404
     pack = Pack.objects.filter(pk=pack_id, is_deleted=False).first()
     manifest = manifest_for(pack) if pack else None
     if not manifest or version != manifest["version"]:
         raise Http404
-    relative = f"{pack_id}/{version}/mix.mp3"
+    relative = f"{pack_id}/{version}/{display}"
     if not (preview_root() / relative).is_file():
         raise Http404
-    response = HttpResponse(content_type="audio/mpeg")
+    response = HttpResponse(content_type=content_types[display])
     response["X-Accel-Redirect"] = f"/secret/multitrack/{relative}"
     response["Cache-Control"] = "no-store"
     return response

@@ -166,7 +166,7 @@ export const createAudioElement = parentNode => {
   oggSource.setAttribute('src', ogg);
   oggSource.setAttribute('type', 'audio/ogg');
   audioElement.appendChild(mp3Source);
-  audioElement.appendChild(oggSource);
+  if (ogg) audioElement.appendChild(oggSource);
 
   audioElement.addEventListener('play', () => {
     usePlayingStatus(audioElement, parentNode);

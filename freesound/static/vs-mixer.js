@@ -3,6 +3,12 @@
   if (!root) return;
   const manifest = JSON.parse(document.getElementById('vs-manifest').textContent);
   const play = root.querySelector('[data-play]');
+  const playLabel = play.querySelector('[data-play-label]');
+  const playIcon = play.querySelector('i');
+  const setPlaying = (playing) => {
+    playLabel.textContent = playing ? 'Pausar' : 'Reproduzir';
+    playIcon.className = playing ? 'bw-icon-pause' : 'bw-icon-play';
+  };
   const seek = root.querySelector('input[type=range]');
   const time = root.querySelector('[data-time]');
   const status = root.querySelector('[data-status]');
@@ -54,7 +60,7 @@
     playing.forEach((source) => source.stop());
     playing.clear();
     buffers.clear();
-    play.textContent = 'Reproduzir';
+    setPlaying(false);
   }
 
   function load(index) {
@@ -132,7 +138,7 @@
     generation = new AbortController();
     const controller = generation;
     active = true;
-    play.textContent = 'Pausar';
+    setPlaying(true);
     status.textContent = 'Carregando prévia…';
     context.resume().then(() => {
       if (controller.signal.aborted) return;

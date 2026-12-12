@@ -2,12 +2,15 @@ import json
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from uuid import uuid4
 
 from django.core.management.base import BaseCommand, CommandError
 
 from sounds.models import Pack, Sound
 from sounds.multitrack import manifest_for, preview_root
+from utils.audioprocessing.color_schemes import BEASTWHOOSH_COLOR_SCHEME
+from utils.audioprocessing.processing import create_wave_images
 
 RATE = 24000
 SECONDS = 8
@@ -66,24 +69,44 @@ def build_mix(sounds, manifest, directory):
         temporary.unlink(missing_ok=True)
 
 
+def build_displays(directory):
+    with TemporaryDirectory(dir=directory) as temporary:
+        work = Path(temporary)
+        pcm = work / "mix.wav"
+        subprocess.run([
+            "ffmpeg", "-nostdin", "-loglevel", "error", "-i", str(directory / "mix.mp3"),
+            "-c:a", "pcm_s16le", str(pcm),
+        ], check=True)
+        wave, spectrum = work / "wave.png", work / "spectrum.jpg"
+        create_wave_images(str(pcm), str(wave), str(spectrum), 780, 301, 2048,
+                           color_scheme=BEASTWHOOSH_COLOR_SCHEME)
+        wave.replace(directory / wave.name)
+        spectrum.replace(directory / spectrum.name)
+
+
 class Command(BaseCommand):
     help = "Build and activate synchronized previews for a published VS pack."
 
     def add_arguments(self, parser):
         parser.add_argument("pack_id", type=int)
-        parser.add_argument("--mix-only", action="store_true")
+        modes = parser.add_mutually_exclusive_group()
+        modes.add_argument("--mix-only", action="store_true")
+        modes.add_argument("--displays-only", action="store_true")
 
     def handle(self, pack_id, **options):
         sounds = list(Sound.public.filter(pack_id=pack_id, pack__is_deleted=False).order_by("id"))
         if not sounds:
             raise CommandError("Pack has no public sounds")
         directory = preview_root() / str(pack_id)
-        if options["mix_only"]:
+        if options["mix_only"] or options["displays_only"]:
             manifest = manifest_for(Pack.objects.get(pk=pack_id))
             if not manifest:
                 raise CommandError("Pack has no current multitrack manifest")
-            build_mix(sounds, manifest, directory / manifest["version"])
-            self.stdout.write(f"Pack {pack_id}: stereo mix ready")
+            output = directory / manifest["version"]
+            if options["mix_only"]:
+                build_mix(sounds, manifest, output)
+            build_displays(output)
+            self.stdout.write(f"Pack {pack_id}: stereo displays ready")
             return
         version = uuid4().hex
         output = directory / version
@@ -101,6 +124,7 @@ class Command(BaseCommand):
             "gain": min(1, 0.95 / peak) if peak else 1, "stems": stems,
         }
         build_mix(sounds, manifest, output)
+        build_displays(output)
         temporary = directory / f"{version}.json"
         temporary.write_text(json.dumps(manifest), encoding="utf-8")
         temporary.replace(directory / "manifest.json")

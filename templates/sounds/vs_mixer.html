@@ -1,8 +1,10 @@
-{% load static %}
+{% load static bw_templatetags %}
 <section class="v-spacing-top-5" id="vs-mixer">
     <a href="{% url 'vs-catalog' %}">Catálogo de VS</a>
     <h2>Prévia multitrack</h2>
-    <button type="button" class="btn-primary" data-play disabled>Reproduzir</button>
+    <button type="button" class="btn-primary" data-play disabled>
+        <i class="bw-icon-play" aria-hidden="true"></i> <span data-play-label>Reproduzir</span>
+    </button>
     <label class="d-block v-spacing-top-2" for="vs-position">Posição na faixa</label>
     <input id="vs-position" class="w-100" type="range" min="0" max="1" value="0" step="0.1" disabled>
     <p data-time>0:00</p>

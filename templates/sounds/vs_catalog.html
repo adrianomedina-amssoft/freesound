@@ -1,28 +1,33 @@
 {% extends "base.html" %}
-{% load static %}
+{% load bw_templatetags l10n %}
 {% block title %}Catálogo de VS{% endblock %}
+{% block navbar %}{% include 'molecules/navbar_front_page.html' %}{% endblock %}
 {% block content %}
 <main class="container v-spacing-5">
     <h1>Catálogo de VS</h1>
-    <audio id="vs-catalog-audio" preload="none"></audio>
-    <p id="vs-catalog-status" role="status" hidden></p>
-    <ul class="list-unstyled">
+    <ul class="row list-unstyled">
         {% for card in cards %}
-            <li class="v-spacing-3">
-                <article class="padding-3 border rounded">
-                    <h2>{{ card.pack.name }}</h2>
-                    <p>{{ card.duration }}</p>
-                    {% if card.mix %}
-                    <button class="btn-primary" type="button" data-vs-mix="{{ card.mix }}"
-                            data-title="{{ card.pack.name }}" disabled>Reproduzir</button>
-                    {% endif %}
-                    <a class="btn-secondary display-inline-block" href="{{ card.pack.get_absolute_url }}">Abrir faixas</a>
-                </article>
-            </li>
+        <li class="col-12 col-sm-6 col-lg-4">
+            <article class="bw-display-pack v-spacing-3">
+                {% if card.mix %}
+                <div class="bw-player" data-size="{% if card.wave and card.spectrum %}small{% else %}minimal{% endif %}"
+                     data-vs-preview="true" data-mp3="{{ card.mix }}" data-title="{{ card.pack.name }}"
+                     data-duration="{{ card.seconds|unlocalize }}" data-waveform="{{ card.wave }}" data-spectrum="{{ card.spectrum }}"
+                     data-collection="false" data-bookmark="false" data-similar-sounds="false" data-remix-group="false"></div>
+                {% endif %}
+                <div class="between line-height-percentage-150 v-spacing-top-1">
+                    <h2 class="text-18 ellipsis">
+                        {% bw_icon 'stack' 'text-light-grey h-spacing-1' %}
+                        <a class="bw-link--black" href="{{ card.pack.get_absolute_url }}">{{ card.pack.name }}</a>
+                    </h2>
+                    <span class="text-grey">{{ card.duration }}</span>
+                </div>
+                <a class="bw-link--grey" href="{{ card.pack.get_absolute_url }}">Abrir faixas</a>
+            </article>
+        </li>
         {% empty %}
-            <li>Nenhum VS encontrado.</li>
+        <li class="col-12">Nenhum VS encontrado.</li>
         {% endfor %}
     </ul>
 </main>
-<script src="{% static 'vs-catalog.js' %}" defer></script>
 {% endblock %}

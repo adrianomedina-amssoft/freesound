@@ -880,6 +880,11 @@ const createPlayer = parentNode => {
   const showCollectionButton = parentNode.dataset.collection === 'true';
   const audioElement = createAudioElement(parentNode);
   audioElement.addEventListener('play', () => {
+    if (parentNode.dataset.vsPreview === 'true') {
+      document.querySelectorAll('.bw-player[data-vs-preview] audio').forEach(other => {
+        if (other !== audioElement) other.pause();
+      });
+    }
     // When a player is played, add the last-played class to it and remove it from other players that might have it
     removeAllLastPlayedClasses();
     parentNode.classList.add('last-played');
