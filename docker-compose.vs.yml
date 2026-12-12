@@ -1,0 +1,110 @@
+x-app: &app
+  image: amssoft/freesound:git-deploy
+  pull_policy: never
+  build:
+    context: .
+    dockerfile: docker/Dockerfile.workers_web
+    target: freesound_prod
+  environment:
+    DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
+    DJANGO_DATABASE_URL: postgres://freesound:${DB_PASSWORD}@db/freesound
+    RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+  volumes:
+    - media:/freesound-data
+    - media:/code/freesound-data
+    - ./deployment/runtime_settings.py:/code/freesound/local_settings.py:ro
+    - ./deployment/deployment_urls.py:/code/deployment_urls.py:ro
+services:
+  db:
+    image: postgres:18.3
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: freesound
+      POSTGRES_DB: freesound
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes: [pg:/var/lib/postgresql]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U freesound -d freesound"]
+      interval: 5s
+  redis:
+    image: redis:8.4.2
+    restart: unless-stopped
+  rabbitmq:
+    image: rabbitmq:4.2.5-management
+    restart: unless-stopped
+    hostname: rabbit
+    environment:
+      RABBITMQ_DEFAULT_USER: freesound
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+    volumes: [rabbit:/var/lib/rabbitmq]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+  search:
+    image: solr:9.8.1
+    command: ["-c"]
+    restart: unless-stopped
+    environment:
+      SOLR_HEAP: 384m
+    mem_limit: 1g
+    volumes: [solr:/var/solr]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8983/api/collections >/dev/null"]
+      interval: 5s
+  setup:
+    <<: *app
+    user: root
+    depends_on:
+      db: {condition: service_healthy}
+      search: {condition: service_healthy}
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
+      DJANGO_DATABASE_URL: postgres://freesound:${DB_PASSWORD}@db/freesound
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+    volumes:
+      - media:/freesound-data
+      - media:/code/freesound-data
+      - ./deployment/bootstrap.sh:/bootstrap.sh:ro
+      - ./deployment/deployment-solrapi.py:/code/search/solrapi.py:ro
+    command: ["bash", "/bootstrap.sh"]
+  web:
+    networks:
+      default:
+        aliases: [freesound-amssoft-origin]
+    <<: *app
+    restart: unless-stopped
+    depends_on:
+      setup: {condition: service_completed_successfully}
+      redis: {condition: service_started}
+    command: ["gunicorn", "freesound.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2", "--timeout", "150"]
+  worker:
+    <<: *app
+    init: true
+    restart: unless-stopped
+    depends_on:
+      setup: {condition: service_completed_successfully}
+      rabbitmq: {condition: service_healthy}
+      redis: {condition: service_started}
+    command: ["celery", "-A", "freesound", "worker", "--concurrency=1", "-l", "info", "-Q", "async_tasks_queue,sound_processing_queue,sound_analysis_old_queue,clustering_queue"]
+  indexer:
+    <<: *app
+    restart: unless-stopped
+    depends_on:
+      setup: {condition: service_completed_successfully}
+      redis: {condition: service_started}
+    command: ["bash", "-c", "while true; do python manage.py post_dirty_sounds_to_search_engine; sleep 60; done"]
+  proxy:
+    labels:
+      amssoft.proxy-config: "2"
+    image: nginx:stable-alpine
+    restart: unless-stopped
+    depends_on: [web]
+    volumes:
+      - media:/freesound-data:ro
+      - ./deployment/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+volumes:
+  pg:
+  media:
+  rabbit:
+  solr:

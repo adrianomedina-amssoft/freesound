@@ -100,6 +100,7 @@ COPY --chown=fsweb:fsweb . /code
 
 # Build static files
 COPY --from=frontend_build /code/freesound/static/bw-frontend/dist /code/freesound/static/bw-frontend/dist
+RUN if [ -f deployment/local_settings.py ]; then cp deployment/local_settings.py freesound/local_settings.py; fi
 RUN python manage.py collectstatic --noinput
 
 # Build API docs
