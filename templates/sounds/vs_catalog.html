@@ -12,6 +12,16 @@
                     <input name="q" type="search" class="bw-front__hero-search" aria-label="{% translate "Search VS" %}"
                            placeholder="{% translate "Search VS" %}" value="{{ query }}">
                 </div>
+                {% if artists %}
+                    <label for="vs-artist-filter">{% translate "Artist or band" %}</label>
+                    <select id="vs-artist-filter" name="artista">
+                        <option value="">{% translate "All artists" %}</option>
+                        {% for artist in artists %}
+                            <option value="{{ artist.pk|unlocalize }}"{% if selected_artist.pk == artist.pk %} selected{% endif %}>{{ artist }}</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit" class="btn-secondary">{% translate "Filter" %}</button>
+                {% endif %}
             </form>
         </div>
     </div>

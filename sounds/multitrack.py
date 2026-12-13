@@ -12,9 +12,10 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Avg, Q
+from django.db.models import Avg, CharField, Func, Q, Value
+from django.db.models.functions import Coalesce
 from django.http import Http404, HttpResponse, HttpResponsePermanentRedirect, HttpResponseRedirect
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.utils.text import slugify
 from django.utils import timezone
@@ -25,7 +26,7 @@ from utils.vs_audio import mix_filename, segment_extension
 from comments.forms import CommentForm
 from follow import follow_utils
 from fscollections.models import Collection
-from sounds.models import CollectionPack, Pack, PackComment, PackRating, Sound
+from sounds.models import CollectionPack, Pack, PackComment, PackRating, Sound, VSArtist, normalize_vs_artist
 from sounds import vs_r2
 from utils.download_limit import user_download_limit_reached
 
@@ -39,7 +40,7 @@ def manifest_for(pack):
     if pack.is_deleted:
         return None
     try:
-        manifest = (pack.vs_r2_release["manifest"].copy() if pack.vs_r2_release
+        manifest = (pack.vs_r2_release.get("manifest") if pack.vs_r2_release
                     else json.loads(path.read_text(encoding="utf-8")))
     except (OSError, UnicodeError, ValueError):
         return None
@@ -65,8 +66,8 @@ def manifest_for(pack):
     ids = {stem["id"] for stem in stems}
     if len(ids) != len(stems) or ids != set(Sound.public.filter(pack=pack).values_list("id", flat=True)):
         return None
-    manifest["base"] = reverse("vs-catalog-legacy") + f"preview/{pack.pk}/{manifest['version']}/"
-    return manifest
+    base = reverse("vs-catalog-legacy") + f"preview/{pack.pk}/{manifest['version']}/"
+    return {**manifest, "base": base}
 
 
 def vs_packs():
@@ -75,7 +76,9 @@ def vs_packs():
         for path in preview_root().glob("*/manifest.json")
         if re.fullmatch(r"[0-9]{1,10}", path.parent.name)
     ]
-    return Pack.objects.filter(Q(pk__in=ids) | ~Q(vs_r2_release={}), is_deleted=False).select_related("user")
+    return Pack.objects.filter(Q(pk__in=ids) | ~Q(vs_r2_release={}), is_deleted=False).select_related(
+        "user", "vs_artist",
+    )
 
 
 def vs_cards(packs):
@@ -85,7 +88,7 @@ def vs_cards(packs):
             version = manifest["version"]
             release = pack.vs_r2_release
             ready = bool(release) or (preview_root() / str(pack.pk) / version / mix_filename(manifest)).is_file()
-            has_cover = (bool(release["cover"]) if release
+            has_cover = (bool(release.get("cover")) if release
                          else (preview_root() / str(pack.pk) / "cover.jpg").is_file())
             cards.append({
                 "pack": pack,
@@ -93,8 +96,10 @@ def vs_cards(packs):
                 "manifest": manifest,
                 "cover": reverse("vs-mix-display", args=[pack.pk, version, "cover.jpg"])
                          if has_cover else "",
-                "title": pack.name.partition(" — ")[0],
-                "artist": pack.name.partition(" — ")[2],
+                "title": pack.vs_title,
+                "artist": str(pack.vs_artist) if pack.vs_artist_id else gettext("Unknown artist"),
+                "artist_url": reverse("vs-catalog") + "?" + urlencode({"artista": pack.vs_artist_id})
+                              if pack.vs_artist_id else "",
                 "mix": reverse("vs-mix", args=[pack.pk, version]) if ready else "",
                 "mix_is_opus": manifest.get("preview_codec") == "opus",
                 "seconds": manifest["duration"],
@@ -119,7 +124,7 @@ def archive_track_names(pack, manifest, sounds, extension=None):
         clean = re.sub(r'[.<>:"/\\|?*\x00-\x1f]', "-", unicodedata.normalize("NFC", value))
         return clean[:length].strip(" .") or default
 
-    title = part(pack.name.partition(" — ")[0], "VS", 40)
+    title = part(pack.vs_title, "VS", 40)
     publisher = part(pack.user.username, "publisher", 30)
     names = {}
     used = set()
@@ -233,13 +238,45 @@ def catalog(request):
         if "comments" in request.GET:
             target += "?" + urlencode({"comments": request.GET["comments"]})
         return HttpResponseRedirect(target)
-    cards = vs_cards(vs_packs().filter(name__icontains=query).order_by("-created", "-pk"))
-    return render(request, "sounds/vs_catalog.html", {"cards": cards, "query": query})
+    candidates = vs_packs()
+    packs = candidates
+    artist = None
+    artist_id = request.GET.get("artista", "")
+    if artist_id:
+        if not artist_id.isascii() or not artist_id.isdecimal() or len(artist_id) > 10:
+            raise Http404
+        artist = get_object_or_404(VSArtist, pk=int(artist_id))
+        packs = packs.filter(vs_artist=artist)
+    if query:
+        legacy_title = Func("name", Value(" — "), Value(1), function="SPLIT_PART", output_field=CharField())
+        match = Q(search_title__icontains=query)
+        normalized = normalize_vs_artist(query)
+        if normalized:
+            match |= Q(vs_artist__normalized_name__contains=normalized)
+        song, _, artist_name = query.partition(" — ")
+        if song and artist_name:
+            match |= Q(search_title__icontains=song, vs_artist__normalized_name=normalize_vs_artist(artist_name))
+        packs = packs.annotate(search_title=Coalesce("vs_song_title", legacy_title)).filter(match)
+    cards = vs_cards(packs.order_by("-created", "-pk"))
+    visible_artists = {card["pack"].vs_artist_id for card in cards if card["artist_url"]}
+    if query or artist:
+        # Preserve the choices outside the current filter without rendering their cards.
+        other_packs = candidates.filter(vs_artist__isnull=False).exclude(vs_artist_id__in=visible_artists)
+        other_packs = other_packs.select_related(None).only("is_deleted", "vs_r2_release", "vs_artist_id")
+        for pack in other_packs:
+            if pack.vs_artist_id not in visible_artists and manifest_for(pack):
+                visible_artists.add(pack.vs_artist_id)
+    if artist and artist.pk not in visible_artists:
+        raise Http404
+    return render(request, "sounds/vs_catalog.html", {
+        "cards": cards, "query": query, "artists": VSArtist.objects.filter(pk__in=visible_artists),
+        "selected_artist": artist,
+    })
 
 
 @require_safe
 def detail(request, pack_id, slug=None):
-    cards = vs_cards(Pack.objects.filter(pk=pack_id, is_deleted=False).select_related("user"))
+    cards = vs_cards(Pack.objects.filter(pk=pack_id, is_deleted=False).select_related("user", "vs_artist"))
     if not cards:
         raise Http404
     card = cards[0]

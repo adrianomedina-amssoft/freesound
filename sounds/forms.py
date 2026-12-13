@@ -31,7 +31,7 @@ from django.forms import ModelForm, Textarea, TextInput
 from django.utils.timezone import now
 from utils.recaptcha import LocalizedCaptchaField
 
-from sounds.models import Flag, License, Pack, Sound
+from sounds.models import Flag, License, Pack, Sound, VSArtist
 from utils.encryption import sign_with_timestamp, unsign_with_timestamp
 from utils.forms import CommaSeparatedIdField, HtmlCleaningCharField, TagField
 
@@ -94,6 +94,13 @@ def _pack_form_clean_helper(cleaned_data):
     return cleaned_data
 
 
+def vs_artist_choice():
+    return forms.ModelChoiceField(
+        queryset=VSArtist.objects.all(), required=False,
+        label=gettext_lazy("Artist or band"), empty_label=gettext_lazy("Unknown artist"),
+    )
+
+
 class PackForm(forms.Form):
     NO_PACK_CHOICE_VALUE = "-1"
     NEW_PACK_CHOICE_VALUE = "0"
@@ -106,8 +113,11 @@ class PackForm(forms.Form):
         label="",
     )
 
-    def __init__(self, pack_choices, *args, **kwargs):
+    def __init__(self, pack_choices, *args, with_vs_artist=False, **kwargs):
         super().__init__(*args, **kwargs)
+        if with_vs_artist:
+            self.fields["vs_artist"] = vs_artist_choice()
+            self.fields["new_pack"].widget.attrs["placeholder"] = gettext_lazy("Song title")
         pack_choices = pack_choices.extra(select={"lower_name": "lower(name)"}).order_by("lower_name")
         self.fields["pack"].choices = [
             (self.NO_PACK_CHOICE_VALUE, "--- No pack ---"),
@@ -124,7 +134,15 @@ class PackForm(forms.Form):
         return _pack_form_clean_pack_helper(self.cleaned_data)
 
     def clean(self):
-        return _pack_form_clean_helper(self.cleaned_data)
+        data = _pack_form_clean_helper(self.cleaned_data)
+        if "vs_artist" in self.fields and data.get("pack") is False and data.get("new_pack"):
+            data["vs_song_title"] = data["new_pack"]
+            artist = data.get("vs_artist")
+            if artist:
+                data["new_pack"] = f'{data["new_pack"]} — {artist}'
+            if len(data["new_pack"]) > Pack._meta.get_field("name").max_length:
+                self.add_error("new_pack", gettext_lazy("The pack name is too long."))
+        return data
 
 
 class PackEditForm(ModelForm):
@@ -145,8 +163,19 @@ class PackEditForm(ModelForm):
         required=False,
     )
 
+    def __init__(self, *args, with_vs_artist=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        if with_vs_artist and (not self.is_bound or self.add_prefix("vs_artist") in self.data):
+            self.fields["vs_artist"] = vs_artist_choice()
+            self.fields["vs_artist"].initial = self.instance.vs_artist_id
+
     def clean(self):
         cleaned_data = super().clean()
+        title = self.instance.vs_song_title
+        if title is not None and "name" in self.changed_data and "name" in cleaned_data:
+            stored_name = self.instance.name
+            suffix = stored_name[len(title):] if stored_name.startswith(f"{title} — ") else ""
+            cleaned_data["vs_song_title"] = cleaned_data["name"].removesuffix(suffix)
         # Ids in both lists cancel out, so validate what the save will actually add
         added = cleaned_data.get("added_sounds", set()) - cleaned_data.get("removed_sounds", set())
         owned = set(Sound.objects.filter(id__in=added, user=self.instance.user).values_list("id", flat=True))
@@ -158,6 +187,11 @@ class PackEditForm(ModelForm):
 
     def save(self, force_insert=False, force_update=False, commit=True):
         pack = super().save(commit=False)
+        fields = ["name", "description", "last_updated"]
+        for field in ("vs_artist", "vs_song_title"):
+            if field in self.cleaned_data:
+                setattr(pack, field, self.cleaned_data[field])
+                fields.append(field)
         removed = self.cleaned_data["removed_sounds"]
         added = self.cleaned_data["added_sounds"]
         affected_packs = [pack]
@@ -173,7 +207,7 @@ class PackEditForm(ModelForm):
 
         if commit:
             pack.last_updated = now()
-            pack.save(update_fields=["name", "description", "last_updated"])
+            pack.save(update_fields=fields)
         for affected_pack in affected_packs:
             affected_pack.process()
         return pack
@@ -196,19 +230,22 @@ def _license_form_clean_license_helper(cleaned_data):
     return cleaned_data["license"]
 
 
+def description_licenses(*, hide_old=False, allow_vs_site=False):
+    choices = Q(name__istartswith="Attribution") | Q(name__istartswith="Creative")
+    if allow_vs_site:
+        choices |= Q(abbreviation=License.VS_SITE_ABBREVIATION)
+    licenses = License.objects.filter(choices)
+    return licenses.exclude(deed_url__contains="3.0") if hide_old else licenses
+
+
 class LicenseForm(forms.Form):
-    license_qs = License.objects.filter(Q(name__istartswith="Attribution") | Q(name__istartswith="Creative"))
+    license_qs = description_licenses()
     license = forms.ModelChoiceField(queryset=license_qs, required=True)
 
-    def __init__(self, *args, **kwargs):
-        hide_old_license_versions = kwargs.pop("hide_old_license_versions", False)
+    def __init__(self, *args, hide_old_license_versions=False, allow_vs_site=False, **kwargs):
         super().__init__(*args, **kwargs)
-        if hide_old_license_versions:
-            new_qs = License.objects.filter(
-                Q(name__istartswith="Attribution") | Q(name__istartswith="Creative")
-            ).exclude(deed_url__contains="3.0")
-            self.fields["license"].queryset = new_qs
-            self.license_qs = new_qs
+        self.license_qs = description_licenses(hide_old=hide_old_license_versions, allow_vs_site=allow_vs_site)
+        self.fields["license"].queryset = self.license_qs
         valid_licenses = ", ".join([f'"{name}"' for name in list(self.license_qs.values_list("name", flat=True))])
         self.fields["license"].error_messages.update(
             {"invalid_choice": "Invalid license. Should be one of %s" % valid_licenses}
@@ -297,7 +334,7 @@ class SoundEditAndDescribeForm(forms.Form):
         + HtmlCleaningCharField.make_help_text(),
     )
     is_explicit = forms.BooleanField(required=False, label=gettext_lazy("The sound contains explicit content"))
-    license_qs = License.objects.filter(Q(name__istartswith="Attribution") | Q(name__istartswith="Creative"))
+    license_qs = description_licenses()
     license = forms.ModelChoiceField(queryset=license_qs, required=True, widget=forms.RadioSelect())
     pack = forms.ChoiceField(label=gettext_lazy("Select a pack for this sound:"), choices=[], required=False)
     new_pack = forms.CharField(
@@ -344,6 +381,7 @@ class SoundEditAndDescribeForm(forms.Form):
         self.file_full_path = kwargs.pop("file_full_path", None)
         explicit_disable = kwargs.pop("explicit_disable", False)
         hide_old_license_versions = kwargs.pop("hide_old_license_versions", False)
+        allow_vs_site = kwargs.pop("allow_vs_site", False)
         user_packs = kwargs.pop("user_packs", False)
         super().__init__(*args, **kwargs)
         self.fields["is_explicit"].widget.attrs["class"] = "bw-checkbox"
@@ -355,12 +393,8 @@ class SoundEditAndDescribeForm(forms.Form):
         self.fields["is_explicit"].disabled = explicit_disable
 
         # Prepare license field
-        if hide_old_license_versions:
-            new_qs = License.objects.filter(
-                Q(name__istartswith="Attribution") | Q(name__istartswith="Creative")
-            ).exclude(deed_url__contains="3.0")
-            self.fields["license"].queryset = new_qs
-            self.license_qs = new_qs
+        self.license_qs = description_licenses(hide_old=hide_old_license_versions, allow_vs_site=allow_vs_site)
+        self.fields["license"].queryset = self.license_qs
         valid_licenses = ", ".join([f'"{name}"' for name in list(self.license_qs.values_list("name", flat=True))])
         self.fields["license"].error_messages.update(
             {"invalid_choice": f"Invalid license. Should be one of {valid_licenses}"}

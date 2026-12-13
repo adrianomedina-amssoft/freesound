@@ -6,16 +6,23 @@ from pathlib import Path
 import re
 from freesound.urls import urlpatterns as upstream_urls
 from sounds import multitrack
+from utils.sound_upload import get_processing_before_describe_sound_folder
 
 def upload_preview(request, user_id, digest, filename):
     if (
         not request.user.is_authenticated
-        or request.user.pk != user_id
         or not re.fullmatch(r"[a-f0-9]{32}", digest)
         or not re.fullmatch(r"[A-Za-z0-9_.-]+", filename)
         or filename in {".", ".."}
     ):
         raise Http404
+    if request.user.pk != user_id:
+        job = vs_import.description_job(request, request.GET.get("review_session", ""))
+        if not job or job.user_id != user_id or not any(
+            Path(get_processing_before_describe_sound_folder(str(track))).name == digest
+            for track in vs_import.pending_tracks(job)
+        ):
+            raise Http404
     if not (Path(settings.PROCESSING_BEFORE_DESCRIPTION_DIR) / str(user_id) / digest / filename).is_file():
         raise Http404
     response = HttpResponse()

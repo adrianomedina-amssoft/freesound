@@ -1,0 +1,136 @@
+from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
+from django.test import TestCase, override_settings
+from django.urls import reverse
+
+from sounds.models import Pack, Sound, VSArtist
+from sounds.multitrack import detail_url
+from utils.test_helpers import create_user_and_sounds
+
+
+@override_settings(ROOT_URLCONF="deployment_urls", VS_EXPORT_ENABLED=False)
+class VSArtistTests(TestCase):
+    fixtures = ["licenses"]
+
+    def setUp(self):
+        self.publisher = get_user_model().objects.create_user("publisher", "publisher@example.com")
+        self.artist = VSArtist.objects.create(name="Fernandinho")
+
+    def visible_pack(self, name, artist=None):
+        _, (pack,), (sound,) = create_user_and_sounds(
+            user=self.publisher, num_packs=1, processing_state="OK", moderation_state="OK",
+        )
+        pack.name, pack.vs_artist = name, artist
+        pack.vs_r2_release = {
+            "cover": "",
+            "manifest": {
+                "version": "a" * 32, "duration": 8, "seconds": 8, "gain": 1, "chunks": 1,
+                "stems": [{"id": sound.pk, "label": "Baixo"}],
+            },
+        }
+        pack.save(update_fields=["name", "vs_artist", "vs_r2_release"])
+        return pack
+
+    def test_normalized_name_blocks_duplicates_and_allows_homonyms(self):
+        duplicate = VSArtist(name="  FERNÁNDINHO  ")
+        with self.assertRaises(ValidationError):
+            duplicate.full_clean()
+        other = VSArtist(name="Fernandinho", qualifier="Banda independente")
+        other.full_clean()
+        other.save()
+        self.assertEqual(other.normalized_name, self.artist.normalized_name)
+        self.assertNotEqual(other.pk, self.artist.pk)
+
+    def test_catalog_filters_by_identity_and_keeps_unknown_unlinked(self):
+        other = VSArtist.objects.create(name="Fernandinho", qualifier="Outro intérprete")
+        first = self.visible_pack("Único — Fernandinho", self.artist)
+        second = self.visible_pack("Galileu — Fernandinho", self.artist)
+        third = self.visible_pack("Outro louvor", other)
+        unknown = self.visible_pack("Maria, Tu Sabias? — Desconhecido")
+        home = reverse("vs-catalog")
+
+        response = self.client.get(home, {"artista": self.artist.pk})
+        self.assertEqual({card["pack"].pk for card in response.context["cards"]}, {first.pk, second.pk})
+        self.assertContains(response, f"?artista={self.artist.pk}")
+        response = self.client.get(home, {"artista": other.pk})
+        self.assertEqual([card["pack"].pk for card in response.context["cards"]], [third.pk])
+        response = self.client.get(home, {"q": "FERNÁNDINHO"})
+        self.assertEqual({card["pack"].pk for card in response.context["cards"]}, {first.pk, second.pk, third.pk})
+        response = self.client.get(home, {"q": "Único — Fernandinho"})
+        self.assertEqual([card["pack"].pk for card in response.context["cards"]], [first.pk])
+        response = self.client.get(detail_url(unknown), HTTP_ACCEPT_LANGUAGE="pt-br")
+        self.assertEqual(response.context["mix_card"]["artist_url"], "")
+        self.assertIsNone(unknown.vs_artist_id)
+        self.assertEqual(self.client.get(home, {"artista": "invalid"}).status_code, 404)
+
+    def test_describing_and_editing_link_an_existing_artist_without_changing_url(self):
+        self.client.force_login(self.publisher)
+        response = self.client.post(reverse("accounts-describe-pack"), {
+            "pack-pack": "0", "pack-new_pack": "Único", "pack-vs_artist": self.artist.pk,
+        })
+        self.assertEqual(response.status_code, 302)
+        pack = Pack.objects.get(user=self.publisher, name="Único — Fernandinho")
+        self.assertEqual(pack.vs_artist_id, self.artist.pk)
+        url = detail_url(pack)
+        edit = reverse("pack-edit", args=[self.publisher.username, pack.pk])
+        response = self.client.post(edit, {"name": pack.name, "description": "", "vs_artist": ""})
+        self.assertEqual(response.status_code, 302)
+        pack.refresh_from_db()
+        self.assertIsNone(pack.vs_artist_id)
+        self.assertEqual(detail_url(pack), url)
+
+    def test_upload_reports_a_pack_name_collision_with_a_different_artist(self):
+        pack = Pack.objects.create(user=self.publisher, name="Único — Fernandinho")
+        self.client.force_login(self.publisher)
+        describe = reverse("accounts-describe-pack")
+        response = self.client.post(describe, {
+            "pack-pack": "0", "pack-new_pack": "Único", "pack-vs_artist": self.artist.pk,
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("new_pack", response.context["form"].errors)
+        self.assertNotIn("-describe_pack", self.client.session)
+        pack.refresh_from_db()
+        self.assertIsNone(pack.vs_artist_id)
+        self.assertEqual(Pack.objects.filter(user=self.publisher).count(), 1)
+
+    def test_new_song_title_keeps_a_dash_and_can_be_searched(self):
+        self.client.force_login(self.publisher)
+        response = self.client.post(reverse("accounts-describe-pack"), {
+            "pack-pack": "0", "pack-new_pack": "Único — Ao Vivo", "pack-vs_artist": self.artist.pk,
+        })
+        self.assertEqual(response.status_code, 302)
+        pack = Pack.objects.get(user=self.publisher, name="Único — Ao Vivo — Fernandinho")
+        self.assertEqual(pack.vs_title, "Único — Ao Vivo")
+
+        _, _, (sound,) = create_user_and_sounds(user=self.publisher, processing_state="OK", moderation_state="OK")
+        Sound.objects.filter(pk=sound.pk).update(pack=pack)
+        pack.vs_r2_release = {"manifest": {
+            "version": "b" * 32, "duration": 8, "seconds": 8, "gain": 1, "chunks": 1,
+            "stems": [{"id": sound.pk, "label": "Baixo"}],
+        }, "cover": ""}
+        pack.save(update_fields=["vs_r2_release"])
+        response = self.client.get(reverse("vs-catalog"), {"q": "Único — Ao Vivo"})
+        self.assertEqual([card["title"] for card in response.context["cards"]], ["Único — Ao Vivo"])
+
+        edit = reverse("pack-edit", args=[self.publisher.username, pack.pk])
+        response = self.client.post(edit, {
+            "name": "Único — Acústico — Fernandinho", "description": "", "vs_artist": self.artist.pk,
+        })
+        self.assertEqual(response.status_code, 302)
+        pack.refresh_from_db()
+        self.assertEqual(pack.vs_title, "Único — Acústico")
+
+    def test_artist_filter_options_only_include_visible_packs(self):
+        hidden_artist = VSArtist.objects.create(name="Artista em moderação")
+        hidden = self.visible_pack("Ainda em moderação", hidden_artist)
+        Sound.objects.filter(pack=hidden).update(moderation_state="PE")
+        other_artist = VSArtist.objects.create(name="Outro intérprete")
+        self.visible_pack("Outro louvor", other_artist)
+        self.visible_pack("Único — Fernandinho", self.artist)
+        home = reverse("vs-catalog")
+
+        for params in ({}, {"q": "Único"}, {"artista": self.artist.pk}):
+            with self.subTest(params=params):
+                self.assertEqual({artist.pk for artist in self.client.get(home, params).context["artists"]},
+                                 {self.artist.pk, other_artist.pk})
+        self.assertEqual(self.client.get(home, {"artista": hidden_artist.pk}).status_code, 404)

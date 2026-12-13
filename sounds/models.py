@@ -29,6 +29,7 @@ import math
 import os
 import random
 import re
+import unicodedata
 import zlib
 from collections import Counter
 from urllib.parse import quote
@@ -41,7 +42,7 @@ from django.contrib.auth.models import User
 from django.contrib.postgres.expressions import ArraySubquery
 from django.contrib.postgres.fields import ArrayField
 from django.contrib.sites.models import Site
-from django.core.exceptions import ObjectDoesNotExist
+from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.db import models
 from django.db.models import (
     Avg,
@@ -66,6 +67,7 @@ from django.utils.encoding import smart_str
 from django.utils.functional import cached_property
 from django.utils.http import urlencode
 from django.utils.text import Truncator, slugify
+from django.utils.translation import gettext_lazy
 
 import accounts.models
 from apiv2.models import ApiV2Client
@@ -2275,9 +2277,62 @@ class LicenseSummaryMixin:
         return self.license_summary.deed_url if self.license_summary is not None else ""
 
 
+def normalize_vs_artist(value):
+    folded = unicodedata.normalize("NFKD", value.casefold())
+    return " ".join(re.findall(r"\w+", "".join(c for c in folded if not unicodedata.combining(c))))
+
+
+class VSArtist(models.Model):
+    name = models.CharField(max_length=160, verbose_name=gettext_lazy("Artist name"))
+    qualifier = models.CharField(max_length=100, blank=True, verbose_name=gettext_lazy("Distinguishing detail"))
+    reference_url = models.URLField(blank=True, verbose_name=gettext_lazy("Official reference"))
+    normalized_name = models.CharField(max_length=320, editable=False, db_index=True)
+    normalized_qualifier = models.CharField(max_length=320, editable=False)
+
+    class Meta:
+        ordering = ("normalized_name", "normalized_qualifier", "pk")
+        constraints = [
+            models.UniqueConstraint(
+                fields=("normalized_name", "normalized_qualifier"), name="vs_artist_identity_unique",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.name} ({self.qualifier})" if self.qualifier else self.name
+
+    def normalize_identity(self):
+        self.normalized_name = normalize_vs_artist(self.name)
+        self.normalized_qualifier = normalize_vs_artist(self.qualifier)
+
+    def clean(self):
+        self.normalize_identity()
+        if not self.normalized_name or len(self.normalized_name) > 320:
+            raise ValidationError({"name": gettext_lazy("Enter a valid artist name.")})
+        if self.qualifier and (not self.normalized_qualifier or len(self.normalized_qualifier) > 320):
+            raise ValidationError({"qualifier": gettext_lazy("Enter a valid distinguishing detail.")})
+        if VSArtist.objects.filter(
+            normalized_name=self.normalized_name, normalized_qualifier=self.normalized_qualifier,
+        ).exclude(pk=self.pk).exists():
+            raise ValidationError({"name": gettext_lazy("This artist already exists. Select the existing record.")})
+
+    def save(self, *args, **kwargs):
+        self.normalize_identity()
+        fields = kwargs.get("update_fields")
+        if fields is not None:
+            fields = set(fields)
+            if "name" in fields:
+                fields.add("normalized_name")
+            if "qualifier" in fields:
+                fields.add("normalized_qualifier")
+            kwargs["update_fields"] = fields
+        return super().save(*args, **kwargs)
+
+
 class Pack(LicenseSummaryMixin, models.Model):
     vs_original_key = models.CharField(max_length=6, blank=True, default="")
     vs_r2_release = models.JSONField(default=dict, blank=True)
+    vs_artist = models.ForeignKey(VSArtist, null=True, blank=True, on_delete=models.PROTECT, related_name="packs")
+    vs_song_title = models.CharField(max_length=255, null=True, blank=True)
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     name = models.CharField(max_length=255)
     description = models.TextField(null=True, blank=True, default=None)
@@ -2293,6 +2348,10 @@ class Pack(LicenseSummaryMixin, models.Model):
 
     def __str__(self):
         return self.name
+
+    @property
+    def vs_title(self):
+        return self.vs_song_title if self.vs_song_title is not None else self.name.partition(" — ")[0]
 
     def get_absolute_url(self):
         return reverse("pack", args=[self.user.username, smart_str(self.id)])

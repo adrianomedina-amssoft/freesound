@@ -19,7 +19,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from sounds import vs_import
-from sounds.models import VSImport
+from sounds.models import License, Pack, Sound, VSArtist, VSImport
 from sounds.vs_import_archive import ImportRejected, copy_bounded, extract_archive
 from utils.sound_upload import get_processing_before_describe_sound_folder
 
@@ -104,10 +104,17 @@ class ArchiveTests(SimpleTestCase):
 @override_settings(ROOT_URLCONF="deployment_urls", VS_IMPORT_STORAGE="local",
                    ALLOWED_AUDIOFILE_EXTENSIONS=["wav"], UPLOAD_AND_DESCRIPTION_ENABLED=True)
 class VSImportTests(TestCase):
+    fixtures = ["licenses"]
+
     def setUp(self):
         self.directory = TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)
-        self.settings = override_settings(UPLOADS_PATH=self.directory.name)
+        root = Path(self.directory.name)
+        self.settings = override_settings(
+            UPLOADS_PATH=str(root / "uploads"), SOUNDS_PATH=str(root / "sounds"),
+            CDN_SOUNDS_SYMLINKS_PATH=str(root / "cdn"),
+            PROCESSING_BEFORE_DESCRIPTION_DIR=str(root / "processing"),
+        )
         self.settings.enable()
         self.addCleanup(self.settings.disable)
         self.user = User.objects.create_superuser("publisher", "test@example.invalid")
@@ -119,6 +126,89 @@ class VSImportTests(TestCase):
 
     def create_job(self, size):
         return self.post_json(self.start, {"size": size, "filename": "Música.zip"})
+
+    def official_pending_job(self):
+        user = User.objects.create_user(vs_import.CATALOG_PUBLISHER)
+        job = VSImport.objects.create(
+            user=user, filename="Tudo é Perda.zip", size=100, source="local",
+            state="ready", cleaned=True, tracks=["Baixo.wav", "Clique.wav"],
+            notes="Referência da gravação", expires=timezone.now(),
+        )
+        folder = vs_import.destination(job)
+        folder.mkdir(parents=True)
+        for index, name in enumerate(job.tracks, 1):
+            with wave.open(str(folder / name), "wb") as file:
+                file.setparams((1, 2, 8000, 0, "NONE", "not compressed"))
+                file.writeframes(bytes([index, 0]) * 8000)
+        return job
+
+    @patch.object(Sound, "process_and_analyze")
+    def test_admin_describes_the_pending_tracks_as_the_catalog_publisher(self, process):
+        job = self.official_pending_job()
+        publisher = job.user
+        publisher.profile.is_whitelisted = True
+        publisher.profile.save(update_fields=["is_whitelisted"])
+        site_license = License.objects.create(name=License.VS_SITE_NAME, abbreviation=License.VS_SITE_ABBREVIATION)
+        artist = VSArtist.objects.create(name="Felipe Rodrigues")
+        review = reverse("accounts-describe-license") + f"?vs_import={job.pk}"
+        admin_job = reverse("admin:sounds_vsimport_change", args=[job.pk])
+        self.assertContains(self.client.get(admin_job), "Tudo é Perda.zip")
+        self.assertContains(self.client.get(admin_job), review)
+        license_step = self.client.get(review)["Location"]
+        self.assertContains(self.client.get(license_step), "Referência da gravação")
+        self.assertContains(self.client.get(license_step), License.VS_SITE_NAME)
+        pack_step = self.client.post(license_step, {"license": site_license.pk})["Location"]
+        describe_step = self.client.post(pack_step, {
+            "pack-pack": "0", "pack-new_pack": "Tudo é Perda", "pack-vs_artist": artist.pk,
+        })["Location"]
+        pack = Pack.objects.get(user=publisher, name="Tudo é Perda — Felipe Rodrigues")
+        preview = Path(get_processing_before_describe_sound_folder(str(vs_import.pending_tracks(job)[0])))
+        preview.mkdir(parents=True)
+        (preview / "info.json").write_text('{"duration": 1, "samplerate": 8000}')
+        (preview / "preview.ogg").touch()
+        page = self.client.get(describe_step)
+        preview_url = page.context["files_data_for_players"][0]["preview_ogg"]
+        self.assertEqual(self.client.get(preview_url).status_code, 200)
+        self.assertEqual(self.client.get(preview_url.split("?", 1)[0]).status_code, 404)
+
+        data = {}
+        for index, name in enumerate(job.tracks):
+            data.update({f"{index}-audio_filename": name, f"{index}-description": "Faixa do VS",
+                         f"{index}-license": site_license.pk, f"{index}-name": name,
+                         f"{index}-bst_category": "m-si", f"{index}-tags": "vs gospel faixa"})
+        with override_settings(SOUNDS_PER_DESCRIBE_ROUND=3):
+            stale = self.client.post(describe_step, {**data, "0-audio_filename": "Outra faixa.wav"})
+            self.assertEqual(stale.status_code, 200)
+            self.assertEqual(pack.sounds.count(), 0)
+            result = self.client.post(describe_step, data)
+        self.assertRedirects(result, admin_job, fetch_redirect_response=False)
+        self.assertEqual(set(pack.sounds.values_list("user_id", "license_id")), {(publisher.pk, site_license.pk)})
+        self.assertEqual(pack.sounds.count(), 2)
+        self.assertEqual(pack.vs_artist_id, artist.pk)
+        self.assertFalse(vs_import.pending_tracks(job))
+        self.assertEqual(process.call_count, 2)
+
+    def test_normal_publisher_cannot_open_admin_review_or_select_the_admin_license(self):
+        job = self.official_pending_job()
+        site_license = License.objects.create(name=License.VS_SITE_NAME, abbreviation=License.VS_SITE_ABBREVIATION)
+        license_step = reverse("accounts-describe-license")
+        self.client.force_login(job.user)
+        self.assertEqual(self.client.get(license_step, {"vs_import": job.pk}).status_code, 403)
+        self.assertNotContains(self.client.get(license_step), License.VS_SITE_NAME)
+        response = self.client.post(license_step, {"license": site_license.pk})
+        self.assertTrue(response.context["form"].errors)
+
+    def test_old_import_keeps_notes_until_its_last_pending_track_leaves(self):
+        job = self.official_pending_job()
+        VSImport.objects.filter(pk=job.pk).update(updated=timezone.now() - timedelta(days=8))
+        paths = vs_import.pending_tracks(job)
+        paths[0].unlink()
+        vs_import.clean_imports()
+        job.refresh_from_db()
+        self.assertEqual(job.notes, "Referência da gravação")
+        paths[1].unlink()
+        vs_import.clean_imports()
+        self.assertFalse(VSImport.objects.filter(pk=job.pk).exists())
 
     @patch("sounds.vs_import.submit")
     @patch("general.tasks.process_before_description.apply_async")

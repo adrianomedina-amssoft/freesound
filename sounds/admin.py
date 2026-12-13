@@ -27,6 +27,7 @@ from django.core.management import call_command
 from django.http import HttpResponseRedirect
 from django.template.defaultfilters import truncatechars
 from django.urls import path, reverse
+from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 from django_object_actions import DjangoObjectActions
 
@@ -40,7 +41,11 @@ from sounds.models import (
     SoundAnalysis,
     SoundOfTheDay,
     SoundSimilarityVector,
+    VSArtist,
+    VSImport,
+    normalize_vs_artist,
 )
+from sounds.vs_import import CATALOG_PUBLISHER, pending_tracks
 from utils.search.search_sounds import add_sounds_to_search_engine
 
 
@@ -264,6 +269,44 @@ class PackAdmin(admin.ModelAdmin):
 
     def has_change_permission(self, request, obj=None):
         return False
+
+
+@admin.register(VSArtist)
+class VSArtistAdmin(admin.ModelAdmin):
+    list_display = ("name", "qualifier", "reference_url")
+    search_fields = ("normalized_name", "normalized_qualifier")
+
+    def get_search_results(self, request, queryset, search_term):
+        return super().get_search_results(request, queryset, normalize_vs_artist(search_term))
+
+
+@admin.register(VSImport)
+class VSImportAdmin(admin.ModelAdmin):
+    list_display = ("filename", "state", "review_link", "updated")
+    ordering = ("-updated",)
+    readonly_fields = ("filename", "user", "state", "notes", "tracks", "updated", "review_link")
+    fields = readonly_fields
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).filter(user__username=CATALOG_PUBLISHER)
+
+    def has_view_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    has_delete_permission = has_change_permission
+
+    @admin.display(description=gettext_lazy("Pending description"))
+    def review_link(self, job):
+        if job.state == "ready" and pending_tracks(job):
+            return format_html('<a href="{}?vs_import={}">{}</a>', reverse("accounts-describe-license"),
+                               job.pk, gettext_lazy("Review imported tracks"))
+        return ""
 
 
 @admin.register(Flag)

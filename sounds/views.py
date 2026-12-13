@@ -66,6 +66,7 @@ from sounds.sound_grid_editor import (
     resolve_sort,
     sorted_paginated_edit_sounds,
 )
+from sounds.vs_import import pending_tracks
 from tickets import TICKET_STATUS_CLOSED
 from tickets.models import Ticket, TicketComment
 from utils.cache import invalidate_user_template_caches
@@ -549,11 +550,12 @@ def clear_session_edit_data(request, session_key_prefix=""):
 
 def clear_session_describe_data(request, session_key_prefix=""):
     # Clear pre-existing edit/describe sound related data in the session
-    for key in ["describe_sounds", "describe_license", "describe_pack", "len_original_describe_sounds"]:
+    for key in ["describe_sounds", "describe_license", "describe_pack", "describe_vs_import", "len_original_describe_sounds"]:
         request.session.pop(f"{session_key_prefix}-{key}", None)
 
 
-def edit_and_describe_sounds_helper(request, describing=False, session_key_prefix=""):
+def edit_and_describe_sounds_helper(request, describing=False, session_key_prefix="", reviewed_import=None):
+    owner = reviewed_import.user if reviewed_import else request.user
     def update_sound_tickets(sound, text):
         tickets = Ticket.objects.filter(sound_id=sound.id).exclude(status=TICKET_STATUS_CLOSED)
         for ticket in tickets:
@@ -566,8 +568,6 @@ def edit_and_describe_sounds_helper(request, describing=False, session_key_prefi
         dirty_packs = []
         for form in forms:
             file_full_path = form.file_full_path
-            if not file_full_path.endswith(form.audio_filename_from_form):
-                continue  # Double check that we are not writing to the wrong file
             sound_fields = {
                 "name": form.cleaned_data["name"],
                 "bst_category": form.cleaned_data["bst_category"],
@@ -596,7 +596,7 @@ def edit_and_describe_sounds_helper(request, describing=False, session_key_prefi
                 sound_fields["geotag"] = geotag
 
             try:
-                user = request.user
+                user = owner
                 sound = create_sound(user, sound_fields, process=False)
                 sound_sources = form.cleaned_data["sources"]
                 if sound_sources:
@@ -618,7 +618,7 @@ def edit_and_describe_sounds_helper(request, describing=False, session_key_prefi
                             sound.get_absolute_url(), sound.original_filename
                         ),
                     )
-                    invalidate_user_template_caches(request.user.id)
+                    invalidate_user_template_caches(user.id)
                     for moderator in Group.objects.get(name="moderators").user_set.all():
                         invalidate_user_template_caches(moderator.id)
                 clean_processing_before_describe_files(file_full_path)
@@ -710,6 +710,12 @@ def edit_and_describe_sounds_helper(request, describing=False, session_key_prefi
             pack_to_process.process()
 
     files = request.session.get(f"{session_key_prefix}-describe_sounds", None)
+    if reviewed_import and files is not None:
+        available = {str(path) for path in pending_tracks(reviewed_import)}
+        files = [file for file in files if file["full_path"] in available]
+        if not files:
+            clear_session_describe_data(request, session_key_prefix=session_key_prefix)
+            return HttpResponseRedirect(reverse("admin:sounds_vsimport_change", args=[reviewed_import.pk]))
     sound_ids = request.session.get(f"{session_key_prefix}-edit_sounds", None)
     # An empty list is distinct from a missing session key.
     sounds = list(Sound.objects.ordered_ids(sound_ids)) if sound_ids is not None else None
@@ -734,22 +740,28 @@ def edit_and_describe_sounds_helper(request, describing=False, session_key_prefi
     preselected_license_id = request.session.get(f"{session_key_prefix}-describe_license", False)
     preselected_pack_id = request.session.get(f"{session_key_prefix}-describe_pack", False)
     preselected_license = License.objects.filter(id=preselected_license_id).first() if preselected_license_id else False
-    preselected_pack = Pack.objects.filter(id=preselected_pack_id).first() if preselected_pack_id else False
+    preselected_pack = Pack.objects.filter(id=preselected_pack_id, user=owner, is_deleted=False).first() if preselected_pack_id else None
+    if reviewed_import and not preselected_license:
+        return HttpResponseRedirect(reverse("accounts-describe-license") + f"?session={session_key_prefix}")
+    if reviewed_import and not preselected_pack:
+        return HttpResponseRedirect(reverse("accounts-describe-pack") + f"?session={session_key_prefix}")
 
     for count, element in enumerate(sounds_to_edit_or_describe):
         prefix = str(count)
+        allow_vs_site = bool(reviewed_import) or (not describing and element.license.abbreviation == License.VS_SITE_ABBREVIATION)
         if describing:
             audio_file_path = element["full_path"]
             duration = get_duration_from_processing_before_describe_files(audio_file_path)
             if duration > 0.0:
                 processing_before_describe_base_url = get_processing_before_describe_sound_base_url(audio_file_path)
+                suffix = f"?review_session={session_key_prefix}" if reviewed_import else ""
                 file_data = {
                     "duration": duration,
                     "samplerate": get_samplerate_from_processing_before_describe_files(audio_file_path),
-                    "preview_mp3": processing_before_describe_base_url + "preview.mp3",
-                    "preview_ogg": processing_before_describe_base_url + "preview.ogg",
-                    "wave": processing_before_describe_base_url + "wave.png",
-                    "spectral": processing_before_describe_base_url + "spectral.png",
+                    "preview_mp3": processing_before_describe_base_url + "preview.mp3" + suffix,
+                    "preview_ogg": processing_before_describe_base_url + "preview.ogg" + suffix,
+                    "wave": processing_before_describe_base_url + "wave.png" + suffix,
+                    "spectral": processing_before_describe_base_url + "spectral.png" + suffix,
                 }
                 files_data_for_players.append(file_data)
             else:
@@ -765,11 +777,18 @@ def edit_and_describe_sounds_helper(request, describing=False, session_key_prefi
                 file_full_path=element["full_path"] if describing else None,
                 explicit_disable=element.is_explicit if not describing else False,
                 hide_old_license_versions="3.0" not in element.license.deed_url if not describing else True,
-                user_packs=Pack.objects.filter(user=request.user if describing else element.user).exclude(
+                allow_vs_site=allow_vs_site,
+                initial={"pack": preselected_pack.pk} if reviewed_import else None,
+                user_packs=Pack.objects.filter(user=owner if describing else element.user).exclude(
                     is_deleted=True
                 ),
             )
             forms.append(form)
+            if reviewed_import:
+                form.fields["pack"].disabled = True
+                form.fields["new_pack"].disabled = True
+            if describing and request.POST.get(f"{prefix}-audio_filename") != element["name"]:
+                form.add_error(None, gettext_lazy("The files changed. Reload the page and review the remaining tracks."))
             if form.is_valid():
                 if not describing:
                     # Update sound object with new data. We add an extra check to make sure we don't mess up with
@@ -780,15 +799,10 @@ def edit_and_describe_sounds_helper(request, describing=False, session_key_prefi
                     sound_id_from_form = int(request.POST.get(f"{prefix}-sound_id", -1))
                     if sound_id_from_form == element.id:
                         update_edited_sound(element, form.cleaned_data)
-                else:
-                    # Don't do anything here except storing the audio filename from the POST data which will be later used
-                    # as a double check to make sure we don't write the description to the wrong file
-                    audio_filename_from_form = request.POST.get(f"{prefix}-audio_filename", None)
-                    form.audio_filename_from_form = audio_filename_from_form
             else:
                 all_forms_validated_ok = False
             form.sound_sources_ids = list(
-                form.cleaned_data["sources"]
+                form.cleaned_data.get("sources", ())
             )  # Add sources ids to list so sources sound selector can be initialized
             if describing:
                 form.audio_filename = element["name"]
@@ -821,10 +835,14 @@ def edit_and_describe_sounds_helper(request, describing=False, session_key_prefi
                 explicit_disable=element.is_explicit if not describing else False,
                 initial=initial,
                 hide_old_license_versions="3.0" not in element.license.deed_url if not describing else True,
-                user_packs=Pack.objects.filter(user=request.user if describing else element.user).exclude(
+                allow_vs_site=allow_vs_site,
+                user_packs=Pack.objects.filter(user=owner if describing else element.user).exclude(
                     is_deleted=True
                 ),
             )
+            if reviewed_import:
+                form.fields["pack"].disabled = True
+                form.fields["new_pack"].disabled = True
             form.sound_sources_ids = sound_sources_ids
             if describing:
                 form.audio_filename = element["name"]
@@ -865,6 +883,8 @@ def edit_and_describe_sounds_helper(request, describing=False, session_key_prefi
             )
             if not request.session[f"{session_key_prefix}-describe_sounds"]:
                 clear_session_describe_data(request, session_key_prefix=session_key_prefix)
+                if reviewed_import:
+                    return HttpResponseRedirect(reverse("admin:sounds_vsimport_change", args=[reviewed_import.pk]))
                 return HttpResponseRedirect(reverse("accounts-manage-sounds", args=["processing"]))
             else:
                 return HttpResponseRedirect(reverse("accounts-describe-sounds") + f"?session={session_key_prefix}")
@@ -930,8 +950,9 @@ def pack_edit(request, username, pack_id):
                 messages.error(request, gettext_lazy("Choose a valid JPEG, PNG or WebP cover up to 5 MB."))
         return HttpResponseRedirect(reverse("pack-edit", args=[pack.user.username, pack.pk]))
 
+    with_vs_artist = settings.ROOT_URLCONF == "deployment_urls"
     if request.method == "POST":
-        form = PackEditForm(request.POST, instance=pack, label_suffix="")
+        form = PackEditForm(request.POST, instance=pack, label_suffix="", with_vs_artist=with_vs_artist)
         if form.is_valid():
             try:
                 with transaction.atomic():
@@ -946,7 +967,7 @@ def pack_edit(request, username, pack_id):
                 redirect_to = request.GET.get("next", pack.get_absolute_url())
                 return HttpResponseRedirect(redirect_to)
     else:
-        form = PackEditForm(instance=pack, label_suffix="")
+        form = PackEditForm(instance=pack, label_suffix="", with_vs_artist=with_vs_artist)
 
     sort_options, current_sort = resolve_sort(request)
     tvars = {

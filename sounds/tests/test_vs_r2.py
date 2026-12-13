@@ -22,8 +22,8 @@ from django.urls import reverse
 from django.utils import timezone
 
 from sounds import vs_r2
-from sounds.models import Pack, Sound, VSExport, VSExportRequest
-from sounds.vs_exports import clean_exports, ffmpeg, reserve_cache_space
+from sounds.models import Pack, Sound, VSArtist, VSExport, VSExportRequest
+from sounds.vs_exports import clean_exports, ffmpeg, render_export, reserve_cache_space
 from sounds.vs_release import verify_release_objects
 from utils.test_helpers import create_user_and_sounds
 
@@ -33,6 +33,7 @@ class AutomaticCoverTests(TestCase):
         self.publisher = get_user_model().objects.create_user("free-vs-gospel", "publisher@example.com")
         self.pack = Pack.objects.create(
             user=self.publisher, name="Único — Fernandinho", vs_r2_release={"cover": ""},
+            vs_artist=VSArtist.objects.create(name="Fernandinho"),
         )
 
     def test_applies_approved_r2_cover_and_respects_ownership_change(self):
@@ -366,6 +367,35 @@ class R2PublicationTests(TestCase):
 
 @override_settings(VS_EXPORT_ENABLED=True, ROOT_URLCONF="deployment_urls")
 class R2ExportRecoveryTests(TestCase):
+    @override_settings(VS_EXPORT_MIN_FREE_PERCENT=15)
+    def test_export_checks_r2_copy_size_before_staging_originals(self):
+        user = get_user_model().objects.create_user("large-export-review")
+        pack = Pack.objects.create(user=user, name="Large R2 export", vs_r2_release={"tracks": [
+            {"id": 1, "size": 120, "md5": "same", "crc": "same"},
+            {"id": 2, "size": 100, "md5": "replaced", "crc": "old"},
+        ]})
+        job = VSExport.objects.create(pack=pack, key="d" * 64, semitones=-2, state="queued")
+        unchanged = SimpleNamespace(filesize=120, md5="same", crc="same")
+        replaced = SimpleNamespace(filesize=100, md5="replaced", crc="new")
+        with TemporaryDirectory() as work, \
+                patch("sounds.vs_exports.export_root", return_value=Path(work)), \
+                patch("sounds.vs_exports.clean_exports"), \
+                patch("sounds.vs_exports.source_snapshot", return_value=(job.key, {}, {1: unchanged, 2: replaced}, {})), \
+                patch("sounds.vs_r2.original_paths") as paths, \
+                patch("sounds.vs_exports.build_export") as build, \
+                patch("sounds.vs_exports.shutil.disk_usage") as usage:
+            usage.return_value = SimpleNamespace(total=1000, free=269)
+            render_export.run(job.pk)
+            job.refresh_from_db()
+            self.assertEqual(job.state, "cache_full")
+            paths.assert_not_called()
+
+            VSExport.objects.filter(pk=job.pk).update(state="queued")
+            usage.return_value = SimpleNamespace(total=1000, free=270)
+            render_export.run(job.pk)
+            paths.assert_called_once()
+            build.assert_called_once()
+
     @patch("sounds.vs_exports.render_export.apply_async")
     @patch("sounds.vs_r2.object_metadata", return_value=None)
     @patch("sounds.vs_exports.new_download_blocked", return_value=False)

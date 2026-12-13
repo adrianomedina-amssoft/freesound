@@ -409,6 +409,15 @@ def render_export(job_id, queued_at=None):
             raise ValueError("Export sources changed")
         clean_exports()
         root = export_root()
+        release = job.pack.vs_r2_release
+        if release:
+            download_bytes = sum(
+                track["size"] for track in release["tracks"]
+                if track["id"] in sounds and vs_r2.matches_source(track, sounds[track["id"]])
+            )
+            volume = shutil.disk_usage(root)
+            if volume.free < download_bytes + minimum_free_bytes(volume.total):
+                raise ExportStorageFull
         with vs_r2.original_paths(job.pack, sounds, root) as originals:
             build_export(job, manifest, sounds, names, root, originals)
     except ExportStorageFull:

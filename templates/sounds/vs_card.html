@@ -1,12 +1,17 @@
 {% load i18n %}{% load bw_templatetags l10n %}
 <article class="bw-display-pack v-spacing-3">
-    <a class="vs-card-heading bw-link--black" href="{{ card.detail_url }}">
-        {% include "sounds/vs_cover.html" %}
-        <span><strong>{{ card.title }}</strong>{% if card.artist %}<br>{{ card.artist }}{% endif %}</span>
-    </a>
+    <div class="vs-card-heading">
+        <a class="bw-link--black" href="{{ card.detail_url }}" aria-label="{{ card.title }}">
+            {% include "sounds/vs_cover.html" %}
+        </a>
+        <span>
+            <a class="bw-link--black" href="{{ card.detail_url }}"><strong>{{ card.title }}</strong></a><br>
+            {% if card.artist_url %}<a class="bw-link--grey" href="{{ card.artist_url }}">{{ card.artist }}</a>{% else %}{{ card.artist }}{% endif %}
+        </span>
+    </div>
                 {% if card.mix %}
                 <div class="bw-player" data-size="{% if card.wave and card.spectrum %}small{% else %}minimal{% endif %}"
-                     data-vs-preview="true" {% if card.mix_is_opus %}data-ogg="{{ card.mix }}"{% else %}data-mp3="{{ card.mix }}"{% endif %} data-title="{{ card.pack.name }}"
+                     data-vs-preview="true" {% if card.mix_is_opus %}data-ogg="{{ card.mix }}"{% else %}data-mp3="{{ card.mix }}"{% endif %} data-title="{{ card.title }} — {{ card.artist }}"
                      data-duration="{{ card.seconds|unlocalize }}" data-waveform="{{ card.wave }}" data-spectrum="{{ card.spectrum }}"
                      data-collection="false" data-bookmark="false" data-similar-sounds="false" data-remix-group="false"></div>
                 {% endif %}

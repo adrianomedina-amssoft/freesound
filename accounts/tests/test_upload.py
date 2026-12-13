@@ -148,7 +148,7 @@ class UserUploadAndDescribeSounds(TestCase):
         self.client.force_login(user)
         user_upload_path = os.path.join(settings.UPLOADS_PATH, str(user.id))
         os.makedirs(user_upload_path, exist_ok=True)
-        create_test_files(filenames, user_upload_path)
+        create_test_files(filenames, user_upload_path, make_valid_wav_files=True, duration=1.0)
         _, _, sound_sources = create_user_and_sounds(
             num_sounds=3,
             num_packs=0,
@@ -217,6 +217,7 @@ class UserUploadAndDescribeSounds(TestCase):
         self.assertEqual(sound_with_sources.sources.all().count(), len(sound_sources))
 
 
+@override_settings(LANGUAGE_CODE="en")
 class BulkDescribe(TestCase):
     fixtures = ["licenses", "user_groups"]
 

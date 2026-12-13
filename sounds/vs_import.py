@@ -8,14 +8,16 @@ from datetime import timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unicodedata import normalize
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from billiard.exceptions import SoftTimeLimitExceeded
 from botocore.exceptions import BotoCoreError, ClientError
 from celery import shared_task
 from django.conf import settings
+from django.core.exceptions import PermissionDenied
 from django.db import connection, transaction
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
+from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
@@ -37,6 +39,7 @@ SESSION_LIFETIME = timedelta(hours=24)
 STALE_WORK = timedelta(minutes=25)
 MAX_SESSIONS = 4
 MAX_ATTEMPTS = 2
+CATALOG_PUBLISHER = "free-vs-gospel"
 
 
 def storage_mode():
@@ -62,6 +65,30 @@ def work_path(job):
 
 def destination(job):
     return Path(settings.UPLOADS_PATH) / str(job.user_id) / f"VS-{job.pk.hex}"
+
+
+def pending_tracks(job):
+    folder = destination(job)
+    return [path for name in job.tracks if Path(name).name == name
+            and (path := folder / name).is_file() and not path.is_symlink()]
+
+
+def review_job(request, job_id, *, lock=False):
+    if not settings.UPLOAD_AND_DESCRIPTION_ENABLED or not (request.user.is_staff and request.user.is_superuser):
+        raise PermissionDenied
+    try:
+        job_id = UUID(job_id)
+    except (ValueError, TypeError, AttributeError):
+        raise Http404
+    jobs = VSImport.objects.select_related("user")
+    if lock:
+        jobs = jobs.select_for_update(of=("self",))
+    return get_object_or_404(jobs, pk=job_id, state="ready", user__username=CATALOG_PUBLISHER)
+
+
+def description_job(request, session_key_prefix, *, lock=False):
+    job_id = request.session.get(f"{session_key_prefix}-describe_vs_import")
+    return review_job(request, job_id, lock=lock) if job_id else None
 
 
 def object_key(job):
@@ -405,7 +432,10 @@ def clean_imports():
                     dispatch_previews(job)
                 except OperationalError:
                     break
-        VSImport.objects.exclude(state__in=ACTIVE).filter(cleaned=True, updated__lt=now - timedelta(days=7)).delete()
+        old = VSImport.objects.exclude(state__in=ACTIVE).filter(cleaned=True, updated__lt=now - timedelta(days=7))
+        retained = [job.pk for job in old.filter(state="ready").only("id", "user_id", "tracks").iterator()
+                    if pending_tracks(job)]
+        old.exclude(pk__in=retained).delete()
         for path in work_root().iterdir():
             if path.is_dir() and len(path.name) == 32 and all(c in "0123456789abcdef" for c in path.name):
                 if not VSImport.objects.filter(pk=path.name).exists():

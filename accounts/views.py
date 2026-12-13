@@ -101,6 +101,7 @@ from messages.models import Message
 from sounds.forms import LicenseForm, PackForm
 from sounds.models import BulkUploadProgress, Download, Pack, PackDownload, Sound, SoundLicenseHistory
 from sounds.views import edit_and_describe_sounds_helper
+from sounds.vs_import import description_job, pending_tracks, review_job
 from tickets.models import Ticket, TicketComment, UserAnnotation
 from utils.cache import invalidate_user_template_caches
 from utils.dbtime import DBTime
@@ -967,39 +968,68 @@ def sounds_pending_description_helper(request, file_structure, files):
 @login_required
 def describe_license(request):
     session_key_prefix = request.GET.get("session", "")
+    if request.method == "GET" and "vs_import" in request.GET:
+        job = review_job(request, request.GET["vs_import"])
+        paths = pending_tracks(job)
+        if not paths:
+            raise Http404
+        session_key_prefix = uuid.uuid4().hex
+        request.session[f"{session_key_prefix}-describe_vs_import"] = str(job.pk)
+        request.session[f"{session_key_prefix}-describe_sounds"] = [
+            {"name": path.name, "full_path": str(path)} for path in paths
+        ]
+        request.session[f"{session_key_prefix}-len_original_describe_sounds"] = len(paths)
+        return HttpResponseRedirect(reverse("accounts-describe-license") + f"?session={session_key_prefix}")
+    job = description_job(request, session_key_prefix)
     if request.method == "POST":
-        form = LicenseForm(request.POST, hide_old_license_versions=True)
+        form = LicenseForm(request.POST, hide_old_license_versions=True, allow_vs_site=job is not None)
         if form.is_valid():
             request.session[f"{session_key_prefix}-describe_license"] = form.cleaned_data["license"].id
             return HttpResponseRedirect(reverse("accounts-describe-pack") + f"?session={session_key_prefix}")
     else:
-        form = LicenseForm(hide_old_license_versions=True)
+        form = LicenseForm(hide_old_license_versions=True, allow_vs_site=job is not None)
     tvars = {
         "form": form,
         "num_files": request.session.get(f"{session_key_prefix}-len_original_describe_sounds", 0),
         "session_key_prefix": session_key_prefix,
+        "reviewed_import": job,
     }
     return render(request, "accounts/describe_license.html", tvars)
 
 
 @login_required
 def describe_pack(request):
-    packs = Pack.objects.filter(user=request.user).exclude(is_deleted=True)
     session_key_prefix = request.GET.get("session", "")
+    job = description_job(request, session_key_prefix)
+    owner = job.user if job else request.user
+    packs = Pack.objects.filter(user=owner).exclude(is_deleted=True)
+    with_vs_artist = settings.ROOT_URLCONF == "deployment_urls"
     if request.method == "POST":
-        form = PackForm(packs, request.POST, prefix="pack")
+        form = PackForm(packs, request.POST, prefix="pack", with_vs_artist=with_vs_artist)
         if form.is_valid():
             data = form.cleaned_data
-            if data["new_pack"]:
-                pack, created = Pack.objects.get_or_create(user=request.user, name=data["new_pack"], is_deleted=False)
-                request.session[f"{session_key_prefix}-describe_pack"] = pack.id
+            if data["new_pack"] and (not with_vs_artist or data["pack"] is False):
+                artist = data.get("vs_artist")
+                pack, created = Pack.objects.get_or_create(
+                    user=owner, name=data["new_pack"], is_deleted=False,
+                    defaults={"vs_artist": artist, "vs_song_title": data.get("vs_song_title")},
+                )
+                if with_vs_artist and pack.vs_artist_id != (artist.pk if artist else None):
+                    form.add_error("new_pack", gettext_lazy(
+                        "A pack with this name has a different artist. Select the existing pack or edit its artist."
+                    ))
+                else:
+                    request.session[f"{session_key_prefix}-describe_pack"] = pack.id
             elif data["pack"]:
                 request.session[f"{session_key_prefix}-describe_pack"] = data["pack"].id
+            elif job:
+                form.add_error("pack", gettext_lazy("Select a pack for the imported tracks."))
             else:
                 request.session[f"{session_key_prefix}-describe_pack"] = False
-            return HttpResponseRedirect(reverse("accounts-describe-sounds") + f"?session={session_key_prefix}")
+            if not form.errors:
+                return HttpResponseRedirect(reverse("accounts-describe-sounds") + f"?session={session_key_prefix}")
     else:
-        form = PackForm(packs, prefix="pack")
+        form = PackForm(packs, prefix="pack", with_vs_artist=with_vs_artist)
     tvars = {
         "form": form,
         "num_files": request.session.get(f"{session_key_prefix}-len_original_describe_sounds", 0),
@@ -1013,7 +1043,8 @@ def describe_pack(request):
 def describe_sounds(request):
     session_key_prefix = request.GET.get("session", "")
     return edit_and_describe_sounds_helper(
-        request, describing=True, session_key_prefix=session_key_prefix
+        request, describing=True, session_key_prefix=session_key_prefix,
+        reviewed_import=description_job(request, session_key_prefix, lock=request.method == "POST"),
     )  # Note that the list of sounds to describe is stored in the session object
 
 

@@ -8,6 +8,10 @@
 
 {% block page-content %}
 <h2 class="text-grey">{% translate "Pick a license" %}</h2>
+{% if reviewed_import %}
+    <p><strong>{{ reviewed_import.filename }}</strong> · {{ reviewed_import.user.username }}</p>
+    {% if reviewed_import.notes %}<p>{{ reviewed_import.notes|linebreaksbr }}</p>{% endif %}
+{% endif %}
 <div class="v-spacing-5 v-spacing-top-2">{% translate "This license will be applied to the" %} {{ num_files|bw_intcomma }} {% translate "sound file" %}{{ num_files|pluralize }} {% translate "you've selected for description, but don't worry, you can change individual sound licenses later." %}</div>
 <div class="col-lg-8 offset-lg-2">
 <form action=".?session={{session_key_prefix}}" method="post" class="license-form">{% csrf_token %}

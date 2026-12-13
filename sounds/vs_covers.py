@@ -3,7 +3,6 @@ import json
 import logging
 import os
 import re
-import unicodedata
 from io import BytesIO
 from pathlib import Path
 from tempfile import NamedTemporaryFile, TemporaryDirectory
@@ -15,7 +14,7 @@ from django.db import transaction
 from PIL import Image, ImageOps
 import requests
 
-from sounds.models import Pack
+from sounds.models import Pack, VSArtist, normalize_vs_artist
 from sounds import vs_r2
 from sounds.vs_release import activate_release
 
@@ -24,24 +23,19 @@ PUBLISHER = "free-vs-gospel"
 MAX_BYTES = 5 * 1024 * 1024
 
 
-def normalize(value):
-    value = unicodedata.normalize("NFKD", value.casefold())
-    return " ".join(re.findall(r"\w+", "".join(c for c in value if not unicodedata.combining(c))))
-
-
 def approved_match(title, artist, tracks, catalog):
-    title, artist = normalize(title), normalize(artist)
+    title, artist = normalize_vs_artist(title), normalize_vs_artist(artist)
     exact = set()
     variants = set()
     for track in tracks:
-        if normalize(track.get("artistName", "")) != artist or not track.get("trackId"):
+        if normalize_vs_artist(track.get("artistName", "")) != artist or not track.get("trackId"):
             continue
         track_id = str(track["trackId"])
-        name = normalize(track.get("trackName", ""))
+        name = normalize_vs_artist(track.get("trackName", ""))
         base = re.split(r"\s*[(\[]", track.get("trackName", ""), maxsplit=1)[0]
         if title == name:
             exact.add(track_id)
-        elif title == normalize(base):
+        elif title == normalize_vs_artist(base):
             variants.add(track_id)
     if len(exact) == 1:
         return catalog.get(next(iter(exact)))
@@ -62,7 +56,7 @@ def approved_catalog():
 
 
 def request_cover_after_commit(pack):
-    if (pack.user.username == PUBLISHER and pack.vs_r2_release
+    if (pack.user.username == PUBLISHER and pack.vs_artist_id and pack.vs_r2_release
             and not pack.vs_r2_release.get("cover") and not pack.vs_r2_release.get("cover_disabled")):
         transaction.on_commit(lambda: find_vs_cover.delay(pack.pk), robust=True)
 
@@ -71,7 +65,7 @@ def request_cover_after_commit(pack):
 def retry_uncovered_vs():
     if vs_r2.enabled() and approved_catalog():
         packs = Pack.objects.filter(
-            is_deleted=False, user__username=PUBLISHER, vs_r2_release__cover="",
+            is_deleted=False, user__username=PUBLISHER, vs_artist__isnull=False, vs_r2_release__cover="",
         ).exclude(vs_r2_release__cover_disabled=True)
         for pack_id in packs.values_list("pk", flat=True).iterator():
             find_vs_cover.delay(pack_id)
@@ -82,12 +76,14 @@ def retry_uncovered_vs():
 def find_vs_cover(pack_id):
     from sounds.multitrack import manifest_for
 
-    pack = Pack.objects.select_related("user").filter(pk=pack_id, is_deleted=False).first()
-    if (not pack or pack.user.username != PUBLISHER or not pack.vs_r2_release
+    pack = Pack.objects.select_related("user", "vs_artist").filter(pk=pack_id, is_deleted=False).first()
+    if (not pack or pack.user.username != PUBLISHER or not pack.vs_artist_id or not pack.vs_r2_release
             or pack.vs_r2_release.get("cover") or pack.vs_r2_release.get("cover_disabled")
             or not manifest_for(pack)):
         return
-    title, _, artist = pack.name.partition(" — ")
+    title, artist = pack.vs_title, pack.vs_artist.name
+    if VSArtist.objects.filter(normalized_name=pack.vs_artist.normalized_name).exclude(pk=pack.vs_artist_id).exists():
+        return
     catalog = approved_catalog()
     if not title or not artist or not catalog or not vs_r2.enabled():
         return
@@ -125,10 +121,11 @@ def find_vs_cover(pack_id):
         logger.warning("Invalid approved JPEG for VS %s", pack_id)
         return
     with transaction.atomic():
-        current = (Pack.objects.select_for_update(of=("self",)).select_related("user")
+        current = (Pack.objects.select_for_update(of=("self",)).select_related("user", "vs_artist")
                    .filter(pk=pack_id, is_deleted=False).first())
         if (not current or current.user_id != pack.user_id or current.user.username != PUBLISHER
-                or current.name != pack.name or not current.vs_r2_release or not manifest_for(current)
+                or current.vs_title != title or current.vs_artist_id != pack.vs_artist_id
+                or current.vs_artist.name != artist or not current.vs_r2_release or not manifest_for(current)
                 or current.vs_r2_release.get("cover") or current.vs_r2_release.get("cover_disabled")):
             return
         activate_release(current, {**current.vs_r2_release, "cover": key, "cover_source": entry["source"]})

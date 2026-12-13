@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load i18n %}
 {% load static bw_templatetags l10n %}
 {% load license_i18n %}
-{% block title %}{{ pack.name }}{% endblock %}
+{% block title %}{{ mix_card.title }} — {{ mix_card.artist }}{% endblock %}
 {% block extrahead %}<link rel="canonical" href="{{ canonical_url }}">{% endblock %}
 {% block content %}
 <main id="vs-detail" class="container navbar-space-filler v-spacing-5" aria-labelledby="vs-title">
@@ -12,7 +12,7 @@
             {% include "sounds/vs_cover.html" with card=mix_card %}
             <div>
                 <h1 id="vs-title">{{ mix_card.title }}</h1>
-                {% if mix_card.artist %}<p>{{ mix_card.artist }}</p>{% endif %}
+                <p>{% if mix_card.artist_url %}<a class="bw-link--black" href="{{ mix_card.artist_url }}">{{ mix_card.artist }}</a>{% else %}{{ mix_card.artist }}{% endif %}</p>
                 <p>{{ mix_card.duration }} · {% blocktranslate count tracks=multitrack.stems|length %}{{ tracks }} track{% plural %}{{ tracks }} tracks{% endblocktranslate %}</p>
                 <a href="#download" class="bw-link--black">{% translate "Download" %}</a>
                 {% if request.user == pack.user %}

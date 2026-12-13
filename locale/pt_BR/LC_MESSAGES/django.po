@@ -5294,3 +5294,51 @@ msgstr "Editar capa do VS"
 
 msgid "Choose a valid JPEG, PNG or WebP cover up to 5 MB."
 msgstr "Escolha uma capa JPEG, PNG ou WebP válida de até 5 MB."
+
+msgid "Artist name"
+msgstr "Nome artístico"
+
+msgid "Distinguishing detail"
+msgstr "Identificação para homônimos"
+
+msgid "Official reference"
+msgstr "Referência oficial"
+
+msgid "Enter a valid artist name."
+msgstr "Informe um nome de artista válido."
+
+msgid "Enter a valid distinguishing detail."
+msgstr "Informe uma identificação válida para o homônimo."
+
+msgid "This artist already exists. Select the existing record."
+msgstr "Este artista já existe. Selecione o cadastro existente."
+
+msgid "Artist or band"
+msgstr "Artista ou banda"
+
+msgid "Unknown artist"
+msgstr "Desconhecido"
+
+msgid "Song title"
+msgstr "Nome da música"
+
+msgid "Review imported tracks"
+msgstr "Revisar faixas importadas"
+
+msgid "Select a pack for the imported tracks."
+msgstr "Selecione um pacote para as faixas importadas."
+
+msgid "The files changed. Reload the page and review the remaining tracks."
+msgstr "Os arquivos mudaram. Recarregue a página e revise as faixas restantes."
+
+msgid "A pack with this name has a different artist. Select the existing pack or edit its artist."
+msgstr "Já existe um pacote com esse nome e outro vínculo de artista. Selecione o pacote existente ou edite o artista dele."
+
+msgid "All artists"
+msgstr "Todos os artistas"
+
+msgid "Filter"
+msgstr "Filtrar"
+
+msgid "Register an artist"
+msgstr "Cadastrar artista"

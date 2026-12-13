@@ -33,6 +33,14 @@
             {{ form.name.errors }}
             {{ form.name.label_tag }}
             {{ form.name }}
+            {% if form.vs_artist %}
+                {{ form.vs_artist.errors }}
+                {{ form.vs_artist.label_tag }}
+                {{ form.vs_artist }}
+                {% if request.user.is_staff and perms.sounds.add_vsartist %}
+                    <a class="bw-link--grey" href="{% url 'admin:sounds_vsartist_add' %}" target="_blank" rel="noopener">{% translate "Register an artist" %}</a>
+                {% endif %}
+            {% endif %}
             {{ form.description.errors }}
             {{ form.description.label_tag }}
             {{ form.description }}
