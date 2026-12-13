@@ -14,7 +14,7 @@ from django.urls import reverse
 
 from accounts.forms import validate_file_extension
 from apiv2.serializers import UploadAndDescribeAudioFileSerializer
-from sounds.models import VSExport
+from sounds.models import License, Sound, VSExport
 from sounds.multitrack import manifest_for
 from sounds.vs_exports import GIB, build_export, ffmpeg, run, source_snapshot
 from sounds.vs_original import original_archive
@@ -60,6 +60,14 @@ class VSFormatTests(TestCase):
         with TemporaryDirectory() as directory, override_settings(DATA_PATH=directory, SOUNDS_PATH=directory):
             root = Path(directory)
             pack, sounds, originals = self.prepare_pack()
+            license = License.objects.create(
+                name=License.VS_SITE_NAME, abbreviation=License.VS_SITE_ABBREVIATION, is_public=False,
+            )
+            for sound in sounds.values():
+                sound.license = license
+            Sound.objects.bulk_update(sounds.values(), ["license"])
+            self.assertEqual(license.abbreviated_name_with_version, License.VS_SITE_NAME)
+            self.assertEqual(license.icon_name, "download")
             call_command("build_vs_preview", pack.pk)
             manifest = manifest_for(pack)
             self.assertEqual(manifest["preview_codec"], "opus")

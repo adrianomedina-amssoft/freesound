@@ -26,7 +26,7 @@ from django.utils.translation import gettext
 from django.views.decorators.http import require_GET, require_POST
 
 from sounds import vs_r2
-from sounds.models import Pack, PackDownload, PackDownloadSound, Sound, VSDownloadQueueItem, VSExport, VSExportRequest
+from sounds.models import License, Pack, PackDownload, PackDownloadSound, Sound, VSDownloadQueueItem, VSExport, VSExportRequest
 from sounds.multitrack import archive_track_names, detail_url, manifest_for
 from utils.download_limit import DownloadType, count_download_and_set_sentinel, new_download_blocked
 from utils.vs_audio import CONTENT_TYPES, aac_timeline_filter
@@ -65,7 +65,8 @@ def source_snapshot(pack, semitones):
         raise Http404
     if any(sound.type not in CONTENT_TYPES for sound in sounds.values()):
         raise Http404
-    if any(sound.license.abbreviation not in {"cc0", "by", "by-nc"} for sound in sounds.values()):
+    if any(sound.license.abbreviation not in {"cc0", "by", "by-nc", License.VS_SITE_ABBREVIATION}
+           for sound in sounds.values()):
         raise Http404
     names = archive_track_names(pack, manifest, sounds)
     source = [

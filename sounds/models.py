@@ -98,6 +98,9 @@ sounds_logger = logging.getLogger("sounds")
 class License(models.Model):
     """A creative commons license model"""
 
+    VS_SITE_ABBREVIATION = "vs-site"
+    VS_SITE_NAME = "Uso autorizado no Free VS Gospel"
+
     name = models.CharField(max_length=512)
     abbreviation = models.CharField(max_length=8, db_index=True)
     summary = models.TextField()
@@ -116,6 +119,8 @@ class License(models.Model):
 
     @staticmethod
     def bw_cc_icon_name_from_license_name(license_name):
+        if license_name == License.VS_SITE_NAME:
+            return "download"
         if "0" in license_name.lower():
             return "zero"
         elif "noncommercial" in license_name.lower():
@@ -142,6 +147,8 @@ class License(models.Model):
 
     @property
     def abbreviated_name_with_version(self):
+        if self.abbreviation == self.VS_SITE_ABBREVIATION:
+            return self.name
         version_label = ""
         if "3.0" in self.deed_url:
             version_label = " 3.0"
