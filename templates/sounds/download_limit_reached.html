@@ -1,7 +1,7 @@
-{% extends "simple_page.html" %}
+{% extends "simple_page.html" %}{% load i18n %}
 
-{% block title %}Download limit reached{% endblock %}
-{% block page-title %}Download limit reached{% endblock %}
+{% block title %}{% translate "Download limit reached" %}{% endblock %}
+{% block page-title %}{% translate "Download limit reached" %}{% endblock %}
 
 {% block page-content %}
     <p>{{ message }}</p>

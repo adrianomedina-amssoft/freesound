@@ -1,3 +1,4 @@
+{% load i18n %}
 {% load display_sound %}
 {# Saved + pending-added; the editor subtracts its pending removals for the counter #}
 <span data-grid-total="{{ total }}" hidden></span>
@@ -11,12 +12,19 @@
 </div>
 {% elif is_empty %}
 <div class="text-center v-spacing-top-4">
-    <h5>No sounds... &#128543</h5>
-    <div class="text-grey v-spacing-top-1">This {{ object_noun }} is empty, click on "Add sounds" to add some</div>
+    <h5>{% translate "No sounds... &#128543" %}</h5>
+    <div class="text-grey v-spacing-top-1">
+        {% if object_noun == "collection" %}
+            {% translate "This collection is empty. Select Add sounds to get started." %}
+        {% else %}
+            {% translate "This pack is empty. Select Add sounds to get started." %}
+        {% endif %}
+    </div>
 </div>
 {% elif current_search %}
 <div class="v-spacing-3 text-grey">
-    No sounds found matching "{{ current_search }}". <a href="#" data-clear-search>Clear search</a>
+    {% blocktranslate with query=current_search %}No sounds found matching "{{ query }}".{% endblocktranslate %}
+    <a href="#" data-clear-search>{% translate "Clear search" %}</a>
 </div>
 {% endif %}
 <div id="sounds-pagination" class="v-spacing-top-3" hx-swap-oob="outerHTML">

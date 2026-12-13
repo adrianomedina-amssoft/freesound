@@ -22,16 +22,18 @@ import json
 from textwrap import wrap
 
 from bs4 import BeautifulSoup
+from django.utils.translation import gettext_lazy
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Q
-from django.http import Http404, HttpResponse, HttpResponseRedirect
+from django.http import Http404, HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import render
 from django.urls import reverse
 
-from messages.forms import MessageReplyForm, MessageReplyFormWithCaptcha
+from messages.forms import ManualUserField, MessageReplyForm, MessageReplyFormWithCaptcha
 from messages.models import Message, MessageBody
 from utils.cache import invalidate_user_template_caches
 from utils.mail import send_mail_template
@@ -124,8 +126,8 @@ def new_message(request, username=None, message_id=None):
             messages.add_message(
                 request,
                 messages.INFO,
-                "You're not allowed to send the message because your account "
-                "has been temporally blocked after multiple spam reports",
+                gettext_lazy("You're not allowed to send the message because your account "
+                "has been temporally blocked after multiple spam reports"),
             )
         else:
             if form.is_valid():
@@ -220,6 +222,12 @@ def get_previously_contacted_usernames(user):
 def username_lookup(request):
     results = []
     if request.method == "GET":
+        if "username" in request.GET:
+            try:
+                ManualUserField().clean(request.GET["username"])
+            except ValidationError:
+                return JsonResponse({"exists": False})
+            return JsonResponse({"exists": True})
         query = request.GET.get("q", None)
         if query is not None and query.strip():
             results = get_previously_contacted_usernames(request.user)

@@ -1,0 +1,5 @@
+.vs-brand { display:inline-flex; align-items:center; gap:.35rem; white-space:nowrap; color:#fff; font-size:clamp(.82rem,2vw,1.3rem); font-weight:700; text-decoration:none; }
+.vs-brand:hover,.vs-brand:focus { color:#fff; }
+.vs-brand__wave { width:clamp(1.6rem,4vw,3rem); height:2.5rem; object-fit:contain; }
+.vs-brand__accent { color:#ff344d; }
+.vs-brand-panel { background:#141424; padding:.5rem; }

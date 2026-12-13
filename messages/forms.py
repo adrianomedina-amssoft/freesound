@@ -19,9 +19,10 @@
 #
 
 from django import forms
+from django.utils.translation import gettext_lazy
 from django.contrib.auth.models import User
 from django.urls import reverse
-from django_recaptcha.fields import ReCaptchaField
+from utils.recaptcha import LocalizedCaptchaField
 
 from utils.forms import HtmlCleaningCharField
 from utils.spam import is_spam
@@ -29,13 +30,14 @@ from utils.username import get_user_by_username
 
 
 class ManualUserField(forms.CharField):
+    default_error_messages = {"required": gettext_lazy("Please enter a username.")}
+
     def clean(self, value):
-        if not value:
-            raise forms.ValidationError("Please enter a username.")
+        value = super().clean(value)
         try:
             return get_user_by_username(value)
         except User.DoesNotExist:  # @UndefinedVariable
-            raise forms.ValidationError("We are sorry, but this username does not exist...")
+            raise forms.ValidationError(gettext_lazy("We are sorry, but this username does not exist..."))
 
 
 class MessageReplyForm(forms.Form):
@@ -50,27 +52,27 @@ class MessageReplyForm(forms.Form):
         kwargs.update(dict(label_suffix=""))
         super().__init__(*args, **kwargs)
 
-        self.fields["to"].widget.attrs["placeholder"] = "Username of the user to send the message to"
+        self.fields["to"].widget.attrs["placeholder"] = gettext_lazy("Username of the user to send the message to")
         self.fields["to"].widget.attrs["data-typeahead"] = "true"
         self.fields["to"].widget.attrs["data-typeahead-suggestions-url"] = reverse("messages-username_lookup")
-        self.fields["to"].widget.attrs["data-check-username-url"] = reverse("check_username")
+        self.fields["to"].widget.attrs["data-check-username-url"] = reverse("messages-username_lookup")
         self.fields["to"].widget.attrs["id"] = "username-to-field"
         self.fields["to"].widget.attrs["autocomplete"] = "off"
-        self.fields["subject"].widget.attrs["placeholder"] = "Subject of your message, don't make it too long :)"
-        self.fields["body"].widget.attrs["placeholder"] = "Write your message here"
+        self.fields["subject"].widget.attrs["placeholder"] = gettext_lazy("Subject of your message, don't make it too long :)")
+        self.fields["body"].widget.attrs["placeholder"] = gettext_lazy("Write your message here")
         self.fields["body"].widget.attrs["rows"] = False
         self.fields["body"].widget.attrs["cols"] = False
         self.fields["body"].widget.attrs["class"] = "unsecure-image-check"
 
 
 class MessageReplyFormWithCaptcha(MessageReplyForm):
-    recaptcha = ReCaptchaField(label="")
+    recaptcha = LocalizedCaptchaField(label="")
 
     def clean_body(self):
         body = self.cleaned_data["body"]
         if is_spam(self.request, body):
             raise forms.ValidationError(
-                "Your message was considered spam. If your message is not spam and the "
-                "check keeps failing, please contact the admins."
+                gettext_lazy("Your message was considered spam. If your message is not spam and the "
+                "check keeps failing, please contact the admins.")
             )
         return body

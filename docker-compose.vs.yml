@@ -6,9 +6,27 @@ x-app: &app
     dockerfile: docker/Dockerfile.workers_web
     target: freesound_prod
   environment:
+    FREEVS_R2_ACCOUNT_ID: ${FREEVS_R2_ACCOUNT_ID:-}
+    FREEVS_R2_BUCKET: ${FREEVS_R2_BUCKET:-}
+    FREEVS_R2_ACCESS_KEY_ID: ${FREEVS_R2_ACCESS_KEY_ID:-}
+    FREEVS_R2_SECRET_ACCESS_KEY: ${FREEVS_R2_SECRET_ACCESS_KEY:-}
+    FREEVS_R2_ENABLED: ${FREEVS_R2_ENABLED:-0}
+    FREEVS_R2_ACCELERATE: ${FREEVS_R2_ACCELERATE:-0}
+    FREEVS_R2_EXPORT_NAMESPACE: ${FREEVS_R2_EXPORT_NAMESPACE:-production}
     DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
     DJANGO_DATABASE_URL: postgres://freesound:${DB_PASSWORD}@db/freesound
     RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+    FREEVS_SMTP_HOST: ${FREEVS_SMTP_HOST:-}
+    FREEVS_SMTP_PORT: ${FREEVS_SMTP_PORT:-}
+    FREEVS_SMTP_USERNAME: ${FREEVS_SMTP_USERNAME:-}
+    FREEVS_SMTP_PASSWORD: ${FREEVS_SMTP_PASSWORD:-}
+    FREEVS_ENABLE_EXPORTS: ${FREEVS_ENABLE_EXPORTS:-0}
+    FREEVS_EXPORT_CACHE_PERCENT: ${FREEVS_EXPORT_CACHE_PERCENT:-10}
+    FREEVS_EXPORT_MIN_FREE_PERCENT: ${FREEVS_EXPORT_MIN_FREE_PERCENT:-15}
+    FREEVS_SUPPORT_EMAIL: ${FREEVS_SUPPORT_EMAIL:-}
+    FREEVS_SMTP_FROM: ${FREEVS_SMTP_FROM:-}
+    FREEVS_RECAPTCHA_SITE_KEY: ${FREEVS_RECAPTCHA_SITE_KEY:-}
+    FREEVS_RECAPTCHA_SECRET_KEY: ${FREEVS_RECAPTCHA_SECRET_KEY:-}
   volumes:
     - media:/freesound-data
     - media:/code/freesound-data
@@ -87,6 +105,18 @@ services:
       rabbitmq: {condition: service_healthy}
       redis: {condition: service_started}
     command: ["celery", "-A", "freesound", "worker", "--concurrency=1", "-l", "info", "-Q", "async_tasks_queue,sound_processing_queue,sound_analysis_old_queue,clustering_queue"]
+  export-worker:
+    <<: *app
+    profiles: ["vs-exports"]
+    init: true
+    restart: unless-stopped
+    cpus: 0.75
+    mem_limit: 512m
+    depends_on:
+      setup: {condition: service_completed_successfully}
+      rabbitmq: {condition: service_healthy}
+      redis: {condition: service_started}
+    command: ["celery", "-A", "freesound", "worker", "--concurrency=1", "--prefetch-multiplier=1", "--beat", "--schedule=/tmp/vs-export-beat", "-l", "info", "-Q", "vs_export_queue"]
   indexer:
     <<: *app
     restart: unless-stopped
@@ -96,7 +126,7 @@ services:
     command: ["bash", "-c", "while true; do python manage.py post_dirty_sounds_to_search_engine; sleep 60; done"]
   proxy:
     labels:
-      amssoft.proxy-config: "2"
+      amssoft.proxy-config: "3"
     image: nginx:stable-alpine
     restart: unless-stopped
     depends_on: [web]

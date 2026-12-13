@@ -1,9 +1,9 @@
-{% extends "simple_page.html" %}
+{% extends "simple_page.html" %}{% load i18n %}
 {% load bw_templatetags %}
 {% load display_collection %}
 
-{% block title %}Collections{% endblock title %}
-{% block page-title %}Collections{% endblock page-title %}
+{% block title %}{% translate "Collections" %}{% endblock title %}
+{% block page-title %}{% translate "Collections" %}{% endblock page-title %}
 
 {% block page-content %}
 <div class="v-spacing-top-5">
@@ -16,18 +16,18 @@
                     type="search"
                     name="q"
                     value="{{ current_search|default:'' }}"
-                    placeholder="Search collections..."
-                    aria-label="Search collections"
+                    placeholder="{% translate 'Search collections...' %}"
+                    aria-label="{% translate 'Search collections' %}"
                 >
             </div>
             <input type="hidden" name="sort" value="{{ current_sort }}">
         </form>
         <div>
-            <b>{{ paginator.count }} collection{{ paginator.count|pluralize }}</b>
+            <b>{{ paginator.count }} {% translate "collection" %}{{ paginator.count|pluralize }}</b>
         </div>
         <form method="get" class="inline-block">
             <input type="hidden" name="q" value="{{ current_search|default:'' }}">
-            <label for="collections-sort" class="text-grey h-spacing-right-1"><b>Sort by:</b></label>
+            <label for="collections-sort" class="text-grey h-spacing-right-1"><b>{% translate "Sort by:" %}</b></label>
             <select id="collections-sort" name="sort" onchange="this.form.submit()">
                 {% for option_key, option_data in sort_options.items %}
                     <option value="{{ option_key }}" {% if current_sort == option_key %}selected{% endif %}>{{ option_data.label }}</option>
@@ -50,9 +50,9 @@
     {% else %}
         <div class="v-spacing-top-3">
             <div class="v-spacing-7 v-spacing-top-6 w-100 text-center">
-                    <h5>No results...</h5>
+                    <h5>{% translate "No results..." %}</h5>
 
-                <p class="text-grey v-spacing-2">Please try another search</p>
+                <p class="text-grey v-spacing-2">{% translate "Please try another search" %}</p>
             </div>
         </div>
     {% endif %}

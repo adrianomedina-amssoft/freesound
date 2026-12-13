@@ -16,27 +16,23 @@
 
 {% block content %}
     {% for user_info in users_to_delete %}
-        <p>The user "{{user_info.profile.user.username}}" will be
+        <p>{% translate "The user \"" %}{{user_info.profile.user.username}}" will be
             {% if type == 'delete_preserve_sounds' %}
-                deleted but <b>the sounds will still be available</b>.
-                <br>All user related objects like comments and forum posts will be also preserved but will be displayed
-                as having been created by a "deleted user".
+                {% translate "deleted but" %} <b>{% translate "the sounds will still be available" %}</b>.
+                <br>{% translate "All user related objects like comments and forum posts will be also preserved but will be displayed as having been created by a \"deleted user\"." %}
             {% elif type == 'delete_include_sounds' %}
-                deleted, <b>including its sounds and packs</b>.
-                <br>All user related objects like comments and forum posts will be preserved but will be displayed
-                as having been created by a "deleted user".
+                {% translate "deleted," %} <b>{% translate "including its sounds and packs" %}</b>.
+                <br>{% translate "All user related objects like comments and forum posts will be preserved but will be displayed as having been created by a \"deleted user\"." %}
             {% elif type == 'delete_spammer' %}
-                completely deleted from the database because of being a <b>spammer</b>. All related user information
-                such as sounds, packs, forum posts, comments, etc. will be deleted as well.
+                {% translate "completely deleted from the database because of being a" %} <b>{% translate "spammer" %}</b>{% translate ". All related user information such as sounds, packs, forum posts, comments, etc. will be deleted as well." %}
             {% elif type == 'full_delete' %}
-                completely deleted from the database, including all the related sound, packs, forum posts, comments
-                and any other related objects. This will not create a <i>DeletedUser</i> record on the DB.
-                <b>This option should only be used if you really know what you're doing...</b>
+                {% translate "completely deleted from the database, including all the related sound, packs, forum posts, comments and any other related objects. This will not create a" %} <i>{% translate "DeletedUser" %}</i> {% translate "record on the DB." %}
+                <b>{% translate "This option should only be used if you really know what you're doing..." %}</b>
             {% endif %}
         </p>
 
         {% if user_info.deleted_objects_details %}
-            <p>These are the objects that will be deleted:</p>
+            <p>{% translate "These are the objects that will be deleted:" %}</p>
             <ul>
                 {% for model_name, object_count in user_info.deleted_objects_details.model_count %}
                     <li>{{ model_name|capfirst }}: {{ object_count }}</li>

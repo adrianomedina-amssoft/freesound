@@ -29,7 +29,8 @@ from bookmarks.models import Bookmark, BookmarkCategory
 from comments.models import Comment
 from fscollections.models import Collection
 from sounds.models import Pack, Sound
-from utils.forms import filename_has_valid_extension
+from utils.forms import filename_has_valid_extension, is_mp3_audio
+from django.utils.translation import gettext
 from utils.tags import clean_and_split_tags, validate_normalized_tags
 
 from .apiv2_utils import prepend_base
@@ -950,6 +951,10 @@ class UploadAndDescribeAudioFileSerializer(serializers.Serializer):
         return False
 
     def validate_audiofile(self, value):
+        if settings.ALLOWED_AUDIOFILE_EXTENSIONS == ["mp3"]:
+            if filename_has_valid_extension(str(value)) and is_mp3_audio(value):
+                return value
+            raise serializers.ValidationError(gettext("Upload a valid MP3 file. Convert other formats to MP3 before uploading."))
         if not filename_has_valid_extension(str(value)):
             raise serializers.ValidationError("Uploaded file format not supported or not an audio file.")
         return value

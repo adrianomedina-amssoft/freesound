@@ -57,6 +57,19 @@ $navbar-height-mobile: 64px;
   }
 }
 
+.vs-language-form {
+  width: 100%;
+}
+.vs-language-form select {
+  width: 100%;
+  color: $navy-grey;
+  background: transparent;
+}
+.vs-language-form option {
+  color: $black;
+  background: $almost-white;
+}
+
 .bw-nav__logo-with-text {
   /* this version of the logo can show "freesound" text if used with bw-nav--expanded class */
   width: 60px;
@@ -125,6 +138,8 @@ $navbar-height-mobile: 64px;
 .bw-nav__menu {
   display: flex;
   width: 18px;
+  padding: 0;
+  background: transparent;
   cursor: pointer;
   // to make sure its hover area is the same of other elements
   height: 24px;

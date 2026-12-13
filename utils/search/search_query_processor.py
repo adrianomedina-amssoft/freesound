@@ -95,7 +95,7 @@ class SearchQueryProcessor:
             dict(
                 advanced=False,
                 query_param_name="s",
-                label="Sort",
+                label="Sort by",
                 choices=[(option, option) for option in settings.SEARCH_SOUNDS_SORT_OPTIONS_WEB],
                 get_default_value=lambda option: (
                     settings.SEARCH_SOUNDS_SORT_OPTION_DATE_NEW_FIRST

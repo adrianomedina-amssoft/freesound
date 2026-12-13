@@ -1,16 +1,16 @@
-{% extends "molecules/modal_base.html" %}
+{% extends "molecules/modal_base.html" %}{% load i18n %}
 {% load display_sound %}
 {% load bw_templatetags %}
 {% load util %}
 
 {% block id %}similarSoundsModal{% endblock %}
 {% block extra-class %}modal-width-80{% endblock %}
-{% block aria-label %}Similar sounds modal{% endblock %}
+{% block aria-label %}{% translate "Similar sounds modal" %}{% endblock %}
 
 {% block body %}
 <div class="col-12">
     <div class="text-center">
-        <h4 class="v-spacing-5">Sounds similar to <a href="{% url "sound" sound.user.username sound.id %}">{{ sound.original_filename }}</a></h4>
+        <h4 class="v-spacing-5">{% translate "Sounds similar to" %} <a href="{% url "sound" sound.user.username sound.id %}">{{ sound.original_filename }}</a></h4>
     </div>
     <div class="v-spacing-4">
         <div class="row">
@@ -23,7 +23,7 @@
                 <div class="v-spacing-top-5 w-100 between middle">
                     <div>
                         {% if show_similarity_space_selector %}
-                        <span class="text-light-grey">Similarity space: </span>
+                        <span class="text-light-grey">{% translate "Similarity space:" %} </span>
                         <select id="similarity-space-select" data-current-page="{{ current_page }}">
                             {% for space_name, space_display_name in similarity_spaces_names %}
                                 <option value="{{ space_name }}"{% if space_name == similarity_space %} selected{% endif %}>{{ space_display_name }}</option>
@@ -35,14 +35,12 @@
                         {% bw_paginator page request %}
                     </div>
                     <div>
-                        <a href="{% url 'sounds-search' %}?st={{ sound.id }}&ss={{ similarity_space }}" class="btn-primary">See more results...</a>
+                        <a href="{% url 'sounds-search' %}?st={{ sound.id }}&ss={{ similarity_space }}" class="btn-primary">{% translate "See more results..." %}</a>
                     </div>
                 </div>
             {% else %}
                 <div class="text-center">
-                    <div class="text-grey v-spacing-top-1">Looks like we can't find any similar sounds yet.
-                        It's probable this is because the query sound has been uploaded recently and we haven't
-                        updated our similarity database yet. Try again later!</div>
+                    <div class="text-grey v-spacing-top-1">{% translate "Looks like we can't find any similar sounds yet. It's probable this is because the query sound has been uploaded recently and we haven't updated our similarity database yet. Try again later!" %}</div>
                 </div>
             {% endif %}
         </div>

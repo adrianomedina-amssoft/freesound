@@ -40,6 +40,8 @@ from general.templatetags.filter_img import replace_img
 from geotags.models import GeoTag
 from sounds.forms import PackForm
 from sounds.models import DeletedSound, Download, License, Pack, PackDownload, PackDownloadSound, Sound, SoundAnalysis
+from django.utils.translation import get_language
+
 from utils.cache import get_template_cache_key
 from utils.test_helpers import create_user_and_sounds, override_analysis_path_with_temp_directory
 
@@ -615,16 +617,16 @@ class SoundTemplateCacheTests(TestCase):
 
     def _get_sound_view_cache_keys(self):
         return [
-            get_template_cache_key("bw_sound_page", self.sound.id),
-            get_template_cache_key("bw_sound_page_details", self.sound.id),
-            get_template_cache_key("bw_sound_page_sidebar", self.sound.id),
+            get_template_cache_key("bw_sound_page", self.sound.id, get_language()),
+            get_template_cache_key("bw_sound_page_details", self.sound.id, get_language()),
+            get_template_cache_key("bw_sound_page_sidebar", self.sound.id, get_language()),
         ]
 
     def _get_sound_view_footer_top_cache_keys(self):
-        return [get_template_cache_key("bw_sound_page", self.sound.id)]
+        return [get_template_cache_key("bw_sound_page", self.sound.id, get_language())]
 
     def _get_sound_display_cache_keys(self, is_authenticated=True, is_explicit=False, player_size="small"):
-        return [get_template_cache_key("bw_display_sound", self.sound.id, player_size, is_authenticated)]
+        return [get_template_cache_key("bw_display_sound", self.sound.id, player_size, is_authenticated, get_language())]
 
     def _assertCacheAbsent(self, cache_keys):
         for cache_key in cache_keys:

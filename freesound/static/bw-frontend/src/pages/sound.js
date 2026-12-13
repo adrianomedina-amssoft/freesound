@@ -32,7 +32,7 @@ const copyShareUrlToClipboard = useFileURL => {
     shareLinkInputElement.value = shareLinkElement.dataset.soundPageUrl;
   }
   copyFromInputElement(shareLinkInputElement);
-  showToast('Sound URL copied to the clipboard');
+  showToast((window.gettext || (message => message))("Sound URL copied to the clipboard"));
 };
 
 const toggleEmbedCode = () => {
@@ -165,7 +165,7 @@ const handleFlagSoundModal = () => {
     initSoundFlagForm,
     undefined,
     req => {
-      showToast('Sound flagged successfully!');
+      showToast((window.gettext || (message => message))("Sound flagged successfully!"));
     },
     undefined,
     undefined
@@ -192,7 +192,7 @@ const handleAttributionModal = modalContainer => {
   const copyButton = buttons[buttons.length - 1];
   copyButton.addEventListener('click', () => {
     copyFromInputElement(textArea);
-    showToast('Attribution text copied to the clipboard');
+    showToast((window.gettext || (message => message))("Attribution text copied to the clipboard"));
     dismissModal(modalContainer.id);
   });
 };

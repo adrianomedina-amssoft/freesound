@@ -1,77 +1,77 @@
-{% load bw_templatetags %}
+{% load i18n %}{% load bw_templatetags %}
 
 {% if request.user.is_authenticated %}
         <li class="bw-nav__action dropdown">
-            <a class="bw-link--grey avatar bw-nav__menu--avatar-with{% if not num_messages %}out{% else %}-message{% endif %}-notifications dropdown-toggle no-hover cursor-pointer" aria-label="User menu" id="avatar-menu"
+            <a class="bw-link--grey avatar bw-nav__menu--avatar-with{% if not num_messages %}out{% else %}-message{% endif %}-notifications dropdown-toggle no-hover cursor-pointer" aria-label="{% translate 'User menu' %}" id="avatar-menu"
                data-toggle="dropdown" tabindex="0">
                 {% bw_user_avatar request.user.profile.locations.avatar.S.url request.user.username size=32 %}
             </a>
             <ul class="dropdown-menu" aria-labelledby="avatar-menu">
                 <li class="bw-nav__action dropdown-item">
-                    <a class="bw-link--black" href="{% url 'account' request.user.username %}">Your profile</a>
+                    <a class="bw-link--black" href="{% url 'account' request.user.username %}">{% translate "Your profile" %}</a>
                 </li>
                 <li class="bw-nav__action dropdown-item d-lg-none">
-                    <a class="bw-link--black" href="{% url 'accounts-upload' %}">Upload sounds</a>
+                    <a class="bw-link--black" href="{% url 'accounts-upload' %}">{% translate "Upload sounds" %}</a>
                 </li>
                 <li class="bw-nav__action dropdown-item">
-                    <a class="bw-link--black" href="{% url 'accounts-manage-sounds' 'published' %}">Manage sounds</a>
+                    <a class="bw-link--black" href="{% url 'accounts-manage-sounds' 'published' %}">{% translate "Manage sounds" %}</a>
                 </li>
                 {% if enable_collections %}
                 <li class="bw-nav__action dropdown-item">
-                    <a class="bw-link--black" href="{% url 'your-collections' %}">Your collections</a>
+                    <a class="bw-link--black" href="{% url 'your-collections' %}">{% translate "Your collections" %}</a>
                 </li>
                 {% else %}
                 <li class="bw-nav__action dropdown-item">
-                    <a class="bw-link--black" href="{% url 'bookmarks' %}">Bookmarks</a>
+                    <a class="bw-link--black" href="{% url 'bookmarks' %}">{% translate "Bookmarks" %}</a>
                 </li>
                 {% endif %}
                 <li class="bw-nav__action dropdown-item">
-                    <a class="bw-link--black" href="{% url 'stream' %}">Sound stream</a>
+                    <a class="bw-link--black" href="{% url 'stream' %}">{% translate "Sound stream" %}</a>
                 </li>
                 <li class="bw-nav__action dropdown-item">
-                    <a class="bw-link--black" href="{% url 'accounts-attribution' %}">Attribution</a>
+                    <a class="bw-link--black" href="{% url 'accounts-attribution' %}">{% translate "Attribution" %}</a>
                 </li>
                 <li class="bw-nav__action dropdown-item">
-                    <a class="bw-link--black" href="{% url 'messages' %}">Messages {% if num_messages %}<span class="text-red">({{ num_messages }})</span>{% endif %}</a>
+                    <a class="bw-link--black" href="{% url 'messages' %}">{% translate "Messages" %} {% if num_messages %}<span class="text-red">({{ num_messages }})</span>{% endif %}</a>
                 </li>
                 {% if perms.tickets.can_moderate %}
                 <li class="bw-nav__action dropdown-item">
-                    <a class="bw-link--black" href="{% url 'tickets-moderation-home' %}">Moderation {% if new_tickets_count %}<span class="text-red">({{ new_tickets_count }} new)</span>{% endif %}</a>
+                    <a class="bw-link--black" href="{% url 'tickets-moderation-home' %}">{% translate "Moderation" %} {% if new_tickets_count %}<span class="text-red">({{ new_tickets_count }} {% translate "new)" %}</span>{% endif %}</a>
                 </li>
                 {% endif %}
                 {% if perms.forum.can_moderate_forum %}
                     <li class="bw-nav__action dropdown-item">
-                        <a class="bw-link--black" href="{% url 'forums-moderate' %}">Moderate forum {% if new_posts_pending_moderation %}<span class="text-red">({{ new_posts_pending_moderation }})</span>{% endif %}</a>
+                        <a class="bw-link--black" href="{% url 'forums-moderate' %}">{% translate "Moderate forum" %} {% if new_posts_pending_moderation %}<span class="text-red">({{ new_posts_pending_moderation }})</span>{% endif %}</a>
                     </li>
                 {% endif %}
                 {% if request.user.is_staff %}
                     <li class="bw-nav__action dropdown-item">
-                        <a class="bw-link--black" href="{% url 'monitor-stats' %}">Monitor</a>
+                        <a class="bw-link--black" href="{% url 'monitor-stats' %}">{% translate "Monitor" %}</a>
                     </li>
                 {% endif %}
                 <li class="bw-nav__action dropdown-item">
-                    <a class="bw-link--grey" href="{% url 'accounts-edit' %}">Account settings</a>
+                    <a class="bw-link--grey" href="{% url 'accounts-edit' %}">{% translate "Account settings" %}</a>
                 </li>
                 <li class="bw-nav__action dropdown-item">
                     <form method="post" action="{% url 'logout' %}">
                         {% csrf_token %}
                         <input type="hidden" name="next" value="/">
-                        <button type="submit" class="bw-nav__logout">Logout</button>
+                        <button type="submit" class="bw-nav__logout">{% translate "Logout" %}</button>
                     </form>
                 </li>
             </ul>
         </li>
         <li class="bw-nav__action d-none d-lg-flex">
-            <a class="btn-secondary no-hover" href="{% url 'donate' %}" role="menuitem">Donate</a>
+            <a class="btn-secondary no-hover" href="{% url 'donate' %}" role="menuitem">{% translate "Donate" %}</a>
         </li>
         <li class="bw-nav__action d-none d-lg-flex">
-            <a class="btn-primary no-hover" href="{% url 'accounts-upload' %}" role="menuitem">Upload sounds</a>
+            <a class="btn-primary no-hover" href="{% url 'accounts-upload' %}" role="menuitem">{% translate "Upload sounds" %}</a>
         </li>
 {% else %}
     <li class="bw-nav__action">
-        <button class="btn-secondary" data-toggle="login-modal" data-target="#loginModal" role="menuitem">Log in</button>
+        <button class="btn-secondary" data-toggle="login-modal" data-target="#loginModal" role="menuitem">{% translate "Log in" %}</button>
     </li>
     <li class="bw-nav__action d-none d-lg-flex">
-        <button class="btn-primary" data-toggle="registration-modal" data-target="#registerModal" role="menuitem">Join</button>
+        <button class="btn-primary" data-toggle="registration-modal" data-target="#registerModal" role="menuitem">{% translate "Join" %}</button>
     </li>
 {% endif %}

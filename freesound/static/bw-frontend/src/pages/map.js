@@ -1,5 +1,7 @@
 import { makeSoundsMap } from '../components/mapsMapbox';
 
+const translate = window.gettext || (message => message);
+
 const loadingIndicator = document.getElementById('mapLoadingIndicator');
 const embedControls = document.getElementById('embedControls');
 const embedControlsLabel = document.getElementById('embedControlsLabel');
@@ -16,10 +18,10 @@ let currentZoom;
 const toggleEmbedControls = () => {
   if (embedControls.classList.contains('display-none')) {
     embedControls.classList.remove('display-none');
-    embedControlsLabel.innerText = 'Hide embed options';
+    embedControlsLabel.textContent = translate('Hide embed options');
   } else {
     embedControls.classList.add('display-none');
-    embedControlsLabel.innerText = 'Embed this map';
+    embedControlsLabel.textContent = translate('Embed this map');
   }
 };
 

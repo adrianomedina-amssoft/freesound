@@ -1,21 +1,33 @@
 {% extends "simple_page.html" %}
+{% load i18n %}
+
 {% load static %}
 {% load bw_templatetags %}
 {% load display_sound %}
 {% load util %}
 {% load display_collection %}
 
-{% block title %}Your Collections{% endblock title %}
-{% block page-title %}Your Collections{% endblock page-title %}
+{% block title %}{% translate "Your Collections" %}{% endblock title %}
+{% block page-title %}{% translate "Your Collections" %}{% endblock page-title %}
 
 {% block page-content %}
+{% if vs_exports_enabled %}
+<link rel="stylesheet" href="{% static 'vs-my-exports.css' %}">
+<section class="v-spacing-top-4 vs-exports" data-my-vs-exports="{% url 'vs-user-exports' %}">
+    <h2>{% translate "My VS downloads" %}</h2>
+    <p data-vs-exports-status role="status"></p>
+    <ul data-vs-exports-items class="list-unstyled"></ul>
+    {% include "sounds/vs_download_queue.html" %}
+</section>
+<script src="{% static 'vs-my-exports.js' %}" defer></script>
+{% endif %}
 <div class="v-spacing-top-5">
     <div class="row no-gutters">
         <div class="col-lg-2 offset-lg-1 order-lg-last v-spacing-3">
             <div class="v-spacing-top-3">
                 <div>
-                    <a class="btn btn-primary cursor-pointer" data-toggle="modal-default-with-form" data-modal-content-url="{% url 'create-collection' %}?ajax=1" data-reload-on-success= "true" title="Create new collection" aria-label="Create new collection">
-                        {% bw_icon "plus" %} New collection</a>
+                    <a class="btn btn-primary cursor-pointer" data-toggle="modal-default-with-form" data-modal-content-url="{% url 'create-collection' %}?ajax=1" data-reload-on-success= "true" title="{% translate 'Create new collection' %}" aria-label="{% translate 'Create new collection' %}">
+                        {% bw_icon "plus" %} {% translate "New collection" %}</a>
                 </div>      
             </div>
         </div>
@@ -30,27 +42,27 @@
                                 type="search"
                                 name="q"
                                 value="{{ current_search|default:'' }}"
-                                placeholder="Search collections..."
-                                aria-label="Search collections"
+                                placeholder="{% translate 'Search collections...' %}"
+                                aria-label="{% translate 'Search collections' %}"
                             >
                         </div>
                         <input type="hidden" name="sort" value="{{ current_sort }}">
                     </form>
                 </div>
                 <div>
-                    <b>{{ total_collections }} collection{{ total_collections|pluralize }}</b>
+                    <b>{{ total_collections }} {% translate "collection" %}{{ total_collections|pluralize }}</b>
                 </div>
                 <form method="get" class="inline-block">
                     <input type="hidden" name="q" value="{{ current_search|default:'' }}">
-                    <label for="collections-sort" class="text-grey h-spacing-right-1"><b>Sort by:</b></label>
+                    <label for="collections-sort" class="text-grey h-spacing-right-1"><b>{% translate "Sort by:" %}</b></label>
                     <select id="collections-sort" name="sort" onchange="this.form.submit()">
                         {% for option_key, option_data in sort_options.items %}
-                            <option value="{{ option_key }}" {% if current_sort == option_key %}selected{% endif %}>{{ option_data.label }}</option>
+                        <option value="{{ option_key }}" {% if current_sort == option_key %}selected{% endif %}>{% translate option_data.label %}</option>
                         {% endfor %}
                     </select>
                 </form>
             </div>
-            <h3>Owned ({{user_collections|length}})</h3>
+            <h3>{% translate "My collections" %} ({{ user_collections|length }})</h3>
             <div class="v-spacing-top-3">
                 {% if user_collections %}
                 <div class="row">
@@ -62,12 +74,12 @@
                 </div>
                 {% else %}
                 <div class="v-spacing-top-3">
-                    <span class="text-grey">You don't have any collections yet...</span>
+                    <span class="text-grey">{% translate "You don't have any collections yet..." %}</span>
                 </div>
                 {% endif %}
             </div>
             <div class="v-spacing-top-5">
-                <h3>Maintained ({{maintainer_collections|length}})</h3>
+                <h3>{% translate "Collections I maintain" %} ({{ maintainer_collections|length }})</h3>
                 <div class="v-spacing-top-3">
                     {% if maintainer_collections %}
                     <div class="row">
@@ -79,7 +91,7 @@
                     </div>
                     {% else %}
                     <div class="v-spacing-top-3">
-                        <span class="text-grey">You're not a maintainer of any collections yet...</span>
+                        <span class="text-grey">{% translate "You're not a maintainer of any collections yet..." %}</span>
                     </div>
                     {% endif %}
                 </div>

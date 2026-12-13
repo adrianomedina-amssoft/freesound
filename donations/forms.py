@@ -2,6 +2,7 @@ import base64
 import json
 
 from django import forms
+from django.utils.translation import gettext_lazy
 from django.utils.safestring import mark_safe
 
 from .models import DonationCampaign
@@ -25,9 +26,9 @@ class DonateForm(forms.Form):
     recurring = forms.BooleanField(
         required=False,
         initial=False,
-        label="I want this to be a recurring monthly donation",
+        label=gettext_lazy("I want this to be a recurring monthly donation"),
     )
-    show_amount = forms.BooleanField(label="Make donated amount public", required=False, initial=True)
+    show_amount = forms.BooleanField(label=gettext_lazy("Make donated amount public"), required=False, initial=True)
 
     def __init__(self, *args, **kwargs):
         user = kwargs.pop("user", None)
@@ -56,7 +57,7 @@ class DonateForm(forms.Form):
 
         self.fields["donation_type"].widget.attrs["class"] = "bw-radio"
         self.fields["name_option"].widget.attrs["class"] = "display-none"
-        self.fields["name_option"].widget.attrs["placeholder"] = "Write the name here"
+        self.fields["name_option"].widget.attrs["placeholder"] = gettext_lazy("Write the name here")
         self.fields["amount"].widget.attrs["class"] = "v-spacing-top-1"
         self.fields["recurring"].widget.attrs["class"] = "bw-checkbox"
         self.fields["show_amount"].widget.attrs["class"] = "bw-checkbox"
@@ -78,7 +79,7 @@ class DonateForm(forms.Form):
         elif anon == "2":
             returned_data["name"] = cleaned_data.get("name_option", "")
             if returned_data["name"] == "":
-                raise forms.ValidationError("You have to enter a name to display")
+                raise forms.ValidationError(gettext_lazy("You have to enter a name to display"))
 
         # Paypal gives only one field to add extra data, so we send it as b64
         self.encoded_data = base64.b64encode(json.dumps(returned_data).encode()).decode()

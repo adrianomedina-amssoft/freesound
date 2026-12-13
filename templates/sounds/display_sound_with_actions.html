@@ -1,3 +1,4 @@
+{% load i18n %}
 {% load bw_templatetags %}
 <div class="bw-selectable-object with-actions" data-object-id="{{ sound.id }}">
     <div style="min-width: 0;width:100%;">
@@ -6,15 +7,16 @@
     <div class="bw-object-actions">
         {% if show_featured %}
         <button type="button" class="btn-inverse featured-toggle" data-action="featured">
-            <span class="label-default">Make Featured</span>
-            <span class="label-hover">Make Featured</span>
-            <span class="label-active-default">Featured</span>
-            <span class="label-active-hover">Unfeature</span>
+            <span class="label-default">{% translate "Make Featured" %}</span>
+            <span class="label-hover">{% translate "Make Featured" %}</span>
+            <span class="label-active-default">{% translate "Featured" %}</span>
+            <span class="label-active-hover">{% translate "Unfeature" %}</span>
         </button>
         {% endif %}
-        <button type="button" class="btn-inverse remove-toggle" data-action="remove" title="Remove from {{ object_noun }}" data-container-active-class="marked-for-removal" data-active-title="Undo removal">
+        {% if object_noun == "collection" %}{% translate "Remove from collection" as remove_label %}{% else %}{% translate "Remove from pack" as remove_label %}{% endif %}
+        <button type="button" class="btn-inverse remove-toggle" data-action="remove" title="{{ remove_label }}" data-container-active-class="marked-for-removal" data-active-title="{% translate 'Undo removal' %}">
             <span class="label-default">{% bw_icon 'trash' %}</span>
-            <span class="label-hover">Undo</span>
+            <span class="label-hover">{% translate "Undo" %}</span>
         </button>
     </div>
 </div>

@@ -1,0 +1,5202 @@
+msgid ""
+msgstr ""
+"Language: pt_BR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "About"
+msgstr "Sobre"
+
+msgid "About this VS"
+msgstr "Sobre o VS"
+
+msgid "Add"
+msgstr "Adicionar"
+
+msgid "Add to collection"
+msgstr "Adicionar à coleção"
+
+msgid "Administration"
+msgstr "Administração"
+
+msgid "Advanced search"
+msgstr "Busca avançada"
+
+msgid "Apply"
+msgstr "Aplicar"
+
+msgid "Attribution"
+msgstr "Atribuição"
+
+msgid "Attribution NonCommercial"
+msgstr "Atribuição Não Comercial"
+
+msgid "Back"
+msgstr "Voltar"
+
+msgid "Back to catalog"
+msgstr "Voltar ao catálogo"
+
+msgid "Bitrate"
+msgstr "Taxa de bits"
+
+msgid "Browse"
+msgstr "Explorar"
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "Change language"
+msgstr "Trocar idioma"
+
+msgid "Channels"
+msgstr "Canais"
+
+msgid "Clear"
+msgstr "Limpar"
+
+msgid "Close"
+msgstr "Fechar"
+
+msgid "Collection"
+msgstr "Coleção"
+
+msgid "Collections"
+msgstr "Coleções"
+
+msgid "Comment on this VS"
+msgstr "Comentar sobre o VS"
+
+msgid "Comment posted."
+msgstr "Comentário publicado."
+
+msgid "Comments"
+msgstr "Comentários"
+
+msgid "Community"
+msgstr "Comunidade"
+
+msgid "Contact"
+msgstr "Contato"
+
+msgid "Contact and report"
+msgstr "Contato e denúncia"
+
+msgid "Contact us"
+msgstr "Fale conosco"
+
+msgid "Cookies"
+msgstr "Cookies"
+
+msgid "Could not load the preview. Press Play to try again."
+msgstr "Não foi possível carregar a prévia. Aperte Reproduzir para tentar novamente."
+
+msgid "Could not play the stereo preview."
+msgstr "Não foi possível reproduzir a prévia estéreo."
+
+msgid "Could not start audio."
+msgstr "Não foi possível iniciar o áudio."
+
+msgid "Create"
+msgstr "Criar"
+
+msgid "Create collection"
+msgstr "Criar coleção"
+
+msgid "Date"
+msgstr "Data"
+
+msgid "Delete"
+msgstr "Excluir"
+
+msgid "Delete comment"
+msgstr "Excluir comentário"
+
+msgid "Description"
+msgstr "Descrição"
+
+msgid "Developers"
+msgstr "Desenvolvedores"
+
+msgid "Donations"
+msgstr "Doações"
+
+msgid "Download"
+msgstr "Download"
+
+msgid "Download full VS"
+msgstr "Baixar VS completo"
+
+msgid "Download limit"
+msgstr "Limite de downloads"
+
+msgid "Downloads"
+msgstr "Downloads"
+
+msgid "Duration"
+msgstr "Duração"
+
+msgid "Edit"
+msgstr "Editar"
+
+msgid "Edit profile"
+msgstr "Editar perfil"
+
+msgid "Email"
+msgstr "E-mail"
+
+msgid "Email address"
+msgstr "Endereço de e-mail"
+
+msgid "File"
+msgstr "Arquivo"
+
+msgid "Filters"
+msgstr "Filtros"
+
+msgid "Follow"
+msgstr "Seguir"
+
+msgid "Follow publisher"
+msgstr "Seguir publicador"
+
+msgid "Followers"
+msgstr "Seguidores"
+
+msgid "Following"
+msgstr "Seguindo"
+
+msgid "Forgot password?"
+msgstr "Esqueceu a senha?"
+
+msgid "Format"
+msgstr "Formato"
+
+msgid "Forum"
+msgstr "Fórum"
+
+msgid "Help"
+msgstr "Ajuda"
+
+msgid "Home"
+msgstr "Início"
+
+msgid "Inbox"
+msgstr "Caixa de entrada"
+
+msgid "Join"
+msgstr "Criar conta"
+
+msgid "Language"
+msgstr "Idioma"
+
+msgid "Latest packs"
+msgstr "Packs recentes"
+
+msgid "Latest sounds"
+msgstr "Sons recentes"
+
+msgid "License"
+msgstr "Licença"
+
+msgid "Loading preview…"
+msgstr "Carregando prévia…"
+
+msgid "Log in"
+msgstr "Entrar"
+
+msgid "Log in to"
+msgstr "Entrar no"
+
+msgid "Log in to comment"
+msgstr "Entrar para comentar"
+
+msgid "Log in to download"
+msgstr "Entrar para baixar"
+
+msgid "Log in to rate and save"
+msgstr "Entrar para avaliar e salvar"
+
+msgid "Log out"
+msgstr "Sair"
+
+msgid "Loop"
+msgstr "Repetir"
+
+msgid "Map"
+msgstr "Mapa"
+
+msgid "Messages"
+msgstr "Mensagens"
+
+msgid "Moderation"
+msgstr "Moderação"
+
+msgid "Multitrack preview"
+msgstr "Prévia multitrack"
+
+msgid "Mute"
+msgstr "Silenciar"
+
+msgid "My account"
+msgstr "Minha conta"
+
+msgid "My bookmarks"
+msgstr "Meus favoritos"
+
+msgid "My collections"
+msgstr "Minhas coleções"
+
+msgid "My profile"
+msgstr "Meu perfil"
+
+msgid "Name"
+msgstr "Nome"
+
+msgid "New message"
+msgstr "Nova mensagem"
+
+msgid "New topic"
+msgstr "Novo tópico"
+
+msgid "Next"
+msgstr "Próxima"
+
+msgid "No"
+msgstr "Não"
+
+msgid "No VS found."
+msgstr "Nenhum VS encontrado."
+
+msgid "No comments yet."
+msgstr "Nenhum comentário ainda."
+
+msgid "No ratings yet."
+msgstr "Sem avaliações."
+
+msgid "Not enough ratings"
+msgstr "Avaliações insuficientes"
+
+msgid "Open tracks"
+msgstr "Abrir faixas"
+
+msgid "Original file size"
+msgstr "Tamanho dos originais"
+
+msgid "Original tracks"
+msgstr "Faixas originais"
+
+msgid "Packs"
+msgstr "Packs"
+
+msgid "Page not found"
+msgstr "Página não encontrada"
+
+msgid "Password"
+msgstr "Senha"
+
+msgid "Pause"
+msgstr "Pausar"
+
+msgid "People"
+msgstr "Pessoas"
+
+msgid "Play"
+msgstr "Reproduzir"
+
+msgid "Play/Pause"
+msgstr "Reproduzir/Pausar"
+
+msgid "Playback position"
+msgstr "Posição na faixa"
+
+msgid "Post comment"
+msgstr "Publicar comentário"
+
+msgid "Posts"
+msgstr "Publicações"
+
+msgid "Previous"
+msgstr "Anterior"
+
+msgid "Privacy"
+msgstr "Privacidade"
+
+msgid "Private"
+msgstr "Privado"
+
+msgid "Profile"
+msgstr "Perfil"
+
+msgid "Public"
+msgstr "Público"
+
+msgid "Rate"
+msgstr "Avaliar"
+
+msgid "Rating"
+msgstr "Avaliação"
+
+msgid "Rating saved."
+msgstr "Avaliação salva."
+
+msgid "Register"
+msgstr "Cadastrar"
+
+msgid "Remove"
+msgstr "Remover"
+
+msgid "Remove VS"
+msgstr "Remover VS"
+
+msgid "Reply"
+msgstr "Responder"
+
+msgid "Report"
+msgstr "Denunciar"
+
+msgid "Report abuse"
+msgstr "Denunciar abuso"
+
+msgid "Reset password"
+msgstr "Redefinir senha"
+
+msgid "Ruler"
+msgstr "Régua"
+
+msgid "Sample rate"
+msgstr "Taxa de amostragem"
+
+msgid "Save"
+msgstr "Salvar"
+
+msgid "Save VS"
+msgstr "Salvar VS"
+
+msgid "Search"
+msgstr "Buscar"
+
+msgid "Search VS"
+msgstr "Buscar VS"
+
+msgid "Search sounds..."
+msgstr "Buscar sons..."
+
+msgid "Send"
+msgstr "Enviar"
+
+msgid "Send message"
+msgstr "Enviar mensagem"
+
+msgid "Sent"
+msgstr "Enviadas"
+
+msgid "Server Error"
+msgstr "Erro no servidor"
+
+msgid "Settings"
+msgstr "Configurações"
+
+msgid "Share"
+msgstr "Compartilhar"
+
+msgid "Sign up"
+msgstr "Criar conta"
+
+msgid "Size"
+msgstr "Tamanho"
+
+msgid "Solo"
+msgstr "Solo"
+
+msgid "Sort by"
+msgstr "Ordenar por"
+
+msgid "Sound"
+msgstr "Som"
+
+msgid "Sounds"
+msgstr "Sons"
+
+msgid "Spectrogram/Waveform"
+msgstr "Espectrograma/Forma de onda"
+
+msgid "Status"
+msgstr "Status"
+
+msgid "Stereo preview. Mute and Solo are unavailable in this browser."
+msgstr "Prévia estéreo. Mute e Solo indisponíveis neste navegador."
+
+msgid "Stop"
+msgstr "Parar"
+
+msgid "Submit"
+msgstr "Enviar"
+
+msgid "Tags"
+msgstr "Tags"
+
+msgid "Terms of use"
+msgstr "Termos de uso"
+
+msgid "This browser does not support multitrack preview."
+msgstr "A prévia multitrack não é compatível com este navegador."
+
+msgid "Topic"
+msgstr "Tópico"
+
+msgid "Topics"
+msgstr "Tópicos"
+
+msgid "Type"
+msgstr "Tipo"
+
+msgid "Unfollow"
+msgstr "Deixar de seguir"
+
+msgid "Unfollow publisher"
+msgstr "Deixar de seguir"
+
+msgid "Upload"
+msgstr "Enviar"
+
+msgid "Upload sounds"
+msgstr "Enviar sons"
+
+msgid "Username"
+msgstr "Nome de usuário"
+
+msgid "VS Catalog"
+msgstr "Catálogo de VS"
+
+msgid "VS link"
+msgstr "Link do VS"
+
+msgid "View attribution"
+msgstr "Ver atribuição"
+
+msgid "View license"
+msgstr "Ver licença"
+
+msgid "Yes"
+msgstr "Sim"
+
+msgid "You are free:"
+msgstr "Você pode:"
+
+msgid "Your rating"
+msgstr "Sua nota"
+
+msgid "VS preview"
+msgstr "Prévia do VS"
+
+msgid "VS information"
+msgstr "Informações do VS"
+
+msgid "Publication date"
+msgstr "Data da publicação"
+
+msgid "Advance on the main waveform"
+msgstr "Avançar na onda principal"
+
+msgid "%(tracks)s track"
+msgid_plural "%(tracks)s tracks"
+msgstr[0] "%(tracks)s faixa"
+msgstr[1] "%(tracks)s faixas"
+
+msgid "%(downloads)s download"
+msgid_plural "%(downloads)s downloads"
+msgstr[0] "%(downloads)s download"
+msgstr[1] "%(downloads)s downloads"
+
+msgid "%(score)s out of 5 · %(total)s rating"
+msgid_plural "%(score)s out of 5 · %(total)s ratings"
+msgstr[0] "%(score)s de 5 · %(total)s avaliação"
+msgstr[1] "%(score)s de 5 · %(total)s avaliações"
+
+msgid "No more results"
+msgstr "Não há mais resultados"
+
+msgid "No results..."
+msgstr "Nenhum resultado…"
+
+msgid "Basic information"
+msgstr "Informações básicas"
+
+msgid "Sound license"
+msgstr "Licença do som"
+
+msgid "Sound pack"
+msgstr "Pacote de sons"
+
+msgid "Geolocation"
+msgstr "Localização"
+
+msgid "Sound sources"
+msgstr "Fontes do som"
+
+msgid "Add sound to collection"
+msgstr "Adicionar som à coleção"
+
+msgid "Can't add sound to collection"
+msgstr "Não foi possível adicionar o som à coleção"
+
+msgid "Please note before uploading..."
+msgstr "Antes de enviar, confira…"
+
+msgid "Legality"
+msgstr "Direitos de uso"
+
+msgid "Sounds only"
+msgstr "Somente áudio"
+
+msgid "Formats"
+msgstr "Formatos"
+
+msgid "Drag files here..."
+msgstr "Arraste arquivos para cá…"
+
+msgid "Add maintainer to collection"
+msgstr "Adicionar responsável à coleção"
+
+msgid "Password reset unsuccessful"
+msgstr "Não foi possível redefinir a senha"
+
+msgid "Geotags in this pack"
+msgstr "Localizações neste pacote"
+
+msgid "Content warning"
+msgstr "Aviso de conteúdo"
+
+msgid "Email reset complete"
+msgstr "Alteração de e-mail concluída"
+
+msgid "Get attribution text"
+msgstr "Ver texto de atribuição"
+
+msgid "Flag sound"
+msgstr "Denunciar som"
+
+msgid "Change password"
+msgstr "Alterar senha"
+
+msgid "Sign in"
+msgstr "Entrar"
+
+msgid "VS saved to the collection."
+msgstr "VS salvo na coleção."
+
+msgid "VS removed from the collection."
+msgstr "VS removido da coleção."
+
+msgid "The VS exceeds the collection track limit."
+msgstr "O VS excede o limite de faixas da coleção."
+
+msgid "Problems logging in?"
+msgstr "Problemas para entrar?"
+
+msgid "Problems logging in modal"
+msgstr "Janela de recuperação de acesso"
+
+msgid "Enter your email or username below and we'll send you a link to help you login into your account."
+msgstr "Informe seu e-mail ou nome de usuário para receber um link de acesso à conta."
+
+msgid "Send me a link"
+msgstr "Enviar link de acesso"
+
+msgid "Back to log in"
+msgstr "Voltar para entrar"
+
+msgid "Registration complete modal"
+msgstr "Janela de confirmação de cadastro"
+
+msgid "Almost there!"
+msgstr "Falta pouco!"
+
+msgid "We've sent a verification link by email"
+msgstr "Enviamos um link de verificação por e-mail"
+
+msgid "Didn't receive the email? Check your Spam folder, it may have been caught by a filter. If you still don't see it, you can"
+msgstr "Não recebeu o e-mail? Confira a pasta de spam. Se não encontrar a mensagem, você pode"
+
+msgid "resend the verification email"
+msgstr "reenviar o e-mail de verificação"
+
+msgid "Already have an account? Sign in here"
+msgstr "Já tem conta? Entre aqui"
+
+msgid "Confirmation modal"
+msgstr "Janela de confirmação"
+
+msgid "Default title"
+msgstr "Confirmação"
+
+msgid "Contact support"
+msgstr "Fale com o suporte"
+
+msgid "Freesound Forums"
+msgstr "Fórum do Free VS Gospel"
+
+msgid "Freesound Forums Search"
+msgstr "Busca no fórum do Free VS Gospel"
+
+msgid "Edit this page"
+msgstr "Editar esta página"
+
+msgid "Random sound"
+msgstr "Som aleatório"
+
+msgid "Charts"
+msgstr "Mais populares"
+
+msgid "Donate"
+msgstr "Doar"
+
+msgid "About this study"
+msgstr "Sobre esta pesquisa"
+
+msgid "Contact:"
+msgstr "Contato"
+
+msgid "contact page"
+msgstr "página de contato"
+
+msgid "Opt out"
+msgstr "Não participar"
+
+msgid "Download limit reached"
+msgstr "Limite de downloads atingido"
+
+msgid "To add sounds, you need to be logged in with your Freesound account."
+msgstr "Entre na sua conta para adicionar sons."
+
+msgid "No collections available for this sound."
+msgstr "Nenhuma coleção disponível para este som."
+
+msgid "Add sound to selected collection"
+msgstr "Adicionar à coleção selecionada"
+
+msgid "Add sound to a new collection"
+msgstr "Adicionar a uma nova coleção"
+
+msgid "Add maintainer"
+msgstr "Adicionar responsável"
+
+msgid "Enjoying Freesound?"
+msgstr "Está gostando do Free VS Gospel?"
+
+msgid "making a donation"
+msgstr "fazendo uma doação"
+
+msgid "Sounds similar to"
+msgstr "Sons semelhantes a"
+
+msgid "See more results..."
+msgstr "Ver mais resultados…"
+
+msgid "Flag this sound"
+msgstr "Denunciar este som"
+
+msgid "Plain text"
+msgstr "Texto simples"
+
+msgid "Copy text"
+msgstr "Copiar texto"
+
+msgid "Add selected sounds"
+msgstr "Adicionar sons selecionados"
+
+msgid "Please try another query"
+msgstr "Tente outro termo de busca"
+
+msgid "Remix group for"
+msgstr "Grupo de remixes de"
+
+msgid "Edit bookmark Category"
+msgstr "Editar categoria de favoritos"
+
+msgid "Change bookmark category name"
+msgstr "Alterar nome da categoria"
+
+msgid "Bookmarks disabled"
+msgstr "Favoritos desativados"
+
+msgid "Bookmarking sounds is currently disabled."
+msgstr "A opção de favoritar sons está desativada."
+
+msgid "To bookmark sounds, you need to be logged in with your Freesound account."
+msgstr "Entre na sua conta para favoritar sons."
+
+msgid "Bookmark this sound"
+msgstr "Favoritar este som"
+
+msgid "Uncategorized"
+msgstr "Sem categoria"
+
+msgid "Add bookmark"
+msgstr "Adicionar aos favoritos"
+
+msgid "Add annotation"
+msgstr "Adicionar anotação"
+
+msgid "Last user ticket responses"
+msgstr "Respostas recentes aos chamados"
+
+msgid "Describe sounds using data file"
+msgstr "Descrever sons com um arquivo de dados"
+
+msgid "uploading a data file"
+msgstr "enviando um arquivo de dados"
+
+msgid "these instructions"
+msgstr "estas instruções"
+
+msgid "Upload data file"
+msgstr "Enviar arquivo de dados"
+
+msgid "Reply to this thread"
+msgstr "Responder ao tópico"
+
+msgid "Post a reply"
+msgstr "Publicar resposta"
+
+msgid "Create a new topic"
+msgstr "Criar tópico"
+
+msgid "Last post"
+msgstr "Última publicação"
+
+msgid "Most recent"
+msgstr "Mais recentes"
+
+msgid "No messages"
+msgstr "Nenhuma mensagem"
+
+msgid "No sounds found"
+msgstr "Nenhum som encontrado"
+
+msgid "Login required"
+msgstr "É preciso entrar"
+
+msgid "Password reset"
+msgstr "Redefinição de senha"
+
+msgid "Confirm password"
+msgstr "Confirmar senha"
+
+msgid "New password"
+msgstr "Nova senha"
+
+msgid "Old password"
+msgstr "Senha atual"
+
+msgid "Send email"
+msgstr "Enviar e-mail"
+
+msgid "Account settings"
+msgstr "Configurações da conta"
+
+msgid "Email preferences"
+msgstr "Preferências de e-mail"
+
+msgid "User profile"
+msgstr "Perfil do usuário"
+
+msgid "Follow user"
+msgstr "Seguir usuário"
+
+msgid "About me"
+msgstr "Sobre mim"
+
+msgid "Search results"
+msgstr "Resultados da busca"
+
+msgid "My sounds"
+msgstr "Meus sons"
+
+msgid "Latest"
+msgstr "Recentes"
+
+msgid "Today"
+msgstr "Hoje"
+
+msgid "This week"
+msgstr "Esta semana"
+
+msgid "This month"
+msgstr "Este mês"
+
+msgid "All time"
+msgstr "Todo o período"
+
+msgid "Report this sound"
+msgstr "Denunciar este som"
+
+msgid "Remove from collection"
+msgstr "Remover da coleção"
+
+msgid "Download collection"
+msgstr "Baixar coleção"
+
+msgid "Share this sound"
+msgstr "Compartilhar este som"
+
+msgid "View all"
+msgstr "Ver todos"
+
+msgid "Learn more"
+msgstr "Saiba mais"
+
+msgid "Go back"
+msgstr "Voltar"
+
+msgid "Internal server error"
+msgstr "Erro interno do servidor"
+
+msgid "Page unavailable"
+msgstr "Página indisponível"
+
+msgid "Your email or username"
+msgstr "Seu e-mail ou nome de usuário"
+
+msgid "Enter your email or username"
+msgstr "Informe seu e-mail ou nome de usuário"
+
+msgid "Enter your password"
+msgstr "Informe sua senha"
+
+msgid "Please enter a correct username/email and password. Note that passwords are case-sensitive."
+msgstr "Informe o nome de usuário ou e-mail e a senha corretos. A senha diferencia maiúsculas de minúsculas."
+
+msgid "Thank you for contacting support, we will reply as soon as possible."
+msgstr "Recebemos sua mensagem. A equipe de suporte responderá assim que possível."
+
+msgid "Before contacting support, check the <a href=\"%(faq_url)s\">Frequently Asked Questions</a>."
+msgstr "Antes de falar com o suporte, confira as <a href=\"%(faq_url)s\">perguntas frequentes</a>."
+
+msgid "This help page is not available yet."
+msgstr "Esta página de ajuda ainda não está disponível."
+
+msgid "Close modal"
+msgstr "Fechar janela"
+
+msgid "Dismiss"
+msgstr "Dispensar"
+
+msgid "Log in to continue"
+msgstr "Entre para continuar"
+
+msgid "Your name"
+msgstr "Seu nome"
+
+msgid "Your email"
+msgstr "Seu e-mail"
+
+msgid "Subject"
+msgstr "Assunto"
+
+msgid "Message"
+msgstr "Mensagem"
+
+msgid "% completed"
+msgstr "% concluído"
+
+msgid "% done"
+msgstr "% concluído"
+
+msgid "% of the average interval). All the donor's donations are used, not only those in the selected period. A series has stopped when a later donation doesn't fit it, or when the next donation is more than half an interval late. The first donations of a new series are only detected once it has enough donations."
+msgstr "% do intervalo médio). São utilizadas todas as doações do doador, não apenas as do período selecionado. Uma série foi interrompida quando uma doação posterior não cabe nela ou quando a próxima doação está atrasada com mais de meio intervalo. As primeiras doações de uma nova série só são detectadas quando há doações suficientes."
+
+msgid "'s followers ("
+msgstr "seguidores de ("
+
+msgid "'s mod annotations"
+msgstr "anotações de mod"
+
+msgid "'s sounds"
+msgstr "sons"
+
+msgid "'s sounds pending moderation"
+msgstr "'s soa com moderação pendente"
+
+msgid "'s sounds pending moderation ("
+msgstr "'s soa com moderação pendente ("
+
+msgid "(BETA)"
+msgstr "(BETA)"
+
+msgid "(BST). The BST is designed to be a simple yet comprehensive system to organize sounds. By using this taxonomy, we ensure that sounds are easier to find, whether you're searching, browsing, or filtering results. The"
+msgstr "(BST). O BST foi projetado para ser um sistema simples, mas abrangente, para organizar sons. Ao usar essa taxonomia, garantimos que os sons sejam mais fáceis de encontrar, seja pesquisando, navegando ou filtrando resultados. O"
+
+msgid "(automated message)"
+msgstr "(mensagem automática)"
+
+msgid "(cannot edit)"
+msgstr "(não é possível editar)"
+
+msgid "(logged in as"
+msgstr "(logado como"
+
+msgid "(max"
+msgstr "(máx."
+
+msgid "(pending closing)"
+msgstr "(aguardando fechamento)"
+
+msgid "(queued)"
+msgstr "(na fila)"
+
+msgid "(round"
+msgstr "(redondo"
+
+msgid "(running soon or running)"
+msgstr "(em execução em breve ou em execução)"
+
+msgid "(salvo)"
+msgstr "(salvo)"
+
+msgid "(you're currently logged in as this user)"
+msgstr "(você está conectado como este usuário)"
+
+msgid ", an institution linked to the"
+msgstr ", instituição ligada ao"
+
+msgid ", and is used in the following accounts:"
+msgstr "e é usado nas seguintes contas:"
+
+msgid ", and the"
+msgstr ", e o"
+
+msgid ", but probably not relevant for synthesized sounds."
+msgstr ", mas provavelmente não é relevante para sons sintetizados."
+
+msgid ", but we support"
+msgstr ", mas apoiamos"
+
+msgid ", by"
+msgstr ", por"
+
+msgid ", however there is no guarantee that these will have any legal effect. Please, select one of the options below:"
+msgstr ", no entanto, não há garantia de que estes terão qualquer efeito jurídico. Por favor, selecione uma das opções abaixo:"
+
+msgid ", it is just a necessary step that we need to make in order to better comply with regulations such as the GDPR."
+msgstr ", é apenas um passo necessário que precisamos dar para melhor cumprir regulamentações como o GDPR."
+
+msgid ", or"
+msgstr ", ou"
+
+msgid ", some"
+msgstr ", alguns"
+
+msgid ", that is to say, a list of other Freesound sounds that were used to create this one."
+msgstr ", ou seja, uma lista de outros sons do Freesound que foram usados para criar este."
+
+msgid ", we recently introduced a new policy in Freesound which does not allow different user accounts to share a single email address. Only a few users are affected by this change, and you happen to be one of them. But don't worry, the fix is easy ;)"
+msgstr ", introduzimos recentemente uma nova política no Freesound que não permite que diferentes contas de usuários compartilhem um único endereço de e-mail. Apenas alguns usuários são afetados por essa mudança, e você é um deles. Mas não se preocupe, a solução é fácil ;)"
+
+msgid "- Collection"
+msgstr "- Coleção"
+
+msgid "- New Thread"
+msgstr "- Novo Tópico"
+
+msgid "- mp3 version"
+msgstr "- versão mp3"
+
+msgid "- ogg version"
+msgstr "- versão ogg"
+
+msgid "- spectrogram"
+msgstr "- espectrograma"
+
+msgid "- waveform"
+msgstr "- forma de onda"
+
+msgid "-- License:"
+msgstr "- Licença:"
+
+msgid ". Additionally, you can also provide a"
+msgstr ". Além disso, você também pode fornecer um"
+
+msgid ". All related user information such as sounds, packs, forum posts, comments, etc. will be deleted as well."
+msgstr ". Todas as informações relacionadas ao usuário, como sons, pacotes, postagens em fóruns, comentários, etc., também serão excluídas."
+
+msgid ". Also, take into account that sounds can"
+msgstr ". Além disso, leve em consideração que os sons podem"
+
+msgid ". Alternatively, you can download the"
+msgstr ". Alternativamente, você pode baixar o"
+
+msgid ". Because of the nature of Freesound and the philosophy of openness, sharing and reuse that we promote, we think that the sustainability model that best fits our case is one based on user donations like Wikipedia."
+msgstr ". Devido à natureza do Freesound e à filosofia de abertura, partilha e reutilização que promovemos, pensamos que o modelo de sustentabilidade que melhor se adapta ao nosso caso é aquele baseado em doações de utilizadores como a Wikipedia."
+
+msgid ". Enter your new email address and your current password in the form below, and we'll email instructions for the activation of the new address."
+msgstr ". Digite seu novo endereço de e-mail e sua senha atual no formulário abaixo e enviaremos por e-mail instruções para a ativação do novo endereço."
+
+msgid ". Freesound was"
+msgstr ". O som livre era"
+
+msgid ". Here is a diagram with the top-level and second-level categories ("
+msgstr ". Aqui está um diagrama com as categorias de nível superior e de segundo nível ("
+
+msgid ". If many of us contribute, donating just a little bit will be enough to keep Freesound in good shape. Ah, and if you donate you'll appear in this glorious"
+msgstr ". Se muitos de nós contribuirmos, doar apenas um pouquinho será suficiente para manter o Freesound em boa forma. Ah, e se você doar você aparecerá neste glorioso"
+
+msgid ". If you are adding sounds that already belong to other packs, these will be removed from the previous packs."
+msgstr ". Se você estiver adicionando sons que já pertencem a outros pacotes, estes serão removidos dos pacotes anteriores."
+
+msgid ". If you upload illegal files or files that don't follow the"
+msgstr ". Se você fizer upload de arquivos ilegais ou que não sigam as"
+
+msgid ". Public collections can be"
+msgstr ". As coleções públicas podem ser"
+
+msgid ". The main difference between these two is that Creative Commons licenses 4.0 are more user-friendly and more internationally robust, but the general terms are the same. More information can be found"
+msgstr ". A principal diferença entre estas duas é que as licenças Creative Commons 4.0 são mais fáceis de usar e mais robustas internacionalmente, mas os termos gerais são os mesmos. Mais informações podem ser encontradas"
+
+msgid ". The option to upgrade licenses is only offered to users who have uploaded sounds with any of the affected licenses."
+msgstr ". A opção de atualizar licenças é oferecida apenas aos usuários que fizeram upload de sons com qualquer uma das licenças afetadas."
+
+msgid ". There are many users who"
+msgstr ". Existem muitos usuários que"
+
+msgid ". This option is designed to express a preference against the use of such sounds for training models that may generate speech that could be misused to impersonate real people. Mark the checkbox below to enable this option:"
+msgstr ". Esta opção foi projetada para expressar uma preferência contra o uso de tais sons para modelos de treinamento que possam gerar fala que possa ser mal utilizada para personificar pessoas reais. Marque a caixa de seleção abaixo para ativar esta opção:"
+
+msgid ". To create your data file use the"
+msgstr ". Para criar seu arquivo de dados use o"
+
+msgid ". To do that, log in as that user and then use the email reset reset form."
+msgstr ". Para fazer isso, faça login como esse usuário e use o formulário de redefinição de e-mail."
+
+msgid ". Upload your data file using the form below:"
+msgstr ". Faça upload do seu arquivo de dados usando o formulário abaixo:"
+
+msgid ". We prepared a brief summary of them which we include here:"
+msgstr ". Preparamos um breve resumo deles que incluímos aqui:"
+
+msgid ". We'll enable it again as soon as possible."
+msgstr ". Iremos ativá-lo novamente assim que possível."
+
+msgid ". You can use the"
+msgstr ". Você pode usar o"
+
+msgid ". You cannot change its name, description or public/private status."
+msgstr ". Você não pode alterar seu nome, descrição ou status público/privado."
+
+msgid "...or click on 'Add files' (valid file extensions:"
+msgstr "...ou clique em 'Adicionar arquivos' (extensões de arquivo válidas:"
+
+msgid "0 posts"
+msgstr "0 postagens"
+
+msgid "30 characters or fewer. Can contain: letters, digits, underscores, dots, dashes and plus signs."
+msgstr "30 caracteres ou menos. Pode conter: letras, dígitos, sublinhados, pontos, travessões e sinais de adição."
+
+msgid ": donations are managed through the"
+msgstr ": as doações são gerenciadas através do"
+
+msgid ": this sound may be inappropriate for some users"
+msgstr ": este som pode ser inapropriado para alguns usuários"
+
+msgid "A donation is from a returning donor if the same donor donated at any time before it, not only in the selected period. Donors are matched by user account or, for donations without an account, by email."
+msgstr "Uma doação é de um doador recorrente se o mesmo doador doou em qualquer momento anterior, e não apenas no período selecionado. Os doadores são correspondidos por conta de usuário ou, para doações sem conta, por e-mail."
+
+msgid "A donor counts as recurrent when they make at least"
+msgstr "Um doador conta como recorrente quando faz pelo menos"
+
+msgid "API credentials"
+msgstr "Credenciais de API"
+
+msgid "About Freesound"
+msgstr "Sobre Freesound"
+
+msgid "Access has been denied."
+msgstr "O acesso foi negado."
+
+msgid "Account age:"
+msgstr "Idade da conta:"
+
+msgid "Accumulated number of requests above 5000 limit in selected range:"
+msgstr "Número acumulado de solicitações acima do limite de 5.000 no intervalo selecionado:"
+
+msgid "Accumulated number of requests above 5000 limit in the previous year ("
+msgstr "Número acumulado de solicitações acima do limite de 5.000 no ano anterior ("
+
+msgid "Accumulated number of requests in selected range:"
+msgstr "Número acumulado de solicitações no intervalo selecionado:"
+
+msgid "Action:"
+msgstr "Ação:"
+
+msgid "Actions"
+msgstr "Ações"
+
+msgid "Actions..."
+msgstr "Ações..."
+
+msgid "Activation succeeded"
+msgstr "Ativação bem-sucedida"
+
+msgid "Active Users:"
+msgstr "Usuários ativos:"
+
+msgid "Active users by activity per week"
+msgstr "Usuários ativos por atividade por semana"
+
+msgid "Add a message to the ticket"
+msgstr "Adicione uma mensagem ao ticket"
+
+msgid "Add geolocation"
+msgstr "Adicionar geolocalização"
+
+msgid "Add maintainer modal"
+msgstr "Adicionar modal mantenedor"
+
+msgid "Add maintainers"
+msgstr "Adicionar mantenedores"
+
+msgid "Add message to ticket"
+msgstr "Adicionar mensagem ao ticket"
+
+msgid "Add sound to collection modal"
+msgstr "Adicionar som ao modal de coleção"
+
+msgid "Add sound to selection"
+msgstr "Adicionar som à seleção"
+
+msgid "Add sounds"
+msgstr "Adicionar sons"
+
+msgid "Add sounds modal"
+msgstr "Adicionar sons modais"
+
+msgid "Add this sound to a collection"
+msgstr "Adicione este som a uma coleção"
+
+msgid "After submitting, we won't ask again for this query/category pair."
+msgstr "Após o envio, não solicitaremos novamente esse par consulta/categoria."
+
+msgid "After-download sound modal"
+msgstr "Modal de som após download"
+
+msgid "All comments ("
+msgstr "Todos os comentários ("
+
+msgid "All files are"
+msgstr "Todos os arquivos são"
+
+msgid "All forum posts ("
+msgstr "Todas as postagens do fórum ("
+
+msgid "All time top uploaders (by number of sounds)"
+msgstr "Os maiores uploaders de todos os tempos (por número de sons)"
+
+msgid "All time top uploaders (by sound length)"
+msgstr "Os maiores uploaders de todos os tempos (por duração do som)"
+
+msgid "All user related objects like comments and forum posts will be also preserved but will be displayed as having been created by a \"deleted user\"."
+msgstr "Todos os objetos relacionados ao usuário, como comentários e postagens no fórum, também serão preservados, mas serão exibidos como tendo sido criados por um \"usuário excluído\"."
+
+msgid "All user related objects like comments and forum posts will be preserved but will be displayed as having been created by a \"deleted user\"."
+msgstr "Todos os objetos relacionados ao usuário, como comentários e postagens no fórum, serão preservados, mas serão exibidos como tendo sido criados por um \"usuário excluído\"."
+
+msgid "All years since the first donation · Total:"
+msgstr "Todos os anos desde a primeira doação · Total:"
+
+msgid "Allow simultaneous audio playback"
+msgstr "Permitir reprodução simultânea de áudio"
+
+msgid "Amount"
+msgstr "Quantidade"
+
+msgid "Amount per recurrent series (so far)"
+msgstr "Valor por série recorrente (até o momento)"
+
+msgid "An error occurred while requesting the data, please try again later..."
+msgstr "Ocorreu um erro ao solicitar os dados, tente novamente mais tarde..."
+
+msgid "Analysis"
+msgstr "Análise"
+
+msgid "Annotations ("
+msgstr "Anotações ("
+
+msgid "Anonymous"
+msgstr "Anônimo"
+
+msgid "Application name"
+msgstr "Nome do aplicativo"
+
+msgid "Apply advanced search filters"
+msgstr "Aplicar filtros de pesquisa avançados"
+
+msgid "Archive"
+msgstr "Arquivo"
+
+msgid "Archived"
+msgstr "Arquivado"
+
+msgid "Are you sure you want to delete this collection?"
+msgstr "Tem certeza de que deseja excluir esta coleção?"
+
+msgid "Are you sure you want to delete this comment?"
+msgstr "Tem certeza de que deseja excluir este comentário?"
+
+msgid "Are you sure you want to delete this post?"
+msgstr "Tem certeza de que deseja excluir esta postagem?"
+
+msgid "Are you sure you want to remove this bookmark category?"
+msgstr "Tem certeza de que deseja remover esta categoria de favoritos?"
+
+msgid "Assign all new sounds to me"
+msgstr "Atribua todos os novos sons para mim"
+
+msgid "Assign all sounds to me"
+msgstr "Atribua todos os sons para mim"
+
+msgid "Assign sounds"
+msgstr "Atribuir sons"
+
+msgid "Assign to me"
+msgstr "Atribuir para mim"
+
+msgid "Assigned to"
+msgstr "Atribuído a"
+
+msgid "Attribution text copied to the clipboard"
+msgstr "Texto de atribuição copiado para a área de transferência"
+
+msgid "Autoplay sounds when selecting"
+msgstr "A reprodução automática de sons ao selecionar"
+
+msgid "Average requests (when at least one)"
+msgstr "Média de solicitações (quando pelo menos uma)"
+
+msgid "Avg comments per sound:"
+msgstr "Média de comentários por som:"
+
+msgid "Avg downloads per sound:"
+msgstr "Média de downloads por som:"
+
+msgid "Avg ratings per sound:"
+msgstr "Avaliações médias por som:"
+
+msgid "Avg tags per sound:"
+msgstr "Média de tags por som:"
+
+msgid "BST Category"
+msgstr "Categoria BST"
+
+msgid "BST was added to Freesound on April 2025"
+msgstr "BST foi adicionado ao Freesound em abril de 2025"
+
+msgid "Baixar VS completo"
+msgstr "Baixar VS completo"
+
+msgid "Based on"
+msgstr "Baseado em"
+
+msgid "Before deleting your account, please"
+msgstr "Antes de excluir sua conta, por favor"
+
+msgid "Below is a list of forum posts that require moderation. You can either approve or reject them individually. Also you have the option to delete the whole corresponding user object if it is believed to be a spammer."
+msgstr "Abaixo está uma lista de postagens do fórum que requerem moderação. Você pode aprová-los ou rejeitá-los individualmente. Além disso, você tem a opção de excluir todo o objeto de usuário correspondente se for considerado um spammer."
+
+msgid "Below you'll find a box that you have to check in order to accept the updated terms and license change, and be able to continue using Freesound as usual. Thank you for your patience and understanding, we really appreciate the commitment of the Freesound community!!!"
+msgstr "Abaixo você encontrará uma caixa que deve marcar para aceitar os termos atualizados e a alteração da licença, e poder continuar usando o Freesound normalmente. Obrigado pela paciência e compreensão, agradecemos muito o comprometimento da comunidade Freesound!!!"
+
+msgid "Bit depth"
+msgstr "Profundidade de bits"
+
+msgid "Blog"
+msgstr "Blogue"
+
+msgid "Bookmark categories"
+msgstr "Categorias de favoritos"
+
+msgid "Bookmark sound modal"
+msgstr "Marcador de som modal"
+
+msgid "Bookmarks"
+msgstr "Favoritos"
+
+msgid "Bookmarks by"
+msgstr "Marcadores de"
+
+msgid "Both days included. Leave a date empty to have no limit on that side."
+msgstr "Ambos os dias incluídos. Deixe uma data em branco para não ter limite desse lado."
+
+msgid "Broad Sound Taxonomy"
+msgstr "Taxonomia Sonora Ampla"
+
+msgid "Browse collections sounds in the search page"
+msgstr "Navegue pelas coleções de sons na página de pesquisa"
+
+msgid "Bulk License Change"
+msgstr "Alteração de licença em massa"
+
+msgid "Bulk describe modal"
+msgstr "Modal de descrição em massa"
+
+msgid "Bulk description of sound files"
+msgstr "Descrição em massa de arquivos de som"
+
+msgid "Bulk description processes"
+msgstr "Processos de descrição em massa"
+
+msgid "Bulk description with data file"
+msgstr "Descrição em massa com arquivo de dados"
+
+msgid "Can you guess the random sound of the day?"
+msgstr "Você consegue adivinhar o som aleatório do dia?"
+
+msgid "Can't bookmark sound"
+msgstr "Não é possível marcar o som"
+
+msgid "Category"
+msgstr "Categoria"
+
+msgid "Category:"
+msgstr "Categoria:"
+
+msgid "Category: Uncategorized"
+msgstr "Categoria: Sem categoria"
+
+msgid "Change avatar"
+msgstr "Alterar avatar"
+
+msgid "Change email"
+msgstr "Alterar e-mail"
+
+msgid "Change my email"
+msgstr "Alterar meu e-mail"
+
+msgid "Change my password"
+msgstr "Alterar minha senha"
+
+msgid "Change the email address of"
+msgstr "Alterar o endereço de e-mail de"
+
+msgid "Check this box to upgrade your Creative Commons 3.0 licenses to 4.0"
+msgstr "Marque esta caixa para atualizar suas licenças Creative Commons 3.0 para 4.0"
+
+msgid "Choose a new password"
+msgstr "Escolha uma nova senha"
+
+msgid "Choose a tag to start browsing"
+msgstr "Escolha uma tag para começar a navegar"
+
+msgid "Clear current sound of the day cache"
+msgstr "Limpar o som atual do cache do dia"
+
+msgid "Clear search"
+msgstr "Limpar pesquisa"
+
+msgid "Clear spam flags"
+msgstr "Limpar sinalizadores de spam"
+
+msgid "Click on the button below to"
+msgstr "Clique no botão abaixo para"
+
+msgid "Click on the sound filenames below to display the form for"
+msgstr "Clique nos nomes dos arquivos de som abaixo para exibir o formulário para"
+
+msgid "Click on the sound names below to scroll to their"
+msgstr "Clique nos nomes dos sons abaixo para rolar até seus"
+
+msgid "Client id"
+msgstr "ID do cliente"
+
+msgid "Close this process"
+msgstr "Feche este processo"
+
+msgid "Close this ticket"
+msgstr "Fechar este ticket"
+
+msgid "Cluster #"
+msgstr "Grupo #"
+
+msgid "Coleção"
+msgstr "Coleção"
+
+msgid "Collection maintainers:"
+msgstr "Mantenedores da coleção:"
+
+msgid "Collection sound's overall rating ("
+msgstr "Avaliação geral do som da coleção ("
+
+msgid "Collection:"
+msgstr "Coleção:"
+
+msgid "Comment deleted."
+msgstr "Comentário excluído."
+
+msgid "Comments for sound"
+msgstr "Comentários para som"
+
+msgid "Comments on"
+msgstr "Comentários sobre"
+
+msgid "Comments:"
+msgstr "Comentários:"
+
+msgid "Compare"
+msgstr "Comparar"
+
+msgid "Complementarily to the options above, you can make an extra statement to"
+msgstr "Complementarmente às opções acima, você pode fazer uma declaração extra para"
+
+msgid "Confirm your password"
+msgstr "Confirme sua senha"
+
+msgid "Consolidated sound analysis"
+msgstr "Análise sonora consolidada"
+
+msgid "Contato e denúncia"
+msgstr "Contato e denúncia"
+
+msgid "Contents of the page. You can use Markdown formatting and HTML."
+msgstr "Conteúdo da página. Você pode usar formatação Markdown e HTML."
+
+msgid "Continue and add the"
+msgstr "Continue e adicione o"
+
+msgid "Continue using Freesound!"
+msgstr "Continue usando o Freesound!"
+
+msgid "Could not determine which collection to use."
+msgstr "Não foi possível determinar qual coleção usar."
+
+msgid "Could not empty cache for sound of the day as selected cache backend is not compatible"
+msgstr "Não foi possível esvaziar o cache do som do dia porque o back-end do cache selecionado não é compatível"
+
+msgid "Create collection modal"
+msgstr "Criar modal de coleção"
+
+msgid "Create new API credentials"
+msgstr "Crie novas credenciais de API"
+
+msgid "Create new collection"
+msgstr "Criar nova coleção"
+
+msgid "Create thread"
+msgstr "Criar tópico"
+
+msgid "Created by"
+msgstr "Criado por"
+
+msgid "Created on"
+msgstr "Criado em"
+
+msgid "Creative Commons Attribution Non-Commercial license"
+msgstr "Licença Creative Commons Atribuição Não Comercial"
+
+msgid "Creative Commons Attribution license"
+msgstr "Licença de atribuição Creative Commons"
+
+msgid "Creative Commons license terms"
+msgstr "Termos de licença Creative Commons"
+
+msgid "Current cache for sound of the day has been cleared!"
+msgstr "O cache atual do som do dia foi limpo!"
+
+msgid "Currently processing"
+msgstr "Atualmente processando"
+
+msgid "Currently processing:"
+msgstr "Atualmente processando:"
+
+msgid "Daily donations"
+msgstr "Doações diárias"
+
+msgid "Daily download limit reached"
+msgstr "Limite diário de download atingido"
+
+msgid "Days in queue"
+msgstr "Dias na fila"
+
+msgid "Dear"
+msgstr "Querido"
+
+msgid "Delete account"
+msgstr "Excluir conta"
+
+msgid "Delete as spammer"
+msgstr "Excluir como spammer"
+
+msgid "Delete avatar"
+msgstr "Excluir avatar"
+
+msgid "Delete collection"
+msgstr "Excluir coleção"
+
+msgid "Delete credentials"
+msgstr "Excluir credenciais"
+
+msgid "Delete message"
+msgstr "Excluir mensagem"
+
+msgid "Delete message(s)"
+msgstr "Excluir mensagens"
+
+msgid "Delete post"
+msgstr "Excluir postagem"
+
+msgid "Delete these API credentials? This cannot be undone."
+msgstr "Excluir essas credenciais de API? Isto não pode ser desfeito."
+
+msgid "Delete this data file and upload a new one"
+msgstr "Exclua este arquivo de dados e carregue um novo"
+
+msgid "Delete user and sounds"
+msgstr "Excluir usuário e sons"
+
+msgid "Delete user only"
+msgstr "Excluir apenas usuário"
+
+msgid "Deleted sound"
+msgstr "Som excluído"
+
+msgid "Deleted sounds:"
+msgstr "Sons excluídos:"
+
+msgid "DeletedUser"
+msgstr "Usuário excluído"
+
+msgid "Describe Your Sounds Link"
+msgstr "Descreva o link de seus sons"
+
+msgid "Describe sound file"
+msgstr "Descreva o arquivo de som"
+
+msgid "Describe sound files"
+msgstr "Descrever arquivos de som"
+
+msgid "Describe sound files - pick a license"
+msgstr "Descreva os arquivos de som - escolha uma licença"
+
+msgid "Describe sound files - pick a pack"
+msgstr "Descreva os arquivos de som - escolha um pacote"
+
+msgid "Describe sounds"
+msgstr "Descrever sons"
+
+msgid "Describing sounds is disabled... &#128543"
+msgstr "A descrição de sons está desativada... &#128543"
+
+msgid "Developer"
+msgstr "Desenvolvedor"
+
+msgid "Django is sad... sorry about that! (nginx 500 internal server error)"
+msgstr "Django está triste... desculpe por isso! (erro interno do servidor nginx 500)"
+
+msgid "Do not have a Freesound account?"
+msgstr "Não tem uma conta Freesound?"
+
+msgid "Do this later..."
+msgstr "Faça isso mais tarde..."
+
+msgid "Does this sound belong to the"
+msgstr "Este som pertence ao"
+
+msgid "Don't have an account? Join now"
+msgstr "Não tem uma conta? Cadastre-se agora"
+
+msgid "Donate with"
+msgstr "Doe com"
+
+msgid "Donate with credit card"
+msgstr "Doe com cartão de crédito"
+
+msgid "Donation amounts"
+msgstr "Valores de doação"
+
+msgid "Donation requests"
+msgstr "Pedidos de doação"
+
+msgid "Donation requests older than 2 years are archived and removed from the database, so the numbers below are too low for older dates."
+msgstr "Solicitações de doações com mais de 2 anos são arquivadas e removidas do banco de dados, portanto os números abaixo são muito baixos para datas mais antigas."
+
+msgid "Donations by first-time donors"
+msgstr "Doações de doadores de primeira viagem"
+
+msgid "Donations by returning donors"
+msgstr "Doações por doadores retornados"
+
+msgid "Donations by year (estimated with last 30 days data):"
+msgstr "Doações por ano (estimadas com dados dos últimos 30 dias):"
+
+msgid "Donations from recurrent donors"
+msgstr "Doações de doadores recorrentes"
+
+msgid "Donations per recurrent series (so far)"
+msgstr "Doações por série recorrente (até agora)"
+
+msgid "Donations with at least one request"
+msgstr "Doações com pelo menos um pedido"
+
+msgid "Donations without an account"
+msgstr "Doações sem conta"
+
+msgid "Donations:"
+msgstr "Doações:"
+
+msgid "Donors"
+msgstr "Doadores"
+
+msgid "Download bookmark category"
+msgstr "Baixar categoria de favoritos"
+
+msgid "Download feedback"
+msgstr "Baixar comentários"
+
+msgid "Download pack"
+msgstr "Baixar pacote"
+
+msgid "Download sound"
+msgstr "Baixar som"
+
+msgid "Download unavailable, sound not yet processed or moderated"
+msgstr "Download indisponível, som ainda não processado ou moderado"
+
+msgid "Downloaded on"
+msgstr "Baixado em"
+
+msgid "Downloads in last two weeks"
+msgstr "Downloads nas últimas duas semanas"
+
+msgid "Downloads:"
+msgstr "Transferências:"
+
+msgid "Duração"
+msgstr "Duração"
+
+msgid "Edit API credentials"
+msgstr "Editar credenciais de API"
+
+msgid "Edit Bookmark Category"
+msgstr "Editar categoria de favorito"
+
+msgid "Edit bookmark category"
+msgstr "Editar categoria de favoritos"
+
+msgid "Edit collection"
+msgstr "Editar coleção"
+
+msgid "Edit collection -"
+msgstr "Editar coleção -"
+
+msgid "Edit in admin"
+msgstr "Editar no administrador"
+
+msgid "Edit in the admin"
+msgstr "Editar no administrador"
+
+msgid "Edit in the admin:"
+msgstr "Edite no administrador:"
+
+msgid "Edit pack"
+msgstr "Editar pacote"
+
+msgid "Edit pack -"
+msgstr "Editar pacote -"
+
+msgid "Edit post"
+msgstr "Editar postagem"
+
+msgid "Edit profile in admin"
+msgstr "Editar perfil no admin"
+
+msgid "Edit sound"
+msgstr "Editar som"
+
+msgid "Edit sound description"
+msgstr "Editar descrição do som"
+
+msgid "Edit sounds"
+msgstr "Editar sons"
+
+msgid "Edited:"
+msgstr "Editado:"
+
+msgid "Editing -"
+msgstr "Edição -"
+
+msgid "Editing credentials \""
+msgstr "Editando credenciais \""
+
+msgid "Either remove or select a new avatar, you can't do both at the same time."
+msgstr "Remova ou selecione um novo avatar, você não pode fazer as duas coisas ao mesmo tempo."
+
+msgid "Email change email sent"
+msgstr "E-mail de alteração de e-mail enviado"
+
+msgid "Email confirmation"
+msgstr "Confirmação por e-mail"
+
+msgid "Email notifications"
+msgstr "Notificações por e-mail"
+
+msgid "Email or Username"
+msgstr "E-mail ou nome de usuário"
+
+msgid "Embed example, large size"
+msgstr "Exemplo de incorporação, tamanho grande"
+
+msgid "Embed example, medium size"
+msgstr "Exemplo de incorporação, tamanho médio"
+
+msgid "Embed example, small size"
+msgstr "Exemplo de incorporação, tamanho pequeno"
+
+msgid "Embed height"
+msgstr "Altura de incorporação"
+
+msgid "Embed this map"
+msgstr "Incorporar este mapa"
+
+msgid "Embed this sound"
+msgstr "Incorporar este som"
+
+msgid "Embed width"
+msgstr "Largura incorporada"
+
+msgid "Enter sound ID or query terms..."
+msgstr "Insira o ID do som ou os termos de consulta..."
+
+msgid "Errors in validation"
+msgstr "Erros na validação"
+
+msgid "Examples"
+msgstr "Exemplos"
+
+msgid "Excluir comentário"
+msgstr "Excluir comentário"
+
+msgid "Experimental Search Options"
+msgstr "Opções de pesquisa experimental"
+
+msgid "Explicit"
+msgstr "Explícito"
+
+msgid "Failed description:"
+msgstr "Descrição falhada:"
+
+msgid "Failed processing"
+msgstr "Falha no processamento"
+
+msgid "Failed processing:"
+msgstr "Falha no processamento:"
+
+msgid "Featured"
+msgstr "Destaque"
+
+msgid "Feedback question"
+msgstr "Pergunta de feedback"
+
+msgid "File size"
+msgstr "Tamanho do arquivo"
+
+msgid "Filename"
+msgstr "Nome do arquivo"
+
+msgid "Fill in the name for the new category"
+msgstr "Preencha o nome da nova categoria"
+
+msgid "Fill in the name for the new collection"
+msgstr "Preencha o nome da nova coleção"
+
+msgid "Find any sound you like"
+msgstr "Encontre qualquer som que você goste"
+
+msgid "Find similar sounds"
+msgstr "Encontre sons semelhantes"
+
+msgid "Finished"
+msgstr "Concluído"
+
+msgid "First Page"
+msgstr "Primeira página"
+
+msgid "Flag sound modal"
+msgstr "Modal de som de bandeira"
+
+msgid "Flag this sound as illegal, offensive or other..."
+msgstr "Sinalize este som como ilegal, ofensivo ou outro..."
+
+msgid "Followed by a donation"
+msgstr "Seguido de uma doação"
+
+msgid "Followers modal"
+msgstr "Modal de seguidores"
+
+msgid "For a while our friends at"
+msgstr "Por um tempo, nossos amigos da"
+
+msgid "For each sound y"
+msgstr "Para cada som y"
+
+msgid "For more details about Generative AI preferences, including the way in which such preferences are treated, please read the"
+msgstr "Para obter mais detalhes sobre as preferências da IA generativa, incluindo a forma como essas preferências são tratadas, leia o"
+
+msgid "Format:"
+msgstr "Formato:"
+
+msgid "Forum signature"
+msgstr "Assinatura do fórum"
+
+msgid "Forums -"
+msgstr "Fóruns -"
+
+msgid "Forums list"
+msgstr "Lista de fóruns"
+
+msgid "Forums search"
+msgstr "Pesquisa em fóruns"
+
+msgid "Found in:"
+msgstr "Encontrado em:"
+
+msgid "Freesound - app authorized"
+msgstr "Freesound - aplicativo autorizado"
+
+msgid "Freesound - authorize app"
+msgstr "Freesound - autorizar aplicativo"
+
+msgid "Freesound - login"
+msgstr "Freesound - login"
+
+msgid "Freesound API credentials"
+msgstr "Credenciais da API Freesound"
+
+msgid "Freesound Labs"
+msgstr "Laboratórios Freesound"
+
+msgid "Freesound categorizes sounds into broad categories using the"
+msgstr "Freesound categoriza sons em categorias amplas usando o"
+
+msgid "Freesound is for"
+msgstr "Freesound é para"
+
+msgid "Frequency"
+msgstr "Frequência"
+
+msgid "From"
+msgstr "De"
+
+msgid "From tag"
+msgstr "Da etiqueta"
+
+msgid "From user \""
+msgstr "Do usuário \""
+
+msgid "From:"
+msgstr "De:"
+
+msgid "Full delete"
+msgstr "Exclusão completa"
+
+msgid "Gen AI preferences"
+msgstr "Preferências da geração AI"
+
+msgid "GenAI"
+msgstr "GenAI"
+
+msgid "Generate new sound of the day entries"
+msgstr "Gere novas entradas de som do dia"
+
+msgid "Generative AI preferences"
+msgstr "Preferências de IA generativa"
+
+msgid "Geotag"
+msgstr "Geomarcação"
+
+msgid "Geotag copied in the clipboard"
+msgstr "Geotag copiada na área de transferência"
+
+msgid "Get another random sound!"
+msgstr "Obtenha outro som aleatório!"
+
+msgid "Get attribution text..."
+msgstr "Obter texto de atribuição..."
+
+msgid "Get your t-shirt!"
+msgstr "Pegue sua camiseta!"
+
+msgid "Global numbers"
+msgstr "Números globais"
+
+msgid "Go to moderation ticket"
+msgstr "Ir para o ticket de moderação"
+
+msgid "Go to the blog"
+msgstr "Vá para o blog"
+
+msgid "Go to the full license text"
+msgstr "Vá para o texto completo da licença"
+
+msgid "Got it, we won't ask you this again."
+msgstr "Entendi, não vamos perguntar isso novamente."
+
+msgid "Has"
+msgstr "Tem"
+
+msgid "Has been a user for"
+msgstr "É usuário há"
+
+msgid "Hello dear Freesound user!"
+msgstr "Olá caro usuário do Freesound!"
+
+msgid "Help us to keep Freesound open and free :)"
+msgstr "Ajude-nos a manter o Freesound aberto e gratuito :)"
+
+msgid "Here is a list of your ongoing bulk description processes. Please click on the names of the data files to see more details and to modify them."
+msgstr "Aqui está uma lista de seus processos contínuos de descrição em massa. Clique nos nomes dos arquivos de dados para ver mais detalhes e modificá-los."
+
+msgid "Hi! It looks like you have not signed up for a very long time and you have sounds with very old Creative Commons licenses. We need you to pick a new license for your uploads!"
+msgstr "Olá! Parece que você não se inscreveu há muito tempo e possui sons com licenças Creative Commons muito antigas. Precisamos que você escolha uma nova licença para seus uploads!"
+
+msgid "Hide from \"users currently online\" list in the People page"
+msgstr "Ocultar da lista \"usuários atualmente online\" na página Pessoas"
+
+msgid "History -"
+msgstr "História -"
+
+msgid "History of page -"
+msgstr "História da página -"
+
+msgid "Hot Forum threads"
+msgstr "Tópicos importantes do fórum"
+
+msgid "Hot forum threads"
+msgstr "Tópicos importantes do fórum"
+
+msgid "Hot threads"
+msgstr "Tópicos quentes"
+
+msgid "How useful was it for the query \""
+msgstr "Quão útil foi para a consulta \""
+
+msgid "I want this to be a recurring monthly donation"
+msgstr "Quero que esta seja uma doação mensal recorrente"
+
+msgid "I'm an adult, I don't want to see inappropriate content warnings"
+msgstr "Sou adulto, não quero receber avisos de conteúdo impróprio"
+
+msgid "If you have granted permissions to API applications that do not appear here, the permissions will have probably expired or have been canceled by the API application."
+msgstr "Se você concedeu permissões a aplicativos API que não aparecem aqui, as permissões provavelmente terão expirado ou foram canceladas pelo aplicativo API."
+
+msgid "If you have granted permissions to applications that do not appear in the list, the permissions will have probably expired or have been canceled by the application."
+msgstr "Se você concedeu permissões a aplicativos que não aparecem na lista, as permissões provavelmente terão expirado ou foram canceladas pelo aplicativo."
+
+msgid "If you take no action, this message will be shown again the next time you log in."
+msgstr "Se você não fizer nada, esta mensagem será mostrada novamente na próxima vez que você fizer login."
+
+msgid "If you would like further information about this research, please contact us through the"
+msgstr "Se desejar mais informações sobre esta pesquisa, entre em contato conosco através do"
+
+msgid "If you would like to add all"
+msgstr "Se você quiser adicionar todos"
+
+msgid "If you would prefer to delete one of the two accounts or merge them, please send us a"
+msgstr "Se você preferir excluir uma das duas contas ou mesclá-las, envie-nos um"
+
+msgid "If you've selected more than"
+msgstr "Se você selecionou mais de"
+
+msgid "If your sound was"
+msgstr "Se o seu som fosse"
+
+msgid "In a collaborative collection of"
+msgstr "Em uma coleção colaborativa de"
+
+msgid "In addition to the update of terms of service and privacy policy, we also want to take this opportunity to"
+msgstr "Além da atualização dos termos de serviço e da política de privacidade, também queremos aproveitar esta oportunidade para"
+
+msgid "In case you want to donate, please use the form below. If you want more information about Freesound and its sustainability, check out this"
+msgstr "Caso queira doar, utilize o formulário abaixo. Se você quiser mais informações sobre o Freesound e sua sustentabilidade, confira isto"
+
+msgid "In moderation:"
+msgstr "Com moderação:"
+
+msgid "In processing queue"
+msgstr "Na fila de processamento"
+
+msgid "In this page you'll see new sounds uploaded by"
+msgstr "Nesta página você verá novos sons enviados por"
+
+msgid "In thread:"
+msgstr "No tópico:"
+
+msgid "Include deferred tickets when selecting"
+msgstr "Incluir ingressos diferidos ao selecionar"
+
+msgid "Incorrect password."
+msgstr "Senha incorreta."
+
+msgid "Invalid dates, please check them."
+msgstr "Datas inválidas, por favor verifique-as."
+
+msgid "Invalid file extension."
+msgstr "Extensão de arquivo inválida."
+
+msgid "It doesn't take a large donation to help us"
+msgstr "Não é preciso uma grande doação para nos ajudar"
+
+msgid "It looks like there are no sounds to moderate"
+msgstr "Parece que não há sons para moderar"
+
+msgid "It looks like you have not uploaded any audio files yet or all your files have already been described."
+msgstr "Parece que você ainda não carregou nenhum arquivo de áudio ou todos os seus arquivos já foram descritos."
+
+msgid "It seems that either we've pointed you in the wrong direction or misplaced something"
+msgstr "Parece que indicamos a direção errada ou perdemos algo"
+
+msgid "It seems that either we've pointed you in the wrong direction or you're trying to access a page and our server refuses to respond. Maybe you're trying to navigate Freesound too quickly?"
+msgstr "Parece que indicamos a direção errada ou você está tentando acessar uma página e nosso servidor se recusa a responder. Talvez você esteja tentando navegar no Freesound muito rapidamente?"
+
+msgid "Joined"
+msgstr "Ingressou"
+
+msgid "Last Page"
+msgstr "Última página"
+
+msgid "Last message by"
+msgstr "Última mensagem de"
+
+msgid "Last modified on"
+msgstr "Última modificação em"
+
+msgid "Last remix done on:"
+msgstr "Último remix feito em:"
+
+msgid "Latest additions"
+msgstr "Últimas adições"
+
+msgid "Latest geotags"
+msgstr "Últimas geotags"
+
+msgid "Latest reply"
+msgstr "Última resposta"
+
+msgid "Latest sounds in this pack"
+msgstr "Últimos sons neste pacote"
+
+msgid "Latitude"
+msgstr "Latitude"
+
+msgid "License:"
+msgstr "Licença:"
+
+msgid "Line"
+msgstr "Linha"
+
+msgid "List of donations"
+msgstr "Lista de doações"
+
+msgid "Loading map..."
+msgstr "Carregando mapa..."
+
+msgid "Loading sounds..."
+msgstr "Carregando sons..."
+
+msgid "Loading..."
+msgstr "Carregando..."
+
+msgid "Login modal"
+msgstr "Modo de login"
+
+msgid "Login to download"
+msgstr "Faça login para baixar"
+
+msgid "Logout"
+msgstr "Sair"
+
+msgid "Longitude"
+msgstr "Longitude"
+
+msgid "Looks like"
+msgstr "Parece"
+
+msgid "Looks like no one has downloaded this"
+msgstr "Parece que ninguém baixou isso"
+
+msgid "Looks like there are no new sounds from tags you follow in that time period... &#128543"
+msgstr "Parece que não há novos sons nas tags que você segue nesse período... &#128543"
+
+msgid "Looks like there are no new sounds from users you follow in that time period... &#128543"
+msgstr "Parece que não há novos sons dos usuários que você segue nesse período... &#128543"
+
+msgid "Looks like there are no sounds by tardy"
+msgstr "Parece que não há sons de atraso"
+
+msgid "Looks like we can't find any similar sounds yet. It's probable this is because the query sound has been uploaded recently and we haven't updated our similarity database yet. Try again later!"
+msgstr "Parece que ainda não conseguimos encontrar nenhum som semelhante. É provável que isso aconteça porque o som da consulta foi carregado recentemente e ainda não atualizamos nosso banco de dados de similaridades. Tente novamente mais tarde!"
+
+msgid "Luckily, we'll get an email about it and we'll try to fix it as soon as possible. In the meantime, try some other parts of website we haven't managed to break yet."
+msgstr "Felizmente, receberemos um e-mail sobre isso e tentaremos corrigir o problema o mais rápido possível. Enquanto isso, experimente outras partes do site que ainda não conseguimos quebrar."
+
+msgid "Maintained ("
+msgstr "Mantido ("
+
+msgid "Maintainers ("
+msgstr "Mantenedores ("
+
+msgid "Maintainers added successfully"
+msgstr "Mantenedores adicionados com sucesso"
+
+msgid "Make Featured"
+msgstr "Tornar em destaque"
+
+msgid "Make donated amount public"
+msgstr "Tornar público o valor doado"
+
+msgid "Make this message only visible to moderators"
+msgstr "Tornar esta mensagem visível apenas para moderadores"
+
+msgid "Make this message only visible to other moderators"
+msgstr "Tornar esta mensagem visível apenas para outros moderadores"
+
+msgid "Manage API permissions"
+msgstr "Gerenciar permissões de API"
+
+msgid "Manage sounds"
+msgstr "Gerenciar sons"
+
+msgid "Map error"
+msgstr "Erro no mapa"
+
+msgid "Map for pack"
+msgstr "Mapa para pacote"
+
+msgid "Map for query"
+msgstr "Mapa para consulta"
+
+msgid "Map for sound"
+msgstr "Mapa para som"
+
+msgid "Map of sounds"
+msgstr "Mapa de sons"
+
+msgid "Map of sounds for pack"
+msgstr "Mapa de sons para pack"
+
+msgid "Map of sounds for user"
+msgstr "Mapa de sons para usuário"
+
+msgid "Map of sounds with tag"
+msgstr "Mapa de sons com tag"
+
+msgid "Mark sound as featured"
+msgstr "Marcar som como destaque"
+
+msgid "Marked as explicit"
+msgstr "Marcado como explícito"
+
+msgid "Marked as spam/offensive"
+msgstr "Marcado como spam/ofensivo"
+
+msgid "Maybe try with a different filter?"
+msgstr "Talvez tente com um filtro diferente?"
+
+msgid "Median time since a returning donor's previous donation"
+msgstr "Tempo médio desde a doação anterior de um doador recorrente"
+
+msgid "Menu"
+msgstr "Cardápio"
+
+msgid "Message from:"
+msgstr "Mensagem de:"
+
+msgid "Message to:"
+msgstr "Mensagem para:"
+
+msgid "Messages ("
+msgstr "Mensagens ("
+
+msgid "Messages -"
+msgstr "Mensagens -"
+
+msgid "Messages - Archived"
+msgstr "Mensagens - Arquivadas"
+
+msgid "Messages - Inbox"
+msgstr "Mensagens - Caixa de entrada"
+
+msgid "Messages - New message"
+msgstr "Mensagens - Nova mensagem"
+
+msgid "Messages - Sent"
+msgstr "Mensagens - Enviadas"
+
+msgid "Messages for ticket #"
+msgstr "Mensagens para ticket #"
+
+msgid "Minhas coleções"
+msgstr "Minhas coleções"
+
+msgid "Mod actions"
+msgstr "Ações modificadas"
+
+msgid "Mod annotations ("
+msgstr "Anotações de mod ("
+
+msgid "Moderate forum"
+msgstr "Fórum moderado"
+
+msgid "Moderate forum posts"
+msgstr "Moderar postagens no fórum"
+
+msgid "Moderate forum posts ("
+msgstr "Moderar postagens no fórum ("
+
+msgid "Moderated"
+msgstr "Moderado"
+
+msgid "Moderation - Assign sounds"
+msgstr "Moderação - Atribuir sons"
+
+msgid "Moderation - Your queue"
+msgstr "Moderação - Sua fila"
+
+msgid "Moderation annotations ("
+msgstr "Anotações de moderação ("
+
+msgid "Moderation annotations -"
+msgstr "Anotações de moderação -"
+
+msgid "Moderation deferred"
+msgstr "Moderação adiada"
+
+msgid "Moderation guide"
+msgstr "Guia de moderação"
+
+msgid "Moderation ticket #"
+msgstr "Bilhete de moderação #"
+
+msgid "Moderations:"
+msgstr "Moderação:"
+
+msgid "Moderator's activity stats (last 6 months)"
+msgstr "Estatísticas de atividade do moderador (últimos 6 meses)"
+
+msgid "Monitor"
+msgstr "Monitorar"
+
+msgid "Monitor - Donations"
+msgstr "Monitor - Doações"
+
+msgid "Monitor - Moderation"
+msgstr "Monitor - Moderação"
+
+msgid "Monitor - Sound Analysis"
+msgstr "Monitor - Análise de Som"
+
+msgid "Monitor - Sound Processing"
+msgstr "Monitor - Processamento de Som"
+
+msgid "Monitor - Sound Similarity"
+msgstr "Monitor - Semelhança de Som"
+
+msgid "Monitor - Stats"
+msgstr "Monitor - Estatísticas"
+
+msgid "Monitor API credentials"
+msgstr "Monitore as credenciais da API"
+
+msgid "Monthly donations"
+msgstr "Doações mensais"
+
+msgid "More RabbitMQ stats"
+msgstr "Mais estatísticas do RabbitMQ"
+
+msgid "More details..."
+msgstr "Mais detalhes..."
+
+msgid "More threads here"
+msgstr "Mais tópicos aqui"
+
+msgid "More..."
+msgstr "Mais..."
+
+msgid "Most active new users"
+msgstr "Novos usuários mais ativos"
+
+msgid "Most active users in the last weeks"
+msgstr "Usuários mais ativos nas últimas semanas"
+
+msgid "Most common queries in last two weeks"
+msgstr "Consultas mais comuns nas últimas duas semanas"
+
+msgid "Most downloaded new packs"
+msgstr "Novos pacotes mais baixados"
+
+msgid "Most downloaded new sounds"
+msgstr "Novos sons mais baixados"
+
+msgid "Most recently downloaded sounds"
+msgstr "Sons baixados mais recentemente"
+
+msgid "Most used tags"
+msgstr "Tags mais usadas"
+
+msgid "Most used tags in last two weeks"
+msgstr "Tags mais usadas nas últimas duas semanas"
+
+msgid "Music Technology Group"
+msgstr "Grupo de tecnologia musical"
+
+msgid "NOTE:"
+msgstr "NOTA:"
+
+msgid "Nenhum comentário ainda."
+msgstr "Nenhum comentário ainda."
+
+msgid "New collection"
+msgstr "Nova coleção"
+
+msgid "New email address"
+msgstr "Novo endereço de e-mail"
+
+msgid "New password confirmation"
+msgstr "Confirmação de nova senha"
+
+msgid "New random sounds of the dat have been generated!"
+msgstr "Novos sons aleatórios do dado foram gerados!"
+
+msgid "New thread"
+msgstr "Novo tópico"
+
+msgid "Next Page"
+msgstr "Próxima página"
+
+msgid "No files to describe... &#128543"
+msgstr "Nenhum arquivo para descrever... &#128543"
+
+msgid "No information available..."
+msgstr "Nenhuma informação disponível..."
+
+msgid "No moderation ticket for this sound"
+msgstr "Nenhum ticket de moderação para este som"
+
+msgid "No new sounds... &#128522"
+msgstr "Sem novos sons... &#128522"
+
+msgid "No packs..."
+msgstr "Sem pacotes..."
+
+msgid "No packs... &#128543"
+msgstr "Sem pacotes... &#128543"
+
+msgid "No results... &#128543"
+msgstr "Sem resultados... &#128543"
+
+msgid "No sound available for this ticket"
+msgstr "Nenhum som disponível para este ingresso"
+
+msgid "No sound tickets in your queue... &#128522"
+msgstr "Não há ingressos de som na sua fila... &#128522"
+
+msgid "No sounds found matching \""
+msgstr "Nenhum som encontrado correspondente \""
+
+msgid "No sounds..."
+msgstr "Sem sons..."
+
+msgid "No sounds... &#128543"
+msgstr "Sem sons... &#128543"
+
+msgid "Not enough ratings to show average"
+msgstr "Avaliações insuficientes para mostrar a média"
+
+msgid "Not so fast, cowboy"
+msgstr "Não tão rápido, vaqueiro"
+
+msgid "Not useful"
+msgstr "Não é útil"
+
+msgid "Note"
+msgstr "Nota"
+
+msgid "Note that"
+msgstr "Observe que"
+
+msgid "Note that only the first"
+msgstr "Observe que apenas o primeiro"
+
+msgid "Note:"
+msgstr "Nota:"
+
+msgid "Num queries:"
+msgstr "Núm. consultas:"
+
+msgid "Num results:"
+msgstr "Num resultados:"
+
+msgid "Number of daily API requests for credentials \""
+msgstr "Número de solicitações diárias de API para credenciais \""
+
+msgid "Number of donations:"
+msgstr "Número de doações:"
+
+msgid "Number of sounds in group:"
+msgstr "Número de sons no grupo:"
+
+msgid "On 2025, we celebrated our 20th anniversary. The submissions to the composition contest, the materials of the 20th anniversary exhibition and the video recordings of the Freesound Day talks are"
+msgstr "Em 2025, comemoramos nosso 20º aniversário. As inscrições para o concurso de composição, os materiais da exposição do 20º aniversário e as gravações de vídeo das palestras do Freesound Day são"
+
+msgid "Once sounds are uploaded, you'll have to describe them before they can show up in the website."
+msgstr "Depois que os sons forem carregados, você terá que descrevê-los antes que possam aparecer no site."
+
+msgid "Only upload sounds created or recorded"
+msgstr "Carregue apenas sons criados ou gravados"
+
+msgid "Oops! there were some errors..."
+msgstr "Ops! houve alguns erros..."
+
+msgid "Open moderation ticket in new tab"
+msgstr "Abra o tíquete de moderação em uma nova guia"
+
+msgid "Open user mod annotations modal"
+msgstr "Abra o modal de anotações do mod do usuário"
+
+msgid "Original sound by:"
+msgstr "Som original de:"
+
+msgid "Original sound created on:"
+msgstr "Som original criado em:"
+
+msgid "Other"
+msgstr "Outro"
+
+msgid "Other donations' average amount"
+msgstr "Valor médio de outras doações"
+
+msgid "Ouch.. we screwed something up! You found some part of Freesound that's broken."
+msgstr "Ai.. estragamos alguma coisa! Você encontrou alguma parte do Freesound que está quebrada."
+
+msgid "Owned ("
+msgstr "Possuído ("
+
+msgid "Pack"
+msgstr "Pacote"
+
+msgid "Pack URL copied in the clipboard"
+msgstr "URL do pacote copiado na área de transferência"
+
+msgid "Pack has geotags"
+msgstr "O pacote tem geotags"
+
+msgid "Pack sound's overall rating ("
+msgstr "Avaliação geral do som do pacote ("
+
+msgid "Pack:"
+msgstr "Pacote:"
+
+msgid "Packs:"
+msgstr "Pacotes:"
+
+msgid "Participation:"
+msgstr "Participação:"
+
+msgid "Password changed"
+msgstr "Senha alterada"
+
+msgid "Password reset complete"
+msgstr "Redefinição de senha concluída"
+
+msgid "PayPal"
+msgstr "PayPal"
+
+msgid "Pending description"
+msgstr "Descrição pendente"
+
+msgid "Pending moderation"
+msgstr "Moderação pendente"
+
+msgid "Pending processing:"
+msgstr "Processamento pendente:"
+
+msgid "Pending sounds ("
+msgstr "Sons pendentes ("
+
+msgid "Permalink to this headline"
+msgstr "Link permanente para este título"
+
+msgid "Permission granted to application"
+msgstr "Permissão concedida ao aplicativo"
+
+msgid "Phonos Foundation"
+msgstr "Fundação Fonos"
+
+msgid "Pick a license"
+msgstr "Escolha uma licença"
+
+msgid "Pick a pack"
+msgstr "Escolha um pacote"
+
+msgid "Please"
+msgstr "Por favor"
+
+msgid "Please choose a subcategory as well..."
+msgstr "Escolha uma subcategoria também..."
+
+msgid "Please confirm that your email address is the same in both fields"
+msgstr "Por favor, confirme se o seu endereço de e-mail é o mesmo em ambos os campos"
+
+msgid "Please consider donating some money. It doesn't take a large donation to help us!"
+msgstr "Por favor, considere doar algum dinheiro. Não é preciso uma grande doação para nos ajudar!"
+
+msgid "Please enter a username."
+msgstr "Por favor, insira um nome de usuário."
+
+msgid "Please make sure you are following"
+msgstr "Por favor, certifique-se de estar seguindo"
+
+msgid "Please note:"
+msgstr "Observe:"
+
+msgid "Please select or create a collection."
+msgstr "Selecione ou crie uma coleção."
+
+msgid "Please take your time with each page, make sure you listen to all of the nice sounds before moving to the next :)"
+msgstr "Por favor, não tenha pressa em cada página, certifique-se de ouvir todos os sons legais antes de passar para a próxima :)"
+
+msgid "Please try another query or"
+msgstr "Por favor, tente outra consulta ou"
+
+msgid "Please try another search"
+msgstr "Por favor, tente outra pesquisa"
+
+msgid "Please, re-upload the avatar to display it with optimal resolution."
+msgstr "Por favor, carregue novamente o avatar para exibi-lo com resolução ideal."
+
+msgid "Please, take some time to read our"
+msgstr "Por favor, reserve um tempo para ler nosso"
+
+msgid "Popular searches"
+msgstr "Pesquisas populares"
+
+msgid "Post"
+msgstr "Postar"
+
+msgid "Post reply"
+msgstr "Postar resposta"
+
+msgid "Posted"
+msgstr "Publicado"
+
+msgid "Posts:"
+msgstr "Postagens:"
+
+msgid "Previous Page"
+msgstr "Página anterior"
+
+msgid "Previous posts in this thread:"
+msgstr "Postagens anteriores neste tópico:"
+
+msgid "Previous usernames:"
+msgstr "Nomes de usuário anteriores:"
+
+msgid "Processed"
+msgstr "Processado"
+
+msgid "Processing"
+msgstr "Processamento"
+
+msgid "Próxima"
+msgstr "Próxima"
+
+msgid "Public Domain license"
+msgstr "Licença de domínio público"
+
+msgid "Publicar comentário"
+msgstr "Comentário público"
+
+msgid "Published"
+msgstr "Publicado"
+
+msgid "Published:"
+msgstr "Publicado:"
+
+msgid "Query"
+msgstr "Consulta"
+
+msgid "Quote and reply"
+msgstr "Cite e responda"
+
+msgid "RabbitMQ queue status"
+msgstr "Status da fila RabbitMQ"
+
+msgid "Random sound of the day"
+msgstr "Som aleatório do dia"
+
+msgid "Rating sound..."
+msgstr "Avaliação do som..."
+
+msgid "Ratings:"
+msgstr "Avaliações:"
+
+msgid "Re-process sounds"
+msgstr "Reprocessar sons"
+
+msgid "Read full post..."
+msgstr "Leia a postagem completa..."
+
+msgid "Read more"
+msgstr "Leia mais"
+
+msgid "Read more.."
+msgstr "Leia mais.."
+
+msgid "Recent random sounds of the day"
+msgstr "Sons aleatórios recentes do dia"
+
+msgid "Recurrent donation amount"
+msgstr "Valor da doação recorrente"
+
+msgid "Recurrent donations by frequency"
+msgstr "Doações recorrentes por frequência"
+
+msgid "Recurrent donors"
+msgstr "Doadores recorrentes"
+
+msgid "Redirect url"
+msgstr "URL de redirecionamento"
+
+msgid "Register here"
+msgstr "Cadastre-se aqui"
+
+msgid "Registered users in last two weeks"
+msgstr "Usuários registrados nas últimas duas semanas"
+
+msgid "Registration modal"
+msgstr "Modal de registro"
+
+msgid "Remaining to be described:"
+msgstr "Resta descrever:"
+
+msgid "Remember:"
+msgstr "Lembre-se:"
+
+msgid "Remix group modal"
+msgstr "Modal de grupo de remix"
+
+msgid "Remove avatar"
+msgstr "Remover avatar"
+
+msgid "Remove bookmark"
+msgstr "Remover favorito"
+
+msgid "Remove bookmark category"
+msgstr "Remover categoria de favoritos"
+
+msgid "Remove from bookmarks"
+msgstr "Remover dos favoritos"
+
+msgid "Remove geolocation"
+msgstr "Remover geolocalização"
+
+msgid "Remove geolocation data"
+msgstr "Remover dados de geolocalização"
+
+msgid "Remove packs"
+msgstr "Remover pacotes"
+
+msgid "Remove selected maintainers from collection"
+msgstr "Remover mantenedores selecionados da coleção"
+
+msgid "Remove selected sources"
+msgstr "Remover fontes selecionadas"
+
+msgid "Remove sound files"
+msgstr "Remover arquivos de som"
+
+msgid "Remove sounds"
+msgstr "Remover sons"
+
+msgid "Remove this filter"
+msgstr "Remover este filtro"
+
+msgid "Remover da coleção"
+msgstr "Removedor da coleção"
+
+msgid "Reply to message"
+msgstr "Responder à mensagem"
+
+msgid "Report spam/offensive"
+msgstr "Denunciar spam/ofensivo"
+
+msgid "Request URL:"
+msgstr "URL de solicitação:"
+
+msgid "Request conversion"
+msgstr "Solicitar conversão"
+
+msgid "Request new access credentials"
+msgstr "Solicite novas credenciais de acesso"
+
+msgid "Request type"
+msgstr "Tipo de solicitação"
+
+msgid "Requests"
+msgstr "Solicitações"
+
+msgid "Requests before a donation"
+msgstr "Solicitações antes de uma doação"
+
+msgid "Requests made in the period followed by a donation of the same user within"
+msgstr "Solicitações realizadas no período seguido de doação do mesmo usuário dentro"
+
+msgid "Reset to defaults"
+msgstr "Redefinir para os padrões"
+
+msgid "Revoke"
+msgstr "Revogar"
+
+msgid "Revoke permission"
+msgstr "Revogar permissão"
+
+msgid "SOLR Response"
+msgstr "Resposta SOLR"
+
+msgid "SOLR URL:"
+msgstr "URL SOLR:"
+
+msgid "Sampling+ license"
+msgstr "Amostragem+ licença"
+
+msgid "Save and continue with description"
+msgstr "Salve e continue com a descrição"
+
+msgid "Save collection"
+msgstr "Salvar coleção"
+
+msgid "Save pack"
+msgstr "Salvar pacote"
+
+msgid "Save post"
+msgstr "Salvar postagem"
+
+msgid "Save sound description"
+msgstr "Salvar descrição do som"
+
+msgid "Scroll to sounds when selecting"
+msgstr "Role até os sons ao selecionar"
+
+msgid "Search collections"
+msgstr "Pesquisar coleções"
+
+msgid "Search collections..."
+msgstr "Pesquisar coleções..."
+
+msgid "Search in all forums..."
+msgstr "Pesquise em todos os fóruns..."
+
+msgid "Search in collection..."
+msgstr "Pesquisar na coleção..."
+
+msgid "Search in pack..."
+msgstr "Pesquisar no pacote..."
+
+msgid "Search in this forum..."
+msgstr "Pesquise neste fórum..."
+
+msgid "See"
+msgstr "Veja"
+
+msgid "See all"
+msgstr "Ver tudo"
+
+msgid "See all comments on your sounds"
+msgstr "Veja todos os comentários sobre seus sons"
+
+msgid "See all geotags by"
+msgstr "Ver todas as geotags de"
+
+msgid "See all geotags from this pack"
+msgstr "Veja todas as geotags deste pacote"
+
+msgid "See all packs by"
+msgstr "Veja todos os pacotes por"
+
+msgid "See all sounds by"
+msgstr "Ver todos os sons de"
+
+msgid "See all sounds in this pack"
+msgstr "Veja todos os sons neste pacote"
+
+msgid "See all tickets with tardy moderators"
+msgstr "Veja todos os ingressos com moderadores atrasados"
+
+msgid "See all tickets with tardy users"
+msgstr "Veja todos os tickets com usuários atrasados"
+
+msgid "See downloaded packs ("
+msgstr "Veja os pacotes baixados ("
+
+msgid "See downloaded sounds ("
+msgstr "Veja os sons baixados ("
+
+msgid "See moderation ticket"
+msgstr "Ver ticket de moderação"
+
+msgid "See results in full map"
+msgstr "Veja os resultados no mapa completo"
+
+msgid "See results in search page"
+msgstr "Veja os resultados na página de pesquisa"
+
+msgid "See sound's remix group"
+msgstr "Veja o grupo de remixes do som"
+
+msgid "Select None"
+msgstr "Selecione Nenhum"
+
+msgid "Select a collection:"
+msgstr "Selecione uma coleção:"
+
+msgid "Select a pack for this sound:"
+msgstr "Selecione um pacote para este som:"
+
+msgid "Select all"
+msgstr "Selecionar tudo"
+
+msgid "Select none"
+msgstr "Selecione nenhum"
+
+msgid "Select other from same user"
+msgstr "Selecione outro do mesmo usuário"
+
+msgid "Select the files you want to describe:"
+msgstr "Selecione os arquivos que deseja descrever:"
+
+msgid "Select time period:"
+msgstr "Selecione o período de tempo:"
+
+msgid "Send me an email notification when new posts are added in this thread."
+msgstr "Envie-me uma notificação por e-mail quando novas postagens forem adicionadas neste tópico."
+
+msgid "Send me an email when:"
+msgstr "Envie-me um e-mail quando:"
+
+msgid "Series that seem to have stopped"
+msgstr "Séries que parecem ter parado"
+
+msgid "Share URL"
+msgstr "URL de compartilhamento"
+
+msgid "Share in Facebook"
+msgstr "Compartilhar no Facebook"
+
+msgid "Share in Twitter"
+msgstr "Compartilhar no Twitter"
+
+msgid "Share url:"
+msgstr "URL de compartilhamento:"
+
+msgid "Show anyway"
+msgstr "Mostrar mesmo assim"
+
+msgid "Show by source:"
+msgstr "Mostrar por fonte:"
+
+msgid "Show clusters in embed"
+msgstr "Mostrar clusters incorporados"
+
+msgid "Show data from the last:"
+msgstr "Mostrar dados do último:"
+
+msgid "Show spectrograms in sound players by default"
+msgstr "Mostrar espectrogramas em reprodutores de som por padrão"
+
+msgid "Similar sounds modal"
+msgstr "Sons semelhantes modais"
+
+msgid "Similarity"
+msgstr "Semelhança"
+
+msgid "Similarity space:"
+msgstr "Espaço de similaridade:"
+
+msgid "Similarity spaces"
+msgstr "Espaços de similaridade"
+
+msgid "Some errors occurred while adding the annotation."
+msgstr "Ocorreram alguns erros ao adicionar a anotação."
+
+msgid "Some errors occurred while adding the sound to the collection."
+msgstr "Ocorreram alguns erros ao adicionar o som à coleção."
+
+msgid "Some errors occurred while bookmarking the sound."
+msgstr "Ocorreram alguns erros ao marcar o som."
+
+msgid "Some errors occurred while following tags"
+msgstr "Ocorreram alguns erros ao seguir tags"
+
+msgid "Some errors occurred while unfollowing tags"
+msgstr "Ocorreram alguns erros ao deixar de seguir tags"
+
+msgid "Some sounds to add are invalid."
+msgstr "Alguns sons a serem adicionados são inválidos."
+
+msgid "Something went wrong, please try again."
+msgstr "Algo deu errado, tente novamente."
+
+msgid "Sorry, you waited too long, ... try again?"
+msgstr "Desculpe, você esperou demais... tente novamente?"
+
+msgid "Sort by:"
+msgstr "Classificar por:"
+
+msgid "Sound Processing"
+msgstr "Processamento de Som"
+
+msgid "Sound URL copied to the clipboard"
+msgstr "URL do som copiado para a área de transferência"
+
+msgid "Sound analyzers"
+msgstr "Analisadores de som"
+
+msgid "Sound comments by"
+msgstr "Comentários sonoros de"
+
+msgid "Sound flagged successfully!"
+msgstr "Som sinalizado com sucesso!"
+
+msgid "Sound illegal or offensive? Flag it!"
+msgstr "Parece ilegal ou ofensivo? Sinalize!"
+
+msgid "Sound moderation tickets in this list belong to users that are not responding to moderators' requests."
+msgstr "Os tickets de moderação de som nesta lista pertencem a usuários que não estão respondendo às solicitações dos moderadores."
+
+msgid "Sound moderation tickets in this list have already been assigned to a moderator but have still not been moderated. Feel free to assign any of this to your queue."
+msgstr "Os tickets de moderação de som nesta lista já foram atribuídos a um moderador, mas ainda não foram moderados. Sinta-se à vontade para atribuir qualquer uma dessas opções à sua fila."
+
+msgid "Sound of the day"
+msgstr "Som do dia"
+
+msgid "Sound player currently not available"
+msgstr "O reprodutor de som não está disponível no momento"
+
+msgid "Sound signature"
+msgstr "Assinatura sonora"
+
+msgid "Sound stream"
+msgstr "Fluxo de som"
+
+msgid "Sounds by users you follow"
+msgstr "Sons dos usuários que você segue"
+
+msgid "Sounds created in last two weeks"
+msgstr "Sons criados nas últimas duas semanas"
+
+msgid "Sounds in collection ("
+msgstr "Sons na coleção ("
+
+msgid "Sounds in pack ("
+msgstr "Sons no pacote ("
+
+msgid "Sounds in queue"
+msgstr "Sons na fila"
+
+msgid "Sounds pending moderation ("
+msgstr "Parece moderação pendente ("
+
+msgid "Sounds tagged as"
+msgstr "Sons marcados como"
+
+msgid "Sounds to"
+msgstr "Soa para"
+
+msgid "Sounds with tags you follow"
+msgstr "Sons com tags que você segue"
+
+msgid "Sounds:"
+msgstr "Sons:"
+
+msgid "Started"
+msgstr "Iniciado"
+
+msgid "Started by"
+msgstr "Iniciado por"
+
+msgid "Stats"
+msgstr "Estatísticas"
+
+msgid "Stop all sounds"
+msgstr "Pare todos os sons"
+
+msgid "Study:"
+msgstr "Estudo:"
+
+msgid "Subcategory"
+msgstr "Subcategoria"
+
+msgid "Subject of your message, don't make it too long :)"
+msgstr "Assunto da sua mensagem, não demore muito :)"
+
+msgid "Submit feedback"
+msgstr "Enviar comentários"
+
+msgid "Subscribe"
+msgstr "Inscrever-se"
+
+msgid "Subscribe to receive email notifications"
+msgstr "Inscreva-se para receber notificações por e-mail"
+
+msgid "Successfully described:"
+msgstr "Descrito com sucesso:"
+
+msgid "Tag cloud with most downloaded tags in last two weeks"
+msgstr "Nuvem de tags com tags mais baixadas nas últimas duas semanas"
+
+msgid "Tag cloud with most used tags"
+msgstr "Nuvem de tags com tags mais usadas"
+
+msgid "Tags applications:"
+msgstr "Aplicações de tags:"
+
+msgid "Tags followed by"
+msgstr "Tags seguidas por"
+
+msgid "Taking part is voluntary, and the \"Opt out\" button below will permanently stop these questions."
+msgstr "A participação é voluntária e o botão \"Cancelar\" abaixo interromperá permanentemente essas perguntas."
+
+msgid "Template responses:"
+msgstr "Respostas do modelo:"
+
+msgid "Thanks for downloading! It looks like you have downloaded a significant number of sounds recently. If Freesound is useful to you, please consider supporting us by"
+msgstr "Obrigado por baixar! Parece que você baixou um número significativo de sons recentemente. Se o Freesound for útil para você, considere nos apoiar"
+
+msgid "Thanks for supporting Freesound!"
+msgstr "Obrigado por apoiar o Freesound!"
+
+msgid "Thanks! we will process your donation and send you an email soon."
+msgstr "Obrigado! processaremos sua doação e lhe enviaremos um e-mail em breve."
+
+msgid "The Broad Sound Taxonomy"
+msgstr "A Taxonomia Ampla do Som"
+
+msgid "The application"
+msgstr "O aplicativo"
+
+msgid "The bulk description of sounds has been finished and the process closed. Here are the results of the process:"
+msgstr "A descrição em massa dos sons foi concluída e o processo encerrado. Aqui estão os resultados do processo:"
+
+msgid "The bulk description process has finished!"
+msgstr "O processo de descrição em massa foi concluído!"
+
+msgid "The chosen collection is not valid."
+msgstr "A coleção escolhida não é válida."
+
+msgid "The date range applies to every section except the yearly one. By default, the daily section shows the last 30 days, and the monthly section and the sections below it the last 18 months."
+msgstr "O intervalo de datas se aplica a todas as seções, exceto a anual. Por padrão, a seção diária mostra os últimos 30 dias, e a seção mensal e as seções abaixo dela mostram os últimos 18 meses."
+
+msgid "The email address you signed up with"
+msgstr "O endereço de e-mail com o qual você se inscreveu"
+
+msgid "The following"
+msgstr "O seguinte"
+
+msgid "The following collections have reached the maximum number of sounds allowed ("
+msgstr "As seguintes coleções atingiram o número máximo de sons permitidos ("
+
+msgid "The following table provides a more detailed listing of all the available categories and subcategories including descriptions and examples."
+msgstr "A tabela a seguir fornece uma lista mais detalhada de todas as categorias e subcategorias disponíveis, incluindo descrições e exemplos."
+
+msgid "The list below shows all the 3rd party API applications to which you have granted permission to access your Freesound account."
+msgstr "A lista abaixo mostra todos os aplicativos API de terceiros aos quais você concedeu permissão para acessar sua conta Freesound."
+
+msgid "The password reset link was invalid, possibly because it has already been used. Please request a new password reset."
+msgstr "O link de redefinição de senha era inválido, possivelmente porque já foi usado. Solicite uma nova redefinição de senha."
+
+msgid "The period includes the last"
+msgstr "O período inclui o último"
+
+msgid "The post has been successfully deleted."
+msgstr "A postagem foi excluída com sucesso."
+
+msgid "The selected pack object does not exist."
+msgstr "O objeto de pacote selecionado não existe."
+
+msgid "The sound"
+msgstr "O som"
+
+msgid "The sound contains explicit content"
+msgstr "O som contém conteúdo explícito"
+
+msgid "The uploaded data file has not yet been validated. If there are many sounds to be described, this process could take a few minutes. This page will reload automatically when data validation has finished."
+msgstr "O arquivo de dados carregado ainda não foi validado. Se houver muitos sons a serem descritos, esse processo poderá levar alguns minutos. Esta página será recarregada automaticamente quando a validação dos dados for concluída."
+
+msgid "The use of sounds for Gen AI training depends on your chosen"
+msgstr "O uso de sons para treinamento Gen AI depende da escolha"
+
+msgid "The user \""
+msgstr "O usuário \""
+
+msgid "The user does not exist"
+msgstr "O usuário não existe"
+
+msgid "The user has already been deleted."
+msgstr "O usuário já foi excluído."
+
+msgid "The user has been successfully deleted."
+msgstr "O usuário foi excluído com sucesso."
+
+msgid "The user is already a maintainer"
+msgstr "O usuário já é um mantenedor"
+
+msgid "The user you are trying to whitelist does not exist"
+msgstr "O usuário que você está tentando colocar na lista de permissões não existe"
+
+msgid "The username or email you signed up with"
+msgstr "O nome de usuário ou e-mail com o qual você se inscreveu"
+
+msgid "There are active filters in the advanced search options"
+msgstr "Existem filtros ativos nas opções de pesquisa avançada"
+
+msgid "There are errors in the descriptions provided for some of the sounds. Please check the description of the sounds marked with a warning symbol."
+msgstr "Existem erros nas descrições fornecidas para alguns dos sons. Verifique a descrição dos sons marcados com um símbolo de aviso."
+
+msgid "There are errors with the description provided for the sound. Please check the error messages below."
+msgstr "Existem erros na descrição fornecida para o som. Verifique as mensagens de erro abaixo."
+
+msgid "There are no"
+msgstr "Não há"
+
+msgid "There were errors uploading the files:"
+msgstr "Ocorreram erros no upload dos arquivos:"
+
+msgid "There were some errors handling the modal"
+msgstr "Ocorreram alguns erros ao lidar com o modal"
+
+msgid "These applications can"
+msgstr "Estas aplicações podem"
+
+msgid "These are the objects that will be deleted:"
+msgstr "Estes são os objetos que serão excluídos:"
+
+msgid "This"
+msgstr "Isto"
+
+msgid "This bulk description process is closed"
+msgstr "Este processo de descrição em massa está fechado"
+
+msgid "This category was added automatically by an algorithm"
+msgstr "Esta categoria foi adicionada automaticamente por um algoritmo"
+
+msgid "This collection does not exist."
+msgstr "Esta coleção não existe."
+
+msgid "This collection is private"
+msgstr "Esta coleção é privada"
+
+msgid "This collection name is reserved for your personal default collection. Please choose another one."
+msgstr "Este nome de coleção é reservado para sua coleção padrão pessoal. Por favor escolha outro."
+
+msgid "This email is already being used by another user."
+msgstr "Este e-mail já está sendo usado por outro usuário."
+
+msgid "This forum has no threads"
+msgstr "Este fórum não tem tópicos"
+
+msgid "This is the last step of the description process."
+msgstr "Esta é a última etapa do processo de descrição."
+
+msgid "This is the list of files you have downloaded. When you use freesound samples under the Attribution or Attribution NonCommercial license, you have to"
+msgstr "Esta é a lista de arquivos que você baixou. Ao usar amostras de som grátis sob a licença Attribution ou Attribution NonCommercial, você deve"
+
+msgid "This is your"
+msgstr "Este é o seu"
+
+msgid "This license will be applied to the"
+msgstr "Esta licença será aplicada ao"
+
+msgid "This message is only visible to other moderators"
+msgstr "Esta mensagem só é visível para outros moderadores"
+
+msgid "This option should only be used if you really know what you're doing..."
+msgstr "Esta opção só deve ser usada se você realmente sabe o que está fazendo..."
+
+msgid "This pack has"
+msgstr "Este pacote tem"
+
+msgid "This pack has geotags"
+msgstr "Este pacote tem geotags"
+
+msgid "This post no longer exists. It may have already been deleted."
+msgstr "Esta postagem não existe mais. Pode já ter sido excluído."
+
+msgid "This section allows you to set your preferences regarding the"
+msgstr "Esta seção permite que você defina suas preferências em relação ao"
+
+msgid "This sound already exists in this collection"
+msgstr "Este som já existe nesta coleção"
+
+msgid "This sound can't be bookmarked because it has not yet been processed or moderated."
+msgstr "Este som não pode ser adicionado aos favoritos porque ainda não foi processado ou moderado."
+
+msgid "This sound can't be collected because it has not yet been processed or moderated."
+msgstr "Este som não pode ser coletado porque ainda não foi processado ou moderado."
+
+msgid "This sound has been deleted."
+msgstr "Este som foi excluído."
+
+msgid "This sound has not been commented on yet, be the first to comment!"
+msgstr "Este som ainda não foi comentado, seja o primeiro a comentar!"
+
+msgid "This sound is already in your bookmarks"
+msgstr "Este som já está nos seus favoritos"
+
+msgid "This sound is already in your collections under:"
+msgstr "Este som já está em suas coleções em:"
+
+msgid "This sound is licensed under the Creative Commons Attribution Non-Commercial license."
+msgstr "Este som está licenciado sob a licença Creative Commons Attribution Non-Commercial."
+
+msgid "This sound is licensed under the Creative Commons Attribution license."
+msgstr "Este som está licenciado sob a licença Creative Commons Attribution."
+
+msgid "This sound is licensed under the sampling+ license."
+msgstr "Este som está licenciado sob a licença sampling+."
+
+msgid "This sound is public domain."
+msgstr "Este som é de domínio público."
+
+msgid "This sound may be inappropriate for some users"
+msgstr "Este som pode ser inapropriado para alguns usuários"
+
+msgid "This ticket no longer has a sound associated with it but for some reason it has not been closed. Please close it using the button below."
+msgstr "Este ticket não possui mais som associado, mas por algum motivo não foi fechado. Feche-o usando o botão abaixo."
+
+msgid "This ticket no longer has a sound associated with it, no further actions can be performed."
+msgstr "Este ticket não possui mais nenhum som associado e nenhuma ação adicional pode ser realizada."
+
+msgid "This update does not alter the Freesound philosophy in any way"
+msgstr "Esta atualização não altera de forma alguma a filosofia Freesound"
+
+msgid "This user has no moderator annotations."
+msgstr "Este usuário não tem anotações de moderador."
+
+msgid "This user has not responded to any moderation tickets."
+msgstr "Este usuário não respondeu a nenhum ticket de moderação."
+
+msgid "This user is whitelisted"
+msgstr "Este usuário está na lista de permissões"
+
+msgid "This username is already taken or has been in used in the past by another user"
+msgstr "Este nome de usuário já está em uso ou foi usado no passado por outro usuário"
+
+msgid "This username is already taken or has been in used in the past by this or some other user."
+msgstr "Este nome de usuário já está em uso ou foi usado no passado por este ou algum outro usuário."
+
+msgid "Thread"
+msgstr "Tópico"
+
+msgid "Threads:"
+msgstr "Tópicos:"
+
+msgid "Ticket #"
+msgstr "Bilhete #"
+
+msgid "Ticket details"
+msgstr "Detalhes do ingresso"
+
+msgid "Tickets with tardy"
+msgstr "Ingressos com atraso"
+
+msgid "Tickets with tardy moderators ("
+msgstr "Ingressos com moderadores atrasados ("
+
+msgid "Tickets with tardy users ("
+msgstr "Tickets com usuários atrasados ("
+
+msgid "Time between recurrent donations"
+msgstr "Tempo entre doações recorrentes"
+
+msgid "Time expired"
+msgstr "O tempo expirou"
+
+msgid "Time:"
+msgstr "Hora:"
+
+msgid "Title of the page"
+msgstr "Título da página"
+
+msgid "To fix this issue, you should do ONE of the following:"
+msgstr "Para corrigir esse problema, você deve fazer UMA das seguintes opções:"
+
+msgid "To:"
+msgstr "Para:"
+
+msgid "Toggle read/unread"
+msgstr "Alternar leitura/não lida"
+
+msgid "Top donor this week:"
+msgstr "Principais doadores desta semana:"
+
+msgid "Top rated new sounds"
+msgstr "Novos sons com melhor classificação"
+
+msgid "Top recent uploaders (by number of sounds)"
+msgstr "Principais uploaders recentes (por número de sons)"
+
+msgid "Top recent uploaders (by sound length)"
+msgstr "Principais uploaders recentes (por duração do som)"
+
+msgid "Total time:"
+msgstr "Tempo total:"
+
+msgid "Type here a new annotation for that user"
+msgstr "Digite aqui uma nova anotação para esse usuário"
+
+msgid "Type tags here..."
+msgstr "Digite tags aqui..."
+
+msgid "Unable to update your email address. Please try again."
+msgstr "Não foi possível atualizar seu endereço de e-mail. Por favor, tente novamente."
+
+msgid "Unarchive"
+msgstr "Desarquivar"
+
+msgid "Unassigned"
+msgstr "Não atribuído"
+
+msgid "Unassigned sound tickets ("
+msgstr "Bilhetes de som não atribuídos ("
+
+msgid "Undo"
+msgstr "Desfazer"
+
+msgid "Undo removal"
+msgstr "Desfazer remoção"
+
+msgid "Unexpected errors occured while handling the sound."
+msgstr "Ocorreram erros inesperados ao manipular o som."
+
+msgid "Unfeature"
+msgstr "Desapresentar"
+
+msgid "Unique donors"
+msgstr "Doadores únicos"
+
+msgid "Unique tags:"
+msgstr "Tags exclusivas:"
+
+msgid "Universitat Pompeu Fabra"
+msgstr "Universidade Pompeu Fabra"
+
+msgid "Unsubscribe"
+msgstr "Cancelar inscrição"
+
+msgid "Unsubscribe to stop receiving email notifications"
+msgstr "Cancele a inscrição para parar de receber notificações por e-mail"
+
+msgid "Update"
+msgstr "Atualizar"
+
+msgid "Update Email notifications"
+msgstr "Atualizar notificações por e-mail"
+
+msgid "Update Gen AI preferences"
+msgstr "Atualizar preferências da Geração AI"
+
+msgid "Update credentials"
+msgstr "Atualizar credenciais"
+
+msgid "Update licenses and continue using Freesound"
+msgstr "Atualize as licenças e continue usando o Freesound"
+
+msgid "Update profile"
+msgstr "Atualizar perfil"
+
+msgid "Update stream"
+msgstr "Atualizar fluxo"
+
+msgid "Update ticket"
+msgstr "Atualizar tíquete"
+
+msgid "Update ticket(s)"
+msgstr "Atualizar tickets"
+
+msgid "Updates to our Privacy Policy"
+msgstr "Atualizações em nossa Política de Privacidade"
+
+msgid "Upload Sound Files"
+msgstr "Carregar arquivos de som"
+
+msgid "Upload a sound"
+msgstr "Carregar um som"
+
+msgid "Upload new sound files"
+msgstr "Carregar novos arquivos de som"
+
+msgid "Uploaded file format not supported or not an audio file."
+msgstr "O formato do arquivo enviado não é compatível ou não é um arquivo de áudio."
+
+msgid "Uploaded sounds"
+msgstr "Sons enviados"
+
+msgid "Uploaded sounds are released under one of the CC licenses you choose. Other content (metadata, tags, comments, etc...) is provided as CC-Zero."
+msgstr "Os sons enviados são lançados sob uma das licenças CC que você escolher. Outros conteúdos (metadados, tags, comentários, etc...) são fornecidos como CC-Zero."
+
+msgid "Uploader means the user has uploaded sounds by now, not necessarily at the time of the donation."
+msgstr "Uploader significa que o usuário já carregou sons, não necessariamente no momento da doação."
+
+msgid "Uploaders"
+msgstr "Carregadores"
+
+msgid "Uploaders and non-uploaders"
+msgstr "Uploaders e não uploaders"
+
+msgid "Uploaders:"
+msgstr "Carregadores:"
+
+msgid "Uploads disabled... &#128543"
+msgstr "Carregamentos desativados... &#128543"
+
+msgid "Usage of my sounds for training generative AI models"
+msgstr "Uso dos meus sons para treinar modelos generativos de IA"
+
+msgid "Use this section to add geolocation information so your sound can be"
+msgstr "Use esta seção para adicionar informações de geolocalização para que seu som possa ser"
+
+msgid "Use this section to indicate if there are"
+msgstr "Use esta seção para indicar se há"
+
+msgid "User Queries"
+msgstr "Consultas do usuário"
+
+msgid "User activation"
+msgstr "Ativação do usuário"
+
+msgid "User deleted"
+msgstr "Usuário excluído"
+
+msgid "User menu"
+msgstr "Menu do usuário"
+
+msgid "Username (30 characters maximum)"
+msgstr "Nome de usuário (máximo de 30 caracteres)"
+
+msgid "Username of the user to send the message to"
+msgstr "Nome de usuário do usuário para o qual enviar a mensagem"
+
+msgid "Users"
+msgstr "Usuários"
+
+msgid "Users followed by"
+msgstr "Usuários seguidos por"
+
+msgid "Users that downloaded"
+msgstr "Usuários que baixaram"
+
+msgid "Users that downloaded modal"
+msgstr "Usuários que baixaram o modal"
+
+msgid "Users who donated"
+msgstr "Usuários que doaram"
+
+msgid "Validating data file \""
+msgstr "Validando arquivo de dados \""
+
+msgid "Validation results of the data file \""
+msgstr "Resultados de validação do arquivo de dados \""
+
+msgid "Ver atribuição"
+msgstr "Ver atribuição"
+
+msgid "Ver licença"
+msgstr "Ver licença"
+
+msgid "Very useful"
+msgstr "Muito útil"
+
+msgid "View API clients"
+msgstr "Ver clientes de API"
+
+msgid "View all geotags"
+msgstr "Ver todas as geotags"
+
+msgid "View on site"
+msgstr "Ver no local"
+
+msgid "Visible to moderators only"
+msgstr "Visível apenas para moderadores"
+
+msgid "Warning"
+msgstr "Aviso"
+
+msgid "Warning:"
+msgstr "Aviso:"
+
+msgid "Warning: You can not be “undeleted”, not even by administrators."
+msgstr "Aviso: Você não pode ser “recuperado”, nem mesmo pelos administradores."
+
+msgid "We (Freesound) don’t warrant that all the data on the site is correct. We are not liable for information not posted by us on this site."
+msgstr "Nós (Freesound) não garantimos que todos os dados do site estejam corretos. Não nos responsabilizamos por informações não postadas por nós neste site."
+
+msgid "We (Freesound) keep your data confidential and apply security measures to keep this confidentiality."
+msgstr "Nós (Freesound) mantemos os seus dados confidenciais e aplicamos medidas de segurança para manter essa confidencialidade."
+
+msgid "We (Freesound) may remove accounts of users that do not comply with the terms of use or who do not behave correctly (spam, offensive comments...)."
+msgstr "Nós (Freesound) podemos remover contas de usuários que não cumpram os termos de uso ou que não se comportem corretamente (spam, comentários ofensivos...)."
+
+msgid "We are growing and need more resources"
+msgstr "Estamos crescendo e precisamos de mais recursos"
+
+msgid "We are in the process of removing 3.0 licences, please choose the 4.0 equivalent."
+msgstr "Estamos no processo de remoção das licenças 3.0. Escolha a equivalente 4.0."
+
+msgid "We are sorry, but this username does not exist..."
+msgstr "Lamentamos, mas este nome de usuário não existe..."
+
+msgid "We can use anonymized data collected from Freesound (sounds, statistics about sounds, tags, comments, downloads...) for research purposes."
+msgstr "Podemos usar dados anonimizados coletados da Freesound (sons, estatísticas sobre sons, tags, comentários, downloads...) para fins de pesquisa."
+
+msgid "We detected that some of your uploaded sounds still have old Creative Commons 3.0 licenses. Please"
+msgstr "Detectamos que alguns dos seus sons enviados ainda possuem licenças antigas do Creative Commons 3.0. Por favor"
+
+msgid "We don't like ads"
+msgstr "Não gostamos de anúncios"
+
+msgid "We have encountered some"
+msgstr "Nós encontramos alguns"
+
+msgid "We have recently updated our terms of service and privacy policy and we need you to give us your consent before you can continue using Freesound. The updated terms of service and privacy policy are intended to"
+msgstr "Atualizamos recentemente nossos termos de serviço e política de privacidade e precisamos que você nos dê seu consentimento antes de continuar usando o Freesound. Os termos de serviço e a política de privacidade atualizados destinam-se a"
+
+msgid "We now only support 3 licenses and would like for you to select one of these for your old uploads before you continue. This might sound dramatic, but it isn't really. The terminology used in these new licenses is much clearer and there are fewer grey areas. It's better for you, for us, and downloaders of your sounds."
+msgstr "Agora oferecemos suporte apenas a três licenças e gostaríamos que você selecionasse uma delas para seus uploads antigos antes de continuar. Isso pode parecer dramático, mas não é realmente. A terminologia utilizada nestas novas licenças é muito mais clara e há menos zonas cinzentas. É melhor para você, para nós e para os downloaders de seus sons."
+
+msgid "We prefer"
+msgstr "Nós preferimos"
+
+msgid "We recommend you click the browser's back button and curse at the screen for a minute. Then listen to some of Freesound's soothing soundscapes. That'll make you feel better."
+msgstr "Recomendamos que você clique no botão Voltar do navegador e xinge a tela por um minuto. Então ouça algumas das paisagens sonoras relaxantes do Freesound. Isso fará você se sentir melhor."
+
+msgid "We're deeply sorry: describing sounds is"
+msgstr "Lamentamos profundamente: descrever sons é"
+
+msgid "We're deeply sorry: uploading and describing sounds is"
+msgstr "Lamentamos profundamente: enviar e descrever sons é"
+
+msgid "We're sorry but the user you are trying to activate does not exist anymore! Please register again..."
+msgstr "Lamentamos, mas o usuário que você está tentando ativar não existe mais! Por favor registre-se novamente..."
+
+msgid "We're sorry but we can't find that activation key in the database. Try copy-pasting the link that we sent you instead of clicking it..."
+msgstr "Lamentamos, mas não conseguimos encontrar essa chave de ativação no banco de dados. Tente copiar e colar o link que lhe enviamos em vez de clicar nele..."
+
+msgid "We've emailed you instructions for activating your new email address. You should be receiving them shortly. Note that if the newly introduced email address is already being used by another Freesound user, you will not receive any instructions."
+msgstr "Enviamos a você por e-mail instruções para ativar seu novo endereço de e-mail. Você deverá recebê-los em breve. Observe que se o endereço de e-mail recém-introduzido já estiver sendo usado por outro usuário do Freesound, você não receberá nenhuma instrução."
+
+msgid "Whitelist this user"
+msgstr "Colocar este usuário na lista de permissões"
+
+msgid "Why should I donate to Freesound?"
+msgstr "Por que devo doar para o Freesound?"
+
+msgid "Would another category be a better fit?"
+msgstr "Outra categoria seria mais adequada?"
+
+msgid "Write a URL to show on your profile"
+msgstr "Escreva um URL para mostrar em seu perfil"
+
+msgid "Write a description for the new collection"
+msgstr "Escreva uma descrição para a nova coleção"
+
+msgid "Write a signature for your forum messages"
+msgstr "Escreva uma assinatura para suas mensagens no fórum"
+
+msgid "Write a signature for your sound descriptions"
+msgstr "Escreva uma assinatura para suas descrições de som"
+
+msgid "Write here comments about why this sound is being flagged"
+msgstr "Escreva aqui comentários sobre por que esse som está sendo sinalizado"
+
+msgid "Write something about yourself. Note that this text will only appear in the profiles of users who upload sounds."
+msgstr "Escreva algo sobre você. Observe que este texto só aparecerá nos perfis dos usuários que fizerem upload de sons."
+
+msgid "Write the first message of your thread"
+msgstr "Escreva a primeira mensagem do seu tópico"
+
+msgid "Write the name here"
+msgstr "Escreva o nome aqui"
+
+msgid "Write your comment here..."
+msgstr "Escreva seu comentário aqui..."
+
+msgid "Write your message here"
+msgstr "Escreva aqui sua mensagem"
+
+msgid "Write your name here (30 characters maximum)"
+msgstr "Escreva seu nome aqui (30 caracteres no máximo)"
+
+msgid "Write your new thread title"
+msgstr "Escreva o título do seu novo tópico"
+
+msgid "Yearly donations"
+msgstr "Doações anuais"
+
+msgid "You agree to receive email notifications in accordance with your email preferences."
+msgstr "Você concorda em receber notificações por e-mail de acordo com suas preferências de e-mail."
+
+msgid "You already have a collection with this name"
+msgstr "Você já tem uma coleção com este nome"
+
+msgid "You are responsible for your posted content."
+msgstr "Você é responsável pelo conteúdo postado."
+
+msgid "You can add comments with a timestamp using the syntax #minute:second (e.g., \"The sound at #1:34 is really neat\")."
+msgstr "Você pode adicionar comentários com um carimbo de data/hora usando a sintaxe #minuto:segundo (por exemplo, \"O som em #1:34 é realmente legal\")."
+
+msgid "You can also send a"
+msgstr "Você também pode enviar um"
+
+msgid "You can configure email notifications for updates in your sound stream through your"
+msgstr "Você pode configurar notificações por e-mail para atualizações no seu fluxo de som através do seu"
+
+msgid "You can do alt+click on a row to expand the current selection"
+msgstr "Você pode fazer alt+clique em uma linha para expandir a seleção atual"
+
+msgid "You can do shift+click on a row to select all the rows since the last previously selected row"
+msgstr "Você pode fazer shift+clique em uma linha para selecionar todas as linhas desde a última linha selecionada anteriormente"
+
+msgid "You can only add your own sounds to a pack."
+msgstr "Você só pode adicionar seus próprios sons a um pacote."
+
+msgid "You can provide descriptions for many sound files at once by"
+msgstr "Você pode fornecer descrições para muitos arquivos de som de uma só vez,"
+
+msgid "You can safely leave this page and come back at a later time. You'll find a link to this page in your"
+msgstr "Você pode sair desta página com segurança e voltar mais tarde. Você encontrará um link para esta página em seu"
+
+msgid "You can specify a"
+msgstr "Você pode especificar um"
+
+msgid "You can turn these warnings off in your"
+msgstr "Você pode desativar esses avisos em seu"
+
+msgid "You cannot use this email address to create an account"
+msgstr "Você não pode usar este endereço de e-mail para criar uma conta"
+
+msgid "You cannot use this username to create an account"
+msgstr "Você não pode usar este nome de usuário para criar uma conta"
+
+msgid "You do not have permission to edit this collection."
+msgstr "Você não tem permissão para editar esta coleção."
+
+msgid "You do not have permissions to perform any actions."
+msgstr "Você não tem permissão para realizar nenhuma ação."
+
+msgid "You don't have any collections yet..."
+msgstr "Você ainda não tem nenhuma coleção..."
+
+msgid "You don't have permissions to edit this collection"
+msgstr "Você não tem permissão para editar esta coleção"
+
+msgid "You don't have permissions to edit this field"
+msgstr "Você não tem permissão para editar este campo"
+
+msgid "You forgot to select a file."
+msgstr "Você esqueceu de selecionar um arquivo."
+
+msgid "You have already created a Bookmark Category with this name"
+msgstr "Você já criou uma categoria de favoritos com este nome"
+
+msgid "You have been subscribed to this thread. You will receive an email notification every time someone makes a reply to this thread."
+msgstr "Você se inscreveu neste tópico. Você receberá uma notificação por e-mail sempre que alguém responder a este tópico."
+
+msgid "You have been unsubscribed from notifications for this thread."
+msgstr "Sua inscrição nas notificações deste tópico foi cancelada."
+
+msgid "You have not granted any permission to any 3rd party API application."
+msgstr "Você não concedeu nenhuma permissão a nenhum aplicativo API de terceiros."
+
+msgid "You have to enter a name to display"
+msgstr "Você precisa inserir um nome para exibir"
+
+msgid "You haven't created any bookmark categories yet"
+msgstr "Você ainda não criou nenhuma categoria de favoritos"
+
+msgid "You need to be logged in before adding sounds to collections."
+msgstr "Você precisa estar logado antes de adicionar sons às coleções."
+
+msgid "You need to be logged in before bookmarking sounds."
+msgstr "Você precisa estar logado antes de adicionar sons aos favoritos."
+
+msgid "You need to enable JavaScript to run this app."
+msgstr "Você precisa habilitar o JavaScript para executar este aplicativo."
+
+msgid "You should type something..."
+msgstr "Você deveria digitar algo..."
+
+msgid "You're currently receiving emails at"
+msgstr "Você está recebendo e-mails em"
+
+msgid "You're not a maintainer of any collections yet..."
+msgstr "Você ainda não é mantenedor de nenhuma coleção..."
+
+msgid "You're not allowed to comment on this sound"
+msgstr "Você não tem permissão para comentar este som"
+
+msgid "You're not allowed to delete this collection.In order to delete a collection you must be the owner."
+msgstr "Você não tem permissão para excluir esta coleção. Para excluir uma coleção, você deve ser o proprietário."
+
+msgid "You're not allowed to post in the forums because your account has been temporarily blocked after multiple spam reports"
+msgstr "Você não tem permissão para postar nos fóruns porque sua conta foi temporariamente bloqueada após vários relatórios de spam"
+
+msgid "You're not allowed to send the message because your account has been temporally blocked after multiple spam reports"
+msgstr "Você não tem permissão para enviar a mensagem porque sua conta foi temporariamente bloqueada após vários relatórios de spam"
+
+msgid "You've finished all the sounds in your queue. Maybe you want to"
+msgstr "Você terminou todos os sons da sua fila. Talvez você queira"
+
+msgid "Your"
+msgstr "Seu"
+
+msgid "Your 'about' text was considered spam, please edit and resubmit"
+msgstr "Seu texto 'sobre' foi considerado spam. Edite-o e reenvie-o"
+
+msgid "Your Collections"
+msgstr "Suas coleções"
+
+msgid "Your account has been activated. You may go ahead and log in now."
+msgstr "Sua conta foi ativada. Você pode ir em frente e fazer login agora."
+
+msgid "Your activity in Freesound is public and can be seen by all users (except your private messages)."
+msgstr "Sua atividade no Freesound é pública e pode ser vista por todos os usuários (exceto suas mensagens privadas)."
+
+msgid "Your authorization code:"
+msgstr "Seu código de autorização:"
+
+msgid "Your collections"
+msgstr "Suas coleções"
+
+msgid "Your comment was considered spam, please edit and repost. If it keeps failing please contact the admins."
+msgstr "Seu comentário foi considerado spam, edite e repasse. Se continuar falhando, entre em contato com os administradores."
+
+msgid "Your email address is"
+msgstr "Seu endereço de e-mail é"
+
+msgid "Your email address should be updated"
+msgstr "Seu endereço de e-mail deve estar atualizado"
+
+msgid "Your email notification preferences have been updated"
+msgstr "Suas preferências de notificação por e-mail foram atualizadas"
+
+msgid "Your message was considered spam. If your message is not spam and the check keeps failing, please contact the admins."
+msgstr "Sua mensagem foi considerada spam. Se a sua mensagem não for spam e a verificação continuar falhando, entre em contato com os administradores."
+
+msgid "Your new email address has been changed from"
+msgstr "Seu novo endereço de e-mail foi alterado de"
+
+msgid "Your new password has been set, you may go ahead and log in now."
+msgstr "Sua nova senha foi definida, você pode prosseguir e fazer login agora."
+
+msgid "Your password"
+msgstr "Sua senha"
+
+msgid "Your password was updated successfully."
+msgstr "Sua senha foi atualizada com sucesso."
+
+msgid "Your post was considered spam, please edit and repost. If it keeps failing please contact the admins."
+msgstr "Sua postagem foi considerada spam, edite e repita. Se continuar falhando, entre em contato com os administradores."
+
+msgid "Your post won't be shown until it is manually approved by moderators"
+msgstr "Sua postagem não será exibida até que seja aprovada manualmente pelos moderadores"
+
+msgid "Your profile"
+msgstr "Seu perfil"
+
+msgid "Your queue"
+msgstr "Sua fila"
+
+msgid "Your rating:"
+msgstr "Sua classificação:"
+
+msgid "Your signature was considered spam, please edit and resubmit"
+msgstr "Sua assinatura foi considerada spam, edite e reenvie"
+
+msgid "Your sound signature must not exceed 256 chars, please edit and resubmit"
+msgstr "Sua assinatura sonora não deve exceder 256 caracteres, edite e reenvie"
+
+msgid "Your sound signature was considered spam, please edit and resubmit"
+msgstr "Sua assinatura sonora foi considerada spam. Edite-a e reenvie-a"
+
+msgid "Your sounds are being described and processed"
+msgstr "Seus sons estão sendo descritos e processados"
+
+msgid "Your user account will be deleted in a few moments. Note that this process could take up to several hours for users with many uploaded sounds."
+msgstr "Sua conta de usuário será excluída em alguns instantes. Observe que esse processo pode levar várias horas para usuários com muitos sons carregados."
+
+msgid "Zoom"
+msgstr "Zoom"
+
+msgid "Zoom in"
+msgstr "Ampliar"
+
+msgid "a statement to express your preferences for the specific case of training Gen AI models"
+msgstr "uma declaração para expressar suas preferências para o caso específico de treinamento de modelos Gen AI"
+
+msgid "act on your behalf"
+msgstr "agir em seu nome"
+
+msgid "after account creation"
+msgstr "após a criação da conta"
+
+msgid "ago"
+msgstr "atrás"
+
+msgid "ago ·"
+msgstr "atrás ·"
+
+msgid "ago)"
+msgstr "atrás)"
+
+msgid "ago:"
+msgstr "atrás:"
+
+msgid "allowed as avatars and will be removed."
+msgstr "permitidos como avatares e serão removidos."
+
+msgid "amount"
+msgstr "quantia"
+
+msgid "analyzer"
+msgstr "analisador"
+
+msgid "and"
+msgstr "e"
+
+msgid "and a"
+msgstr "e um"
+
+msgid "and continue to next round"
+msgstr "e continue para a próxima rodada"
+
+msgid "and how those terms are interpreted and applied. You can add"
+msgstr "e como esses termos são interpretados e aplicados. Você pode adicionar"
+
+msgid "and indicate the model in the description below."
+msgstr "e indique o modelo na descrição abaixo."
+
+msgid "and it has always been developed and maintained here. We need your donations in order to be able to dedicate more resources to Freesound and not only maintain it but also make it better: add new features, improve existing ones, etc."
+msgstr "e sempre foi desenvolvido e mantido aqui. Precisamos das suas doações para poder dedicar mais recursos ao Freesound e não apenas mantê-lo, mas também torná-lo melhor: adicionar novas funcionalidades, melhorar as existentes, etc."
+
+msgid "and marked as featured"
+msgstr "e marcado como destaque"
+
+msgid "and new sounds tagged with the"
+msgstr "e novos sons marcados com o"
+
+msgid "and stop listing it in your"
+msgstr "e pare de listá-lo em seu"
+
+msgid "and the"
+msgstr "e o"
+
+msgid "and will be added to Freesound with the following"
+msgstr "e será adicionado ao Freesound com o seguinte"
+
+msgid "and won't be added to Freesound. Move your mouse over the red cells to see the errors:"
+msgstr "e não será adicionado ao Freesound. Passe o mouse sobre as células vermelhas para ver os erros:"
+
+msgid "and, in general, to protect you and us against incorrect uses of the site."
+msgstr "e, em geral, para proteger você e nós contra usos incorretos do site."
+
+msgid "anonymous"
+msgstr "anônimo"
+
+msgid "are also ok, but not complete songs or compositions."
+msgstr "também estão ok, mas não músicas ou composições completas."
+
+msgid "assign some more?"
+msgstr "atribuir um pouco mais?"
+
+msgid "at the"
+msgstr "no"
+
+msgid "available here"
+msgstr "disponível aqui"
+
+msgid "avatar"
+msgstr "avatar"
+
+msgid "avatar uploading is currently disabled. We'll enable it as soon as possible."
+msgstr "o upload de avatar está atualmente desativado. Iremos ativá-lo o mais rápido possível."
+
+msgid "average rating"
+msgstr "classificação média"
+
+msgid "awaiting a moderator response"
+msgstr "aguardando uma resposta do moderador"
+
+msgid "awaiting an uploader response"
+msgstr "aguardando uma resposta do uploader"
+
+msgid "been described and processed. Here are the results of the process:"
+msgstr "foi descrito e processado. Aqui estão os resultados do processo:"
+
+msgid "before 2011"
+msgstr "antes de 2011"
+
+msgid "before coming back here :)."
+msgstr "antes de voltar aqui :)."
+
+msgid "being described and processed. This is the current status of the process:"
+msgstr "sendo descrito e processado. Este é o status atual do processo:"
+
+msgid "big"
+msgstr "grande"
+
+msgid "bit"
+msgstr "pouco"
+
+msgid "bookmark"
+msgstr "marcador"
+
+msgid "bookmarks"
+msgstr "favoritos"
+
+msgid "by multiple users."
+msgstr "por vários usuários."
+
+msgid "by you"
+msgstr "por você"
+
+msgid "categories"
+msgstr "categorias"
+
+msgid "category?"
+msgstr "categoria?"
+
+msgid "clarify your rights as users, the ways in which we process your data"
+msgstr "esclarecer os seus direitos como utilizadores, as formas como processamos os seus dados"
+
+msgid "cleaned"
+msgstr "limpo"
+
+msgid "clear the search"
+msgstr "limpar a pesquisa"
+
+msgid "click here"
+msgstr "clique aqui"
+
+msgid "close this bulk description process"
+msgstr "feche este processo de descrição em massa"
+
+msgid "collaboratively maintained"
+msgstr "mantido colaborativamente"
+
+msgid "collection"
+msgstr "coleção"
+
+msgid "comment"
+msgstr "comentar"
+
+msgid "complete record of your downloaded sounds"
+msgstr "registro completo de seus sons baixados"
+
+msgid "completely deleted from the database because of being a"
+msgstr "completamente excluído do banco de dados por ser um"
+
+msgid "completely deleted from the database, including all the related sound, packs, forum posts, comments and any other related objects. This will not create a"
+msgstr "completamente excluído do banco de dados, incluindo todos os sons, pacotes, postagens de fórum, comentários e quaisquer outros objetos relacionados. Isto não criará um"
+
+msgid "consumers"
+msgstr "consumidores"
+
+msgid "created using Generative AI"
+msgstr "criado usando IA generativa"
+
+msgid "credit the original creator of the sound"
+msgstr "credite o criador original do som"
+
+msgid "csv"
+msgstr "csv"
+
+msgid "currently processing -"
+msgstr "atualmente processando -"
+
+msgid "data (only recommended for field recordings), and a list of"
+msgstr "dados (recomendado apenas para gravações de campo) e uma lista de"
+
+msgid "day"
+msgstr "dia"
+
+msgid "days, so some recent requests may still convert."
+msgstr "dias, portanto, algumas solicitações recentes ainda poderão ser convertidas."
+
+msgid "days."
+msgstr "dias."
+
+msgid "default collection"
+msgstr "coleção padrão"
+
+msgid "deleted but"
+msgstr "excluído, mas"
+
+msgid "deleted,"
+msgstr "excluído,"
+
+msgid "describe"
+msgstr "descrever"
+
+msgid "describing"
+msgstr "descrevendo"
+
+msgid "description"
+msgstr "descrição"
+
+msgid "donations in a row at regular intervals (each within"
+msgstr "doações consecutivas em intervalos regulares (cada uma dentro"
+
+msgid "donations made by logged-in users. For each donation, counts the requests the user got since their previous donation."
+msgstr "doações feitas por usuários logados. Para cada doação, conta as solicitações que o usuário recebeu desde a doação anterior."
+
+msgid "download"
+msgstr "baixar"
+
+msgid "downloaded"
+msgstr "baixado"
+
+msgid "downloaded by"
+msgstr "baixado por"
+
+msgid "downloaded by user modal"
+msgstr "baixado pelo usuário modal"
+
+msgid "duration in seconds"
+msgstr "duração em segundos"
+
+msgid "each sound"
+msgstr "cada som"
+
+msgid "edit"
+msgstr "editar"
+
+msgid "editing"
+msgstr "edição"
+
+msgid "email settings"
+msgstr "configurações de e-mail"
+
+msgid "failed"
+msgstr "falhou"
+
+msgid "failed processing -"
+msgstr "falha no processamento -"
+
+msgid "failed validation"
+msgstr "validação falhada"
+
+msgid "false"
+msgstr "falso"
+
+msgid "featured"
+msgstr "destaque"
+
+msgid "field recordings"
+msgstr "gravações de campo"
+
+msgid "file"
+msgstr "arquivo"
+
+msgid "filling out this form"
+msgstr "preenchendo este formulário"
+
+msgid "filter"
+msgstr "filtrar"
+
+msgid "follower"
+msgstr "seguidor"
+
+msgid "following"
+msgstr "seguindo"
+
+msgid "for the collection, a"
+msgstr "para a coleção, um"
+
+msgid "for the pack, a"
+msgstr "para o pacote, um"
+
+msgid "for the promotion of social and cultural initiatives. Currently, we only accept donations via PayPal and international credit cards."
+msgstr "para a promoção de iniciativas sociais e culturais. Atualmente, aceitamos apenas doações via PayPal e cartões de crédito internacionais."
+
+msgid "for this bulk description process"
+msgstr "para este processo de descrição em massa"
+
+msgid "form:"
+msgstr "formulário:"
+
+msgid "formats."
+msgstr "formatos."
+
+msgid "forum post"
+msgstr "postagem no fórum"
+
+msgid "forum thread"
+msgstr "tópico do fórum"
+
+msgid "free sounds"
+msgstr "sons grátis"
+
+msgid "from pack"
+msgstr "do pacote"
+
+msgid "from pack:"
+msgstr "do pacote:"
+
+msgid "from same pack"
+msgstr "do mesmo pacote"
+
+msgid "from this pack"
+msgstr "deste pacote"
+
+msgid "geolocation"
+msgstr "geolocalização"
+
+msgid "guidelines"
+msgstr "diretrizes"
+
+msgid "has no followers yet... &#128543"
+msgstr "ainda não tem seguidores... &#128543"
+
+msgid "has no sounds pending moderation... &#128522"
+msgstr "não tem sons pendentes de moderação... &#128522"
+
+msgid "has no sounds yet"
+msgstr "ainda não tem sons"
+
+msgid "has not downloaded any"
+msgstr "não baixou nenhum"
+
+msgid "has not uploaded any packs yet"
+msgstr "ainda não carregou nenhum pacote"
+
+msgid "has not uploaded any sounds yet"
+msgstr "ainda não carregou nenhum som"
+
+msgid "hasn't created any bookmark categories yet"
+msgstr "ainda não criou nenhuma categoria de favoritos"
+
+msgid "hasn't made any comments"
+msgstr "não fez nenhum comentário"
+
+msgid "have been telling us that the"
+msgstr "têm nos dito que"
+
+msgid "help section."
+msgstr "seção de ajuda."
+
+msgid "here"
+msgstr "aqui"
+
+msgid "history and comparison"
+msgstr "história e comparação"
+
+msgid "hours of audio"
+msgstr "horas de áudio"
+
+msgid "html"
+msgstr "HTML"
+
+msgid "images are not"
+msgstr "as imagens não são"
+
+msgid "in Freesound is not a good license, and especially for sounds. The reasons are all quite technical legal arguments, but we agree with the Creative Commons guys and we are helping to rid the world of this license."
+msgstr "no Freesound não é uma boa licença, principalmente para sons. As razões são argumentos jurídicos bastante técnicos, mas concordamos com o pessoal do Creative Commons e estamos ajudando a livrar o mundo desta licença."
+
+msgid "in queue"
+msgstr "na fila"
+
+msgid "in this category"
+msgstr "nesta categoria"
+
+msgid "in your work. This list makes it easy to do so. \"S\" means sound, \"P\" means pack. There are 3 flavors of this list:"
+msgstr "em seu trabalho. Esta lista torna mais fácil fazer isso. \"S\" significa som, \"P\" significa pacote. Existem 3 sabores nesta lista:"
+
+msgid "including its sounds and packs"
+msgstr "incluindo seus sons e pacotes"
+
+msgid "inside Freesound, and do things like searching and downloading sounds, rating and commenting sounds, creating bookmarks and uploading sounds."
+msgstr "dentro do Freesound e fazer coisas como pesquisar e baixar sons, avaliar e comentar sons, criar marcadores e enviar sons."
+
+msgid "is a directory of apps, hacks, projects, and research that uses Freesound. Do you have something to add? Tell us by"
+msgstr "é um diretório de aplicativos, hacks, projetos e pesquisas que usa o Freesound. Você tem algo a acrescentar? Conte-nos por"
+
+msgid "is empty, click on \"Add sounds\" to add some"
+msgstr "está vazio, clique em \"Adicionar sons\" para adicionar alguns"
+
+msgid "is not following any tags yet... &#128543"
+msgstr "ainda não está seguindo nenhuma tag... &#128543"
+
+msgid "is not following any users yet... &#128543"
+msgstr "ainda não segue nenhum usuário... &#128543"
+
+msgid "is requesting"
+msgstr "está solicitando"
+
+msgid "json"
+msgstr "JSON"
+
+msgid "kbps"
+msgstr "kbps"
+
+msgid "license"
+msgstr "licença"
+
+msgid "list of Freesound donors"
+msgstr "lista de doadores Freesound"
+
+msgid "log in"
+msgstr "faça login"
+
+msgid "login as another user"
+msgstr "faça login como outro usuário"
+
+msgid "maintainer"
+msgstr "mantenedor"
+
+msgid "major issues"
+msgstr "questões principais"
+
+msgid "manage sounds page"
+msgstr "gerenciar página de sons"
+
+msgid "message"
+msgstr "mensagem"
+
+msgid "messages ready"
+msgstr "mensagens prontas"
+
+msgid "messages unacked"
+msgstr "mensagens não confirmadas"
+
+msgid "metadata:"
+msgstr "metadados:"
+
+msgid "minimal"
+msgstr "mínimo"
+
+msgid "missing"
+msgstr "faltando"
+
+msgid "mod annotation"
+msgstr "anotação de mod"
+
+msgid "models, please make sure to add the tag"
+msgstr "modelos, certifique-se de adicionar a tag"
+
+msgid "moderated"
+msgstr "moderado"
+
+msgid "moderators"
+msgstr "moderadores"
+
+msgid "more"
+msgstr "mais"
+
+msgid "mp3 file"
+msgstr "arquivo mp3"
+
+msgid "music fragments/samples/loops"
+msgstr "fragmentos/amostras/loops de música"
+
+msgid "name"
+msgstr "nome"
+
+msgid "new sound"
+msgstr "novo som"
+
+msgid "new)"
+msgstr "novo)"
+
+msgid "no matter what license, you are always free to give people exceptions, or license your work elsewhere under another license. If you select the strictest license, people will need to go through the motions of asking you permission to use their work for certain things, and this might be troublesome."
+msgstr "não importa qual licença, você está sempre livre para conceder exceções às pessoas ou licenciar seu trabalho em outro lugar sob outra licença. Se você selecionar a licença mais rigorosa, as pessoas precisarão pedir permissão para usar seu trabalho para certas coisas, e isso pode ser problemático."
+
+msgid "no previous author"
+msgstr "nenhum autor anterior"
+
+msgid "not safe for work"
+msgstr "não é seguro para o trabalho"
+
+msgid "num sounds (solr)"
+msgstr "sons numéricos (solr)"
+
+msgid "num vectors (db, public sounds only)"
+msgstr "vetores num (db, apenas sons públicos)"
+
+msgid "num vectors (solr)"
+msgstr "num vetores (solr)"
+
+msgid "number of donations"
+msgstr "número de doações"
+
+msgid "ogg file"
+msgstr "arquivo ogg"
+
+msgid "only add geolocation information if it is of relevance for the sound. For example, geolocation is relevant for"
+msgstr "adicione informações de geolocalização apenas se forem relevantes para o som. Por exemplo, a geolocalização é relevante para"
+
+msgid "only belong to one pack"
+msgstr "pertencem apenas a um pacote"
+
+msgid "only. Self-created"
+msgstr "apenas. Autocriado"
+
+msgid "opt-out from Gen AI model training for the particular case of voice recordings"
+msgstr "cancelar o treinamento do modelo Gen AI para o caso específico de gravações de voz"
+
+msgid "other sounds from Freesound"
+msgstr "outros sons do Freesound"
+
+msgid "ou'll have to at least specify a"
+msgstr "você terá que pelo menos especificar um"
+
+msgid "pack"
+msgstr "pacote"
+
+msgid "packs"
+msgstr "pacotes"
+
+msgid "page"
+msgstr "página"
+
+msgid "page."
+msgstr "página."
+
+msgid "pending to process -"
+msgstr "pendente de processamento -"
+
+msgid "per collection)"
+msgstr "por coleção)"
+
+msgid "permission to access your data."
+msgstr "permissão para acessar seus dados."
+
+msgid "placed on a map"
+msgstr "colocado em um mapa"
+
+msgid "plain text"
+msgstr "texto simples"
+
+msgid "post"
+msgstr "postar"
+
+msgid "previous author"
+msgstr "autor anterior"
+
+msgid "previous edit date"
+msgstr "data de edição anterior"
+
+msgid "privacy policy"
+msgstr "política de privacidade"
+
+msgid "private"
+msgstr "privado"
+
+msgid "processed ok"
+msgstr "processado ok"
+
+msgid "public"
+msgstr "público"
+
+msgid "query"
+msgstr "consulta"
+
+msgid "queue"
+msgstr "fila"
+
+msgid "queued"
+msgstr "na fila"
+
+msgid "queued for processing -"
+msgstr "na fila para processamento -"
+
+msgid "rate"
+msgstr "taxa"
+
+msgid "read this page"
+msgstr "leia esta página"
+
+msgid "record on the DB."
+msgstr "gravar no banco de dados."
+
+msgid "regular"
+msgstr "normal"
+
+msgid "regularly download content from Freesound"
+msgstr "baixe regularmente conteúdo do Freesound"
+
+msgid "repl"
+msgstr "substituir"
+
+msgid "reset email form"
+msgstr "redefinir formulário de e-mail"
+
+msgid "result"
+msgstr "resultado"
+
+msgid "search results are shown on the map"
+msgstr "os resultados da pesquisa são mostrados no mapa"
+
+msgid "seconds"
+msgstr "segundos"
+
+msgid "see this sound on freesound"
+msgstr "veja esse som no freesound"
+
+msgid "selected sound file"
+msgstr "arquivo de som selecionado"
+
+msgid "send to process"
+msgstr "enviar para processar"
+
+msgid "similarity space"
+msgstr "espaço de similaridade"
+
+msgid "skipped"
+msgstr "ignorado"
+
+msgid "small"
+msgstr "pequeno"
+
+msgid "so far... &#128543"
+msgstr "até agora... &#128543"
+
+msgid "sort"
+msgstr "classificar"
+
+msgid "sound"
+msgstr "som"
+
+msgid "sound file"
+msgstr "arquivo de som"
+
+msgid "sound sources"
+msgstr "fontes sonoras"
+
+msgid "sounds"
+msgstr "sons"
+
+msgid "sounds still processing)"
+msgstr "sons ainda em processamento)"
+
+msgid "sounds until all are done."
+msgstr "sons até que tudo esteja pronto."
+
+msgid "sounds uploaded by you"
+msgstr "sons enviados por você"
+
+msgid "sounds, you will be asked to"
+msgstr "sons, você será solicitado a"
+
+msgid "sources"
+msgstr "fontes"
+
+msgid "spammer"
+msgstr "spammer"
+
+msgid "spectrogram file"
+msgstr "arquivo de espectrograma"
+
+msgid "started in 2005"
+msgstr "começou em 2005"
+
+msgid "subcategories"
+msgstr "subcategorias"
+
+msgid "support request"
+msgstr "solicitação de suporte"
+
+msgid "tag"
+msgstr "etiqueta"
+
+msgid "tags"
+msgstr "etiquetas"
+
+msgid "tags you follow"
+msgstr "tags que você segue"
+
+msgid "telling us which email addresses you want to set for each account."
+msgstr "informando quais endereços de e-mail você deseja definir para cada conta."
+
+msgid "template and follow"
+msgstr "modelo e siga"
+
+msgid "temporarily disabled"
+msgstr "temporariamente desativado"
+
+msgid "terms of use"
+msgstr "termos de uso"
+
+msgid "that are part of the it. You can choose a collection to be"
+msgstr "que fazem parte disso. Você pode escolher uma coleção para ser"
+
+msgid "that are part of the pack. You can only add"
+msgstr "que fazem parte do pacote. Você só pode adicionar"
+
+msgid "that were used to create this sound."
+msgstr "que foram usados para criar este som."
+
+msgid "that you've requested a page that doesn't exist. Either way, you've reached a dead end."
+msgstr "que você solicitou uma página que não existe. De qualquer forma, você chegou a um beco sem saída."
+
+msgid "the sounds will still be available"
+msgstr "os sons ainda estarão disponíveis"
+
+msgid "them in rounds of"
+msgstr "eles em rodadas de"
+
+msgid "there are no comments for"
+msgstr "não há comentários para"
+
+msgid "there are no comments for this sound"
+msgstr "não há comentários para este som"
+
+msgid "these guidelines"
+msgstr "estas diretrizes"
+
+msgid "they will be removed."
+msgstr "eles serão removidos."
+
+msgid "thread"
+msgstr "tópico"
+
+msgid "to Freesound"
+msgstr "para Freesound"
+
+msgid "to a pack you can do so now. Pick an existing pack or create a new one by specifying its name. If you don't want to add the sounds to any pack, you can leave this form empty. You can change individual sound's pack later on."
+msgstr "para um pacote você pode fazer isso agora. Escolha um pacote existente ou crie um novo especificando seu nome. Se não quiser adicionar sons a nenhum pacote, você pode deixar este formulário vazio. Você pode alterar o pacote de sons individuais posteriormente."
+
+msgid "to add a message to this ticket"
+msgstr "para adicionar uma mensagem a este ticket"
+
+msgid "to be fully aware of what happens with your data. If you are entirely sure you want to delete your account, please choose one of the following options and confirm your password:"
+msgstr "para estar totalmente ciente do que acontece com seus dados. Se você tem certeza absoluta de que deseja excluir sua conta, escolha uma das seguintes opções e confirme sua senha:"
+
+msgid "to comment"
+msgstr "comentar"
+
+msgid "to create your data file."
+msgstr "para criar seu arquivo de dados."
+
+msgid "to upgrade your licenses to Creative Commons 4.0 equivalents."
+msgstr "para atualizar suas licenças para equivalentes Creative Commons 4.0."
+
+msgid "too. For very large files, please use some compressed format."
+msgstr "também. Para arquivos muito grandes, use algum formato compactado."
+
+msgid "true"
+msgstr "verdade"
+
+msgid "unassigned sound"
+msgstr "som não atribuído"
+
+msgid "uncategorized"
+msgstr "sem categoria"
+
+msgid "under no category"
+msgstr "sob nenhuma categoria"
+
+msgid "under the categories:"
+msgstr "nas categorias:"
+
+msgid "unpublished sound"
+msgstr "som inédito"
+
+msgid "upgrade current Creative Commons licenses from 3.0 to 4.0"
+msgstr "atualizar as licenças Creative Commons atuais de 3.0 para 4.0"
+
+msgid "upload some more files"
+msgstr "carregue mais alguns arquivos"
+
+msgid "uploaded sound"
+msgstr "som enviado"
+
+msgid "uploaded successfully!"
+msgstr "carregado com sucesso!"
+
+msgid "use of your uploaded sounds for the purpose of training generative Artificial Intelligence (Gen AI) models."
+msgstr "uso de seus sons carregados com a finalidade de treinar modelos generativos de Inteligência Artificial (Gen AI)."
+
+msgid "used"
+msgstr "usado"
+
+msgid "user settings"
+msgstr "configurações do usuário"
+
+msgid "user:"
+msgstr "usuário:"
+
+msgid "users"
+msgstr "usuários"
+
+msgid "users you follow"
+msgstr "usuários que você segue"
+
+msgid "valid sound"
+msgstr "som válido"
+
+msgid "validated correctly"
+msgstr "validado corretamente"
+
+msgid "version"
+msgstr "versão"
+
+msgid "waveform file"
+msgstr "arquivo de forma de onda"
+
+msgid "when validating your data file:"
+msgstr "ao validar seu arquivo de dados:"
+
+msgid "will be added to the new collection"
+msgstr "será adicionado à nova coleção"
+
+msgid "wrote:"
+msgstr "escreveu:"
+
+msgid "yet... &#128543"
+msgstr "ainda... &#128543"
+
+msgid "you"
+msgstr "você"
+
+msgid "you will be able to change the license of any of your sounds whenever you want on the individual sounds' edit pages."
+msgstr "você poderá alterar a licença de qualquer um dos seus sons sempre que quiser nas páginas de edição dos sons individuais."
+
+msgid "you've selected for description, but don't worry, you can change individual sound licenses later."
+msgstr "você selecionou para descrição, mas não se preocupe, você pode alterar licenças de som individuais posteriormente."
+
+msgid "your avatar was uploaded with the previous version of Freesound."
+msgstr "seu avatar foi carregado com a versão anterior do Freesound."
+
+msgid "zoom in"
+msgstr "ampliar"
+
+msgid "| License:"
+msgstr "| Licença:"
+
+msgid "· Average per day:"
+msgstr "· Média por dia:"
+
+msgid "· Average per month:"
+msgstr "· Média por mês:"
+
+msgid "· Median donation:"
+msgstr "· Doação mediana:"
+
+msgid "· Total:"
+msgstr "· Total:"
+
+msgid "Note that all the bookmarks inside this category will also be removed"
+msgstr "Os favoritos desta categoria também serão removidos."
+
+msgid "Note that all sounds inside this collection will also be removed"
+msgstr "Os sons desta coleção também serão removidos dela."
+
+msgid "Are you sure you want to remove this bookmark?"
+msgstr "Remover este favorito?"
+
+msgid "Whitelisting %(username)s will approve their pending sounds and future uploads without moderation. Continue?"
+msgstr "Autorizar %(username)s aprovará os sons pendentes e os próximos envios sem moderação. Continuar?"
+
+msgid "Free VS Gospel - Log in"
+msgstr "Free VS Gospel - Entrar"
+
+msgid "Various licenses"
+msgstr "Várias licenças"
+
+msgid "Seek in the waveform for %(instrument)s"
+msgstr "Avançar na forma de onda de %(instrument)s"
+
+msgid "Client secret / API key"
+msgstr "Segredo do cliente / chave da API"
+
+msgid "See the license listed for each track."
+msgstr "Consulte a licença indicada para cada faixa."
+
+msgid "To Share — to copy, distribute and transmit the work"
+msgstr "Compartilhar — copiar, distribuir e transmitir a obra"
+
+msgid "To Remix — to adapt the work"
+msgstr "Remixar — adaptar a obra"
+
+msgid "Under the following conditions:"
+msgstr "Sob as seguintes condições:"
+
+msgid "Attribution. You must attribute the work in the manner specified by the author or licensor (but not in any way that suggests that they endorse you or your use of the work)."
+msgstr "Atribuição. Dê crédito à obra da maneira indicada pelo autor ou licenciante, sem sugerir que ele apoia você ou o uso que você faz da obra."
+
+msgid "NonCommercial. You may not use this work for commercial purposes."
+msgstr "Uso não comercial. Você não pode usar esta obra para fins comerciais."
+
+msgid "The person who associated a work with this deed has dedicated the work to the public domain by waiving all of his or her rights to the work worldwide under copyright law, including all related and neighboring rights, to the extent allowed by law. You can copy, modify, distribute and perform the work, even for commercial purposes, all without asking permission."
+msgstr "Quem associou a obra a este instrumento a dedicou ao domínio público, renunciando, na medida permitida pela lei, a seus direitos autorais e conexos sobre a obra em todo o mundo. Você pode copiar, modificar, distribuir e executar a obra, inclusive para fins comerciais, sem pedir autorização."
+
+msgid "To sample, mash-up, or otherwise creatively transform this work for commercial or noncommercial purposes."
+msgstr "Usar trechos, combinar ou transformar criativamente esta obra para fins comerciais ou não comerciais."
+
+msgid "To perform, display, and distribute copies of this whole work for noncommercial purposes (e.g., file-sharing or noncommercial webcasting)."
+msgstr "Executar, exibir e distribuir cópias da obra inteira para fins não comerciais, como compartilhamento de arquivos ou transmissão não comercial pela internet."
+
+msgid "You must attribute the work in the manner specified by the author or licensor (but not in any way that suggests that they endorse you or your use of the work)."
+msgstr "Dê crédito à obra como indicado pelo autor ou licenciante, sem sugerir que ele apoia você ou o seu uso da obra."
+
+msgid "You may not use this work to advertise for or promote anything but the work you create from it."
+msgstr "Você só pode usar esta obra em publicidade ou promoção da obra que criar a partir dela."
+
+msgid "For any reuse or distribution, you must make clear to others the license terms of this work. The best way to do this is with a link to this web page."
+msgstr "Em qualquer reutilização ou distribuição, deixe claros os termos da licença desta obra. A melhor maneira é incluir um link para esta página."
+
+msgid "Any of the above conditions can be waived if you get permission from the copyright holder."
+msgstr "Qualquer uma dessas condições pode ser dispensada com a permissão do titular dos direitos autorais."
+
+msgid "Nothing in this license impairs or restricts the author's moral rights."
+msgstr "Nada nesta licença prejudica ou restringe os direitos morais do autor."
+
+msgid "Download temporarily unavailable"
+msgstr "Download temporariamente indisponível"
+
+msgid "One or more original files are unavailable. Please try again later."
+msgstr "Um ou mais arquivos originais estão indisponíveis. Tente novamente mais tarde."
+
+msgid "This collection has reached its limit of %(limit)s tracks."
+msgstr "Esta coleção atingiu o limite de %(limit)s faixas."
+
+msgid "Sound \"%(sound)s\" saved in \"%(collection)s\"."
+msgstr "Som \"%(sound)s\" salvo em \"%(collection)s\"."
+
+msgid "The sound was saved without being featured. The featured limit is %(limit)s."
+msgstr "O som foi salvo sem destaque. O limite é de %(limit)s destaques."
+
+msgid "An error occurred."
+msgstr "Ocorreu um erro."
+
+msgid "Mute %(instrument)s"
+msgstr "Silenciar %(instrument)s"
+
+msgid "Solo %(instrument)s"
+msgstr "Ouvir %(instrument)s em solo"
+
+msgid "This collection is empty. Select Add sounds to get started."
+msgstr "Esta coleção está vazia. Selecione Adicionar sons para começar."
+
+msgid "This pack is empty. Select Add sounds to get started."
+msgstr "Este pacote está vazio. Selecione Adicionar sons para começar."
+
+msgid "No sounds found matching \"%(query)s\"."
+msgstr "Nenhum som encontrado para \"%(query)s\"."
+
+msgid "Remove from pack"
+msgstr "Remover do pacote"
+
+msgid "Featured first"
+msgstr "Destaques primeiro"
+
+msgid "Date added (newest first)"
+msgstr "Data de inclusão (mais recentes primeiro)"
+
+msgid "Date added (oldest first)"
+msgstr "Data de inclusão (mais antigos primeiro)"
+
+msgid "Name (A to Z)"
+msgstr "Nome (A a Z)"
+
+msgid "This account has not been activated yet."
+msgstr "Esta conta ainda não foi ativada."
+
+msgid "saved"
+msgstr "salvo"
+
+msgid "The username field must contain only letters, digits, underscores, dots, dashes and plus signs."
+msgstr "O nome de usuário pode conter apenas letras, números, sublinhados, pontos, hífens e sinais de mais."
+
+msgid "I accept the {terms} and the {privacy}."
+msgstr "Aceito os {terms} e a {privacy}."
+
+msgid "You must accept the terms of use and the privacy policy to continue."
+msgstr "Para continuar, aceite os termos de uso e a política de privacidade."
+
+msgid "Too many registration attempts. Please wait a moment and try again."
+msgstr "Muitas tentativas de cadastro. Aguarde um instante e tente novamente."
+
+msgid "Unable to create this account. Please try again."
+msgstr "Não foi possível criar a conta. Tente novamente."
+
+msgid "Complete the reCAPTCHA verification."
+msgstr "Conclua a verificação do reCAPTCHA."
+
+msgid "Error verifying reCAPTCHA, please try again."
+msgstr "Não foi possível validar o reCAPTCHA. Tente novamente."
+
+msgid "A pack with this name already exists."
+msgstr "Já existe um pacote com este nome."
+
+msgid "Please select a valid category and a subcategory."
+msgstr "Selecione uma categoria e uma subcategoria válidas."
+
+msgid "Latitude must be between -90 and 90."
+msgstr "A latitude deve estar entre −90 e 90."
+
+msgid "Longitude must be between -180 and 180."
+msgstr "A longitude deve estar entre −180 e 180."
+
+msgid "The zoom value should be at least 11."
+msgstr "O zoom precisa ser de pelo menos 11."
+
+msgid "Required, please enter your email address."
+msgstr "Informe seu endereço de e-mail."
+
+msgid "Your email address appears to be invalid, please check if it's correct."
+msgstr "Confira se o endereço de e-mail está correto."
+
+msgid "Please use a valid BST subcategory ID. See bulk describe instructions for more details."
+msgstr "Use um ID de subcategoria válido da BST. Consulte as instruções de descrição em lote."
+
+msgid "No sound selected..."
+msgstr "Nenhum som selecionado."
+
+msgid "You must accept the terms of use in order to get access to the API."
+msgstr "Para acessar a API, aceite os termos de uso."
+
+msgid "Please type the exact usernames separated by commas, then press Enter to search"
+msgstr "Digite os nomes de usuário exatos, separados por vírgulas, e pressione Enter para buscar."
+
+msgid "Fill in the name for the new pack"
+msgstr "Informe o nome do novo pacote."
+
+msgid "Hello"
+msgstr "Olá"
+
+msgid "Best regards,"
+msgstr "Atenciosamente,"
+
+msgid "The site team"
+msgstr "Equipe do site"
+
+msgid "This inbox does not accept replies."
+msgstr "Esta caixa de e-mail não recebe respostas."
+
+msgid "Your activation link"
+msgstr "Seu link de ativação"
+
+msgid "Thank you for creating an account!"
+msgstr "Obrigado por criar uma conta!"
+
+msgid "To activate your account, open this link:"
+msgstr "Para ativar sua conta, abra este link:"
+
+msgid "If the link does not open, copy the full address and paste it into your browser."
+msgstr "Se o link não abrir, copie o endereço completo e cole no navegador."
+
+msgid "You requested a password reset for your account at %(domain)s."
+msgstr "Você solicitou a redefinição da senha da sua conta em %(domain)s."
+
+msgid "Choose a new password using this link:"
+msgstr "Escolha uma nova senha usando este link:"
+
+msgid "Your username is %(username)s."
+msgstr "Seu nome de usuário é %(username)s."
+
+#, python-format
+msgid "The link is valid for %(days)s day."
+msgid_plural "The link is valid for %(days)s days."
+msgstr[0] "O link é válido por %(days)s dia."
+msgstr[1] "O link é válido por %(days)s dias."
+
+msgctxt "email subject"
+msgid "Password reset"
+msgstr "Redefinição de senha"
+
+msgid "The embed code will appear here"
+msgstr "O código de incorporação aparecerá aqui"
+
+msgid "This is the list of files you have downloaded. When you use Free VS Gospel samples under the Attribution or Attribution NonCommercial license, you have to"
+msgstr "Esta é a lista de arquivos que você baixou. Ao usar amostras de som grátis sob a licença Attribution ou Attribution NonCommercial, você deve"
+
+msgid "and won't be added to Free VS Gospel. Move your mouse over the red cells to see the errors:"
+msgstr "e não será adicionado ao Free VS Gospel. Passe o mouse sobre as células vermelhas para ver os erros:"
+
+msgid "and will be added to Free VS Gospel with the following"
+msgstr "e será adicionado ao Free VS Gospel com o seguinte"
+
+msgid "to Free VS Gospel"
+msgstr "para Free VS Gospel"
+
+msgid "in Free VS Gospel is not a good license, and especially for sounds. The reasons are all quite technical legal arguments, but we agree with the Creative Commons guys and we are helping to rid the world of this license."
+msgstr "no Free VS Gospel não é uma boa licença, principalmente para sons. As razões são argumentos jurídicos bastante técnicos, mas concordamos com o pessoal do Creative Commons e estamos ajudando a livrar o mundo desta licença."
+
+msgid "Update licenses and continue using Free VS Gospel"
+msgstr "Atualize as licenças e continue usando o Free VS Gospel"
+
+msgid "your avatar was uploaded with the previous version of Free VS Gospel."
+msgstr "seu avatar foi carregado com a versão anterior do Free VS Gospel."
+
+msgid "We've emailed you instructions for activating your new email address. You should be receiving them shortly. Note that if the newly introduced email address is already being used by another Free VS Gospel user, you will not receive any instructions."
+msgstr "Enviamos a você por e-mail instruções para ativar seu novo endereço de e-mail. Você deverá recebê-los em breve. Observe que se o endereço de e-mail recém-introduzido já estiver sendo usado por outro usuário do Free VS Gospel, você não receberá nenhuma instrução."
+
+msgid "Hello dear Free VS Gospel user!"
+msgstr "Olá caro usuário do Free VS Gospel!"
+
+msgid "We have recently updated our terms of service and privacy policy and we need you to give us your consent before you can continue using Free VS Gospel. The updated terms of service and privacy policy are intended to"
+msgstr "Atualizamos recentemente nossos termos de serviço e política de privacidade e precisamos que você nos dê seu consentimento antes de continuar usando o Free VS Gospel. Os termos de serviço e a política de privacidade atualizados destinam-se a"
+
+msgid "This update does not alter the Free VS Gospel philosophy in any way"
+msgstr "Esta atualização não altera de forma alguma a filosofia Free VS Gospel"
+
+msgid "Your activity in Free VS Gospel is public and can be seen by all users (except your private messages)."
+msgstr "Sua atividade no Free VS Gospel é pública e pode ser vista por todos os usuários (exceto suas mensagens privadas)."
+
+msgid "We (Free VS Gospel) keep your data confidential and apply security measures to keep this confidentiality."
+msgstr "Nós (Free VS Gospel) mantemos os seus dados confidenciais e aplicamos medidas de segurança para manter essa confidencialidade."
+
+msgid "We (Free VS Gospel) don’t warrant that all the data on the site is correct. We are not liable for information not posted by us on this site."
+msgstr "Nós (Free VS Gospel) não garantimos que todos os dados do site estejam corretos. Não nos responsabilizamos por informações não postadas por nós neste site."
+
+msgid "We (Free VS Gospel) may remove accounts of users that do not comply with the terms of use or who do not behave correctly (spam, offensive comments...)."
+msgstr "Nós (Free VS Gospel) podemos remover contas de usuários que não cumpram os termos de uso ou que não se comportem corretamente (spam, comentários ofensivos...)."
+
+msgid "We can use anonymized data collected from Free VS Gospel (sounds, statistics about sounds, tags, comments, downloads...) for research purposes."
+msgstr "Podemos usar dados anonimizados coletados da Free VS Gospel (sons, estatísticas sobre sons, tags, comentários, downloads...) para fins de pesquisa."
+
+msgid "Below you'll find a box that you have to check in order to accept the updated terms and license change, and be able to continue using Free VS Gospel as usual. Thank you for your patience and understanding, we really appreciate the commitment of the Free VS Gospel community!!!"
+msgstr "Abaixo você encontrará uma caixa que deve marcar para aceitar os termos atualizados e a alteração da licença, e poder continuar usando o Free VS Gospel normalmente. Obrigado pela paciência e compreensão, agradecemos muito o comprometimento da comunidade Free VS Gospel!!!"
+
+msgid "Continue using Free VS Gospel!"
+msgstr "Continue usando o Free VS Gospel!"
+
+msgid "The list below shows all the 3rd party API applications to which you have granted permission to access your Free VS Gospel account."
+msgstr "A lista abaixo mostra todos os aplicativos API de terceiros aos quais você concedeu permissão para acessar sua conta Free VS Gospel."
+
+msgid "inside Free VS Gospel, and do things like searching and downloading sounds, rating and commenting sounds, creating bookmarks and uploading sounds."
+msgstr "dentro do Free VS Gospel e fazer coisas como pesquisar e baixar sons, avaliar e comentar sons, criar marcadores e enviar sons."
+
+msgid ", we recently introduced a new policy in Free VS Gospel which does not allow different user accounts to share a single email address. Only a few users are affected by this change, and you happen to be one of them. But don't worry, the fix is easy ;)"
+msgstr ", introduzimos recentemente uma nova política no Free VS Gospel que não permite que diferentes contas de usuários compartilhem um único endereço de e-mail. Apenas alguns usuários são afetados por essa mudança, e você é um deles. Mas não se preocupe, a solução é fácil ;)"
+
+msgid "Free VS Gospel is for"
+msgstr "Free VS Gospel é para"
+
+msgid "We recommend you click the browser's back button and curse at the screen for a minute. Then listen to some of Free VS Gospel's soothing soundscapes. That'll make you feel better."
+msgstr "Recomendamos que você clique no botão Voltar do navegador e xinge a tela por um minuto. Então ouça algumas das paisagens sonoras relaxantes do Free VS Gospel. Isso fará você se sentir melhor."
+
+msgid "It seems that either we've pointed you in the wrong direction or you're trying to access a page and our server refuses to respond. Maybe you're trying to navigate Free VS Gospel too quickly?"
+msgstr "Parece que indicamos a direção errada ou você está tentando acessar uma página e nosso servidor se recusa a responder. Talvez você esteja tentando navegar no Free VS Gospel muito rapidamente?"
+
+msgid "We could not load this page right now. Try again in a moment."
+msgstr "Não foi possível carregar esta página agora. Tente novamente em instantes."
+
+msgid "Back to home"
+msgstr "Voltar à página inicial"
+
+msgid "Your message could not be sent. Please try again later."
+msgstr "Não foi possível enviar sua mensagem. Tente novamente mais tarde."
+
+msgid "To bookmark sounds, you need to be logged in with your Free VS Gospel account."
+msgstr "Entre na sua conta para favoritar sons."
+
+msgid "To add sounds, you need to be logged in with your Free VS Gospel account."
+msgstr "Entre na sua conta para adicionar sons."
+
+msgid "Free VS Gospel Forums Search"
+msgstr "Busca no fórum do Free VS Gospel"
+
+msgid "Free VS Gospel Forums"
+msgstr "Fórum do Free VS Gospel"
+
+msgid "App authorized"
+msgstr "Aplicativo autorizado"
+
+msgid "Authorize app"
+msgstr "Autorizar aplicativo"
+
+msgid "Gospel multitrack catalog with audio previews."
+msgstr "Catálogo de VS gospel com prévias multitrack."
+
+msgid "Search packs..."
+msgstr "Buscar pacotes…"
+
+msgid "Similar to %(sound)s"
+msgstr "Semelhante a %(sound)s"
+
+msgid "Show advanced search options"
+msgstr "Mostrar opções avançadas de busca"
+
+msgid "Hide advanced search options"
+msgstr "Ocultar opções avançadas de busca"
+
+msgid "Search in"
+msgstr "Buscar em"
+
+msgid "Only geotagged sounds"
+msgstr "Somente sons geolocalizados"
+
+msgid "Only remix sounds"
+msgstr "Somente remixes"
+
+msgid "Display results as packs"
+msgstr "Exibir resultados como pacotes"
+
+msgid "Group sounds by pack"
+msgstr "Agrupar sons por pacote"
+
+msgid "Display results in grid"
+msgstr "Exibir resultados em grade"
+
+msgid "Display results in map"
+msgstr "Exibir resultados no mapa"
+
+msgid "Deny access"
+msgstr "Negar acesso"
+
+msgid "Authorize!"
+msgstr "Autorizar"
+
+msgid "Automatic by relevance"
+msgstr "Relevância automática"
+
+msgid "Duration (longest first)"
+msgstr "Duração (mais longos primeiro)"
+
+msgid "Duration (shortest first)"
+msgstr "Duração (mais curtos primeiro)"
+
+msgid "Downloads (most first)"
+msgstr "Downloads (maior quantidade primeiro)"
+
+msgid "Downloads (least first)"
+msgstr "Downloads (menor quantidade primeiro)"
+
+msgid "Rating (highest first)"
+msgstr "Avaliação (mais alta primeiro)"
+
+msgid "Rating (lowest first)"
+msgstr "Avaliação (mais baixa primeiro)"
+
+msgid "Thread creation (newest first)"
+msgstr "Criação do tópico (mais recentes primeiro)"
+
+msgid "Post creation (newest first)"
+msgstr "Publicação (mais recentes primeiro)"
+
+msgid "Pack name"
+msgstr "Nome do pacote"
+
+msgid "Sound ID"
+msgstr "ID do som"
+
+#, python-format
+msgid "%(formatted)s sound"
+msgid_plural "%(formatted)s sounds"
+msgstr[0] "%(formatted)s som"
+msgstr[1] "%(formatted)s sons"
+
+#, python-format
+msgid "%(formatted)s pack"
+msgid_plural "%(formatted)s packs"
+msgstr[0] "%(formatted)s pacote"
+msgstr[1] "%(formatted)s pacotes"
+
+#, python-format
+msgid "%(formatted)s post"
+msgid_plural "%(formatted)s posts"
+msgstr[0] "%(formatted)s publicação"
+msgstr[1] "%(formatted)s publicações"
+
+msgid "Do not have an account?"
+msgstr "Ainda não tem uma conta?"
+
+msgid "Choose a pitch between −6 and +6 semitones."
+msgstr "Escolha um tom entre −6 e +6 semitons."
+
+msgid "Download limit reached."
+msgstr "Limite de downloads atingido."
+
+msgid "Pitch export is unavailable for this VS."
+msgstr "A exportação com ajuste de tom está indisponível para este VS."
+
+msgid "The export queue is full. Try again later."
+msgstr "A fila de exportação está cheia. Tente novamente mais tarde."
+
+msgid "Could not prepare the MP3 export. Try again."
+msgstr "Não foi possível preparar a exportação em MP3. Tente novamente."
+
+msgid "Prepare MP3 export"
+msgstr "Preparar exportação em MP3"
+
+msgid "My VS downloads"
+msgstr "Meus downloads de VS"
+
+msgid "Lower pitch"
+msgstr "Baixar tom"
+
+msgid "Raise pitch"
+msgstr "Subir tom"
+
+msgid "Original pitch"
+msgstr "Tom original"
+
+msgid "Pitch adjustment"
+msgstr "Ajuste de tom"
+
+msgid "Restore original pitch"
+msgstr "Restaurar tom original"
+
+msgid "Pitch preview unavailable in this browser."
+msgstr "A prévia com ajuste de tom está indisponível neste navegador."
+
+msgid "Download MP3 (%(pitch)s semitones)"
+msgstr "Baixar MP3 (%(pitch)s semitons)"
+
+msgid "%(pitch)s semitones"
+msgstr "%(pitch)s semitons"
+
+msgid "Download originals"
+msgstr "Baixar originais"
+
+msgid "Queued"
+msgstr "Na fila"
+
+msgid "Preparing tracks"
+msgstr "Preparando faixas"
+
+msgid "Ready to download"
+msgstr "Pronto para baixar"
+
+msgid "MP3 export failed. Try again."
+msgstr "A exportação em MP3 falhou. Tente novamente."
+
+msgid "MP3 export expired. Try again."
+msgstr "A exportação em MP3 expirou. Tente novamente."
+
+msgid "Could not check MP3 export. Try again."
+msgstr "Não foi possível consultar a exportação em MP3. Tente novamente."
+
+msgid "You already have an export in progress."
+msgstr "Você já tem uma exportação em andamento."
+
+msgid "Your download queue is full."
+msgstr "Sua fila de downloads está cheia."
+
+msgid "Another ZIP is ahead in your download queue."
+msgstr "Há outro ZIP à frente na sua fila de downloads."
+
+msgid "Upload a valid MP3 file. Convert other formats to MP3 before uploading."
+msgstr "Envie um arquivo MP3 válido. Converta outros formatos para MP3 antes de enviar."
+
+msgid "Recently updated"
+msgstr "Atualizadas recentemente"
+
+msgid "Name (A-Z)"
+msgstr "Nome (A?Z)"
+
+msgid "Number of sounds"
+msgstr "Quantidade de sons"
+
+msgid "Collections I maintain"
+msgstr "Cole??es que ajudo a manter"

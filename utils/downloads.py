@@ -29,6 +29,7 @@ from zipfile import ZipFile
 
 from django.conf import settings
 from django.http import FileResponse, HttpResponse
+from django.shortcuts import render
 from django.utils import timezone
 
 if TYPE_CHECKING:
@@ -40,7 +41,7 @@ from utils.nginxsendfile import prepare_sendfile_arguments_for_sound_download
 
 
 def download_sounds(
-    licenses_file_url: str, licenses_file_content: str, sounds_list: QuerySet, download_filename: str
+    licenses_file_url: str, licenses_file_content: str, sounds_list: QuerySet, download_filename: str, *, archive_names=None
 ) -> HttpResponse:
     """From a list of sounds generates the HttpResponse with the information of
     the wav files of the sounds and a text file with the license. This response
@@ -56,13 +57,27 @@ def download_sounds(
         information of the wav files of the sounds and a text file with the license
     """
     if getattr(settings, "BUILD_DOWNLOAD_ZIP_IN_DJANGO", False):
+        from sounds import vs_r2
+
         archive = TemporaryFile()
         try:
             with ZipFile(archive, "w") as zip_file:
                 zip_file.writestr("_readme_and_license.txt", licenses_file_content)
-                for sound in sounds_list:
+                if archive_names is None:
+                    ordered_sounds = sounds_list
+                else:
+                    sounds_by_id = {sound.pk: sound for sound in sounds_list}
+                    ordered_sounds = (sounds_by_id[sound_id] for sound_id in archive_names)
+                for sound in ordered_sounds:
                     path, name, _ = prepare_sendfile_arguments_for_sound_download(sound)
-                    zip_file.write(path, name)
+                    if archive_names is not None:
+                        path = sound.locations("path")
+                        name = archive_names[sound.pk]
+                    if key := vs_r2.track_key(sound):
+                        with zip_file.open(name, "w", force_zip64=True) as destination:
+                            vs_r2.copy_track(key, destination)
+                    else:
+                        zip_file.write(path, name)
             archive.seek(0)
             return FileResponse(archive, as_attachment=True, filename=download_filename, content_type="application/zip")
         except Exception:
@@ -85,6 +100,10 @@ def download_sounds(
     response["X-Archive-Files"] = "zip"
     response["Content-Disposition"] = f'attachment; filename="{download_filename}"'
     return response
+
+
+def download_unavailable(request):
+    return render(request, "sounds/download_unavailable.html", status=503)
 
 
 def should_suggest_donation(user, times_shown_in_last_day):

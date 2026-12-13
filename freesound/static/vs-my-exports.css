@@ -1,0 +1,51 @@
+.vs-exports [data-vs-exports-items] {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.vs-exports [data-vs-exports-status]:empty,
+.vs-exports [data-queue-status]:empty {
+  display: none;
+}
+.vs-export-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(9rem, 15rem) auto;
+  gap: .5rem 1rem;
+  align-items: center;
+  padding: .75rem .9rem;
+  border-bottom: 1px solid rgba(142, 143, 160, .26);
+}
+.vs-export-row:first-child {
+  border-top: 1px solid rgba(142, 143, 160, .26);
+}
+.vs-export-title {
+  display: block;
+  overflow-wrap: anywhere;
+  font-weight: 700;
+}
+.vs-export-tone, .vs-export-state {
+  font-size: .875rem;
+}
+.vs-export-action {
+  justify-self: start;
+  white-space: nowrap;
+}
+.vs-export-row .vs-export-action.btn-secondary {
+  padding: .35rem .8rem;
+}
+.vs-export-state progress {
+  display: block;
+  width: 100%;
+  max-width: 12rem;
+  height: .35rem;
+  margin-top: .4rem;
+  accent-color: #ff3449;
+}
+@media (max-width: 575px) {
+  .vs-export-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .vs-export-row > :first-child {
+    grid-column: 1 / -1;
+  }
+}

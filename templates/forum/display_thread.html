@@ -1,4 +1,4 @@
-{% load bw_templatetags %}
+{% load i18n %}{% load bw_templatetags %}
 {% load cache %}
 
 <div class="bw-threads">
@@ -12,10 +12,10 @@
         </div>
         <div class="col-10 col-md-5">
             <h6><a href="{% url "forums-thread" thread.forum.name_slug thread.id %}" {% if thread.status != 2 %}class="text-black"{% endif %}>{{ thread.title|safe }}</a></h6>
-            <p class="ellipsis">Started by <a href="{% url 'account' thread.author.username %}">{{ thread.author.username }}</a> {{thread.first_post.created|timesince}} ago · {{ thread.num_replies|bw_intcomma }} repl{{ thread.num_replies|pluralize:"y,ies" }}</p>
+            <p class="ellipsis">{% translate "Started by" %} <a href="{% url 'account' thread.author.username %}">{{ thread.author.username }}</a> {{thread.first_post.created|timesince}} {% translate "ago ·" %} {{ thread.num_replies|bw_intcomma }} {% translate "repl" %}{{ thread.num_replies|pluralize:"y,ies" }}</p>
         </div>
         <div class="col-md-4 offset-md-2 d-none d-md-block">
-            {% cache 86400 bw_thread_common_commenters thread.id %}
+            {% get_current_language as LANGUAGE_CODE %}{% cache 86400 bw_thread_common_commenters thread.id LANGUAGE_CODE %}
                 <div class="bw-threads__avatars-block">
                     {% with thread.get_most_relevant_commenters_info_for_avatars as info %}
                         {% for user_avatar_url, username in info.common_commenters %}
@@ -33,7 +33,7 @@
             {% endcache %}
             {% if thread.last_post.id %}
                 <p class="text-right">
-                    <a href="{% url "forums-post" thread.forum.name_slug thread.id thread.last_post.id %}">Latest reply</a> by <a href="{% url "account" thread.last_post.author.username %}">{{ thread.last_post.author.username }}</a> {{ thread.last_post.created|timesince }} ago
+                    <a href="{% url "forums-post" thread.forum.name_slug thread.id thread.last_post.id %}">{% translate "Latest reply" %}</a> by <a href="{% url "account" thread.last_post.author.username %}">{{ thread.last_post.author.username }}</a> {{ thread.last_post.created|timesince }} {% translate "ago" %}
                 </p>
             {% endif %}
         </div>

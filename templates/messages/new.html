@@ -1,10 +1,10 @@
-{% extends "simple_page.html" %}
+{% extends "simple_page.html" %}{% load i18n %}
 {% load static %}
 {% load bw_templatetags %}
 {% load smileys %}
 {% load flag_user %}
-{% block title %}Messages - New message{% endblock %}
-{% block page-title %}Messages{% endblock %}
+{% block title %}{% translate "Messages - New message" %}{% endblock %}
+{% block page-title %}{% translate "Messages" %}{% endblock %}
 
 {% block page-content %}
     {% include 'messages/messages_navbar.html' %}
@@ -12,13 +12,13 @@
         <form method="post" action="." class="bw-new-thread__form w-100 disable-on-submit">{% csrf_token %}
             <div class="row">
                 <div class=" offset-lg-2 col-lg-8 ">
-                    <h5 class="v-spacing-4">{% if is_reply %}Reply to message{% else %}New message{% endif %}</h5>
+                    <h5 class="v-spacing-4">{% if is_reply %}{% translate "Reply to message" %}{% else %}{% translate "New message" %}{% endif %}</h5>
                     {{form.as_p}}
                 </div>
             </div>
             <div class="row v-spacing-top-5 v-spacing-3">
                 <div class="col-lg-8 offset-lg-2">
-                    <button class="btn-primary w-100">Send message</button>
+                    <button class="btn-primary w-100">{% translate "Send message" %}</button>
                 </div>
             </div>
         </form>

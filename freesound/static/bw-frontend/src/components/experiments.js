@@ -419,9 +419,9 @@ const bindOptOut = form => {
         document
           .querySelectorAll(`[data-experiment-id="${experimentId}"]`)
           .forEach(element => element.remove());
-        showToast("Got it, we won't ask you this again.");
+        showToast((window.gettext || (message => message))("Got it, we won't ask you this again."));
       },
-      () => showToast('Something went wrong, please try again.')
+      () => showToast((window.gettext || (message => message))("Something went wrong, please try again."))
     );
   });
 };

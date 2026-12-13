@@ -23,6 +23,7 @@ import datetime
 import functools
 import re
 
+from django.utils.translation import gettext_lazy
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
@@ -38,7 +39,7 @@ from django.utils import timezone
 from accounts.models import DeletedUser
 from forum.forms import NewThreadForm, PostModerationForm, PostReplyForm
 from forum.models import Forum, Post, Subscription, Thread
-from utils.cache import invalidate_all_moderators_header_cache, invalidate_template_cache
+from utils.cache import invalidate_all_moderators_header_cache, invalidate_localized_template_cache
 from utils.mail import send_mail_template
 from utils.pagination import paginate
 from utils.search.search_forum import add_posts_to_search_engine
@@ -273,7 +274,7 @@ def reply(request, forum_name_slug, thread_id, post_id=None):
                     Subscription.objects.filter(thread=thread, subscriber=request.user).delete()
 
                 # Invalidate the thread common commenters cache as it could have changed
-                invalidate_template_cache("bw_thread_common_commenters", thread.id)
+                invalidate_localized_template_cache("bw_thread_common_commenters", thread.id)
 
                 # figure out if there are active subscriptions in this thread
                 if not set_to_moderation:
@@ -299,7 +300,7 @@ def reply(request, forum_name_slug, thread_id, post_id=None):
                     return HttpResponseRedirect(post.get_absolute_url())
                 else:
                     messages.add_message(
-                        request, messages.INFO, "Your post won't be shown until it is manually approved by moderators"
+                        request, messages.INFO, gettext_lazy("Your post won't be shown until it is manually approved by moderators")
                     )
                     return HttpResponseRedirect(post.thread.get_absolute_url())
     else:
@@ -315,8 +316,8 @@ def reply(request, forum_name_slug, thread_id, post_id=None):
         messages.add_message(
             request,
             messages.INFO,
-            "You're not allowed to post in the forums because your account "
-            "has been temporarily blocked after multiple spam reports",
+            gettext_lazy("You're not allowed to post in the forums because your account "
+            "has been temporarily blocked after multiple spam reports"),
         )
 
     tvars = {"forum": forum, "thread": thread, "form": form, "latest_posts": latest_posts}
@@ -368,7 +369,7 @@ def new_thread(request, forum_name_slug):
                     return HttpResponseRedirect(post.get_absolute_url())
                 else:
                     messages.add_message(
-                        request, messages.INFO, "Your post won't be shown until it is manually approved by moderators"
+                        request, messages.INFO, gettext_lazy("Your post won't be shown until it is manually approved by moderators")
                     )
                     return HttpResponseRedirect(post.thread.forum.get_absolute_url())
     else:
@@ -381,8 +382,8 @@ def new_thread(request, forum_name_slug):
         messages.add_message(
             request,
             messages.INFO,
-            "You're not allowed to post in the forums because your account "
-            "has been temporarily blocked after multiple spam reports",
+            gettext_lazy("You're not allowed to post in the forums because your account "
+            "has been temporarily blocked after multiple spam reports"),
         )
 
     tvars = {"forum": forum, "form": form}
@@ -394,7 +395,7 @@ def unsubscribe_from_thread(request, forum_name_slug, thread_id):
     forum = get_object_or_404(Forum, name_slug=forum_name_slug)
     thread = get_object_or_404(Thread, forum=forum, id=thread_id, first_post__moderation_state="OK")
     Subscription.objects.filter(thread=thread, subscriber=request.user).delete()
-    messages.add_message(request, messages.INFO, "You have been unsubscribed from notifications for this thread.")
+    messages.add_message(request, messages.INFO, gettext_lazy("You have been unsubscribed from notifications for this thread."))
     return HttpResponseRedirect(reverse("forums-thread", args=[forum.name_slug, thread.id]))
 
 
@@ -406,8 +407,8 @@ def subscribe_to_thread(request, forum_name_slug, thread_id):
     messages.add_message(
         request,
         messages.INFO,
-        "You have been subscribed to this thread. You will receive an "
-        "email notification every time someone makes a reply to this thread.",
+        gettext_lazy("You have been subscribed to this thread. You will receive an "
+        "email notification every time someone makes a reply to this thread."),
     )
     return HttpResponseRedirect(reverse("forums-thread", args=[forum.name_slug, thread.id]))
 
@@ -449,7 +450,7 @@ def post_delete_confirm(request, post_id):
             post.delete()
 
             # Invalidate the thread common commenters cache as it could have changed
-            invalidate_template_cache("bw_thread_common_commenters", thread.id)
+            invalidate_localized_template_cache("bw_thread_common_commenters", thread.id)
 
             # If the post was the only post in the thread, redirect to the forum
             try:
@@ -539,7 +540,7 @@ def moderate_posts(request):
                     post.save()
 
                     # Invalidate the thread common commenters cache as it could have changed
-                    invalidate_template_cache("bw_thread_common_commenters", post.thread.id)
+                    invalidate_localized_template_cache("bw_thread_common_commenters", post.thread.id)
 
                 elif action == "Delete User":
                     try:
@@ -547,15 +548,15 @@ def moderate_posts(request):
                         post.author.profile.delete_user(
                             delete_user_object_from_db=True, deletion_reason=deletion_reason
                         )
-                        messages.add_message(request, messages.INFO, "The user has been successfully deleted.")
+                        messages.add_message(request, messages.INFO, gettext_lazy("The user has been successfully deleted."))
                     except User.DoesNotExist:
-                        messages.add_message(request, messages.INFO, "The user has already been deleted.")
+                        messages.add_message(request, messages.INFO, gettext_lazy("The user has already been deleted."))
                 elif action == "Delete Post":
                     post.delete()
-                    messages.add_message(request, messages.INFO, "The post has been successfully deleted.")
+                    messages.add_message(request, messages.INFO, gettext_lazy("The post has been successfully deleted."))
             except Post.DoesNotExist:
                 messages.add_message(
-                    request, messages.INFO, "This post no longer exists. It may have already been deleted."
+                    request, messages.INFO, gettext_lazy("This post no longer exists. It may have already been deleted.")
                 )
 
             invalidate_all_moderators_header_cache()

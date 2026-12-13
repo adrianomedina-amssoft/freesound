@@ -26,6 +26,7 @@ import uuid
 from operator import itemgetter
 from urllib.parse import urlparse
 
+from django.utils.translation import gettext_lazy
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -76,7 +77,7 @@ from utils.download_limit import (
     new_download_blocked,
     user_download_limit_reached,
 )
-from utils.downloads import download_sounds, should_suggest_donation
+from utils.downloads import download_sounds, download_unavailable, should_suggest_donation
 from utils.mail import send_mail_template, send_mail_template_to_support
 from utils.nginxsendfile import prepare_sendfile_arguments_for_sound_download, sendfile
 from utils.pagination import paginate
@@ -234,6 +235,10 @@ def front_page(request):
 
 @redirect_if_old_username
 def sound(request, username, sound_id):
+    if (request.method in ("GET", "HEAD") and settings.ROOT_URLCONF == "deployment_urls"
+            and username == "freesound-admin" and Sound.public.filter(
+                pk=sound_id, pack_id=1, user__username="free-vs-gospel").exists()):
+        return HttpResponseRedirect(reverse("sound", args=["free-vs-gospel", sound_id]))
     try:
         sound = (
             Sound.objects.prefetch_related("tags")
@@ -262,6 +267,13 @@ def sound(request, username, sound_id):
         else:
             raise Http404
 
+    if request.method in ("GET", "HEAD") and sound.pack_id and settings.ROOT_URLCONF == "deployment_urls":
+        from sounds.multitrack import detail_url, manifest_for
+
+        if manifest := manifest_for(sound.pack):
+            if any(stem["id"] == sound.pk for stem in manifest["stems"]):
+                return HttpResponseRedirect(detail_url(sound.pack, f"#vs-stem-{sound.pk}"))
+
     if request.method == "POST":
         form = CommentForm(request, request.POST)
         if request.user.is_authenticated:
@@ -271,7 +283,7 @@ def sound(request, username, sound_id):
                     messages.add_message(
                         request,
                         messages.INFO,
-                        "You're not allowed to comment on this sound",
+                        gettext_lazy("You're not allowed to comment on this sound"),
                     )
                 else:
                     sound.add_comment(request.user, comment_text)
@@ -365,6 +377,17 @@ def sound_download(request, username, sound_id):
 
     if new_download_blocked(request, DownloadType.SOUND, sound_id):
         return download_limit_reached_response(request)
+    from sounds import vs_r2
+
+    remote_response = None
+    if key := vs_r2.track_key(sound):
+        from django.utils.http import content_disposition_header
+
+        disposition = content_disposition_header(True, sound.friendly_filename())
+        remote_response = vs_r2.object_response(request, key, "audio/mpeg", disposition=disposition)
+        if remote_response.status_code >= 400:
+            return remote_response
+        remote_response["Content-Disposition"] = disposition
     if count_download_and_set_sentinel(request, DownloadType.SOUND, sound_id):
         # True only for a new download, not a continuation of one already started
         # (e.g. a multi-part Range request, or a repeated click within the window),
@@ -372,6 +395,8 @@ def sound_download(request, username, sound_id):
         Download.objects.create(user=request.user, sound=sound, license_id=sound.license_id)
         sound.invalidate_template_caches()
 
+    if remote_response is not None:
+        return remote_response
     if settings.USE_CDN_FOR_DOWNLOADS:
         cdn_url = generate_cdn_download_url(sound)
         if cdn_url is not None:
@@ -380,35 +405,112 @@ def sound_download(request, username, sound_id):
     return sendfile(*prepare_sendfile_arguments_for_sound_download(sound))
 
 
+def legacy_vs_publisher(pack, username):
+    return (
+        settings.ROOT_URLCONF == "deployment_urls" and pack.pk == 1
+        and username == "freesound-admin" and pack.user.username == "free-vs-gospel"
+    )
+
+
+def vs_download_names(pack, sounds):
+    if settings.ROOT_URLCONF != "deployment_urls" or not getattr(settings, "BUILD_DOWNLOAD_ZIP_IN_DJANGO", False):
+        return None
+    from sounds.multitrack import archive_track_names, manifest_for
+
+    manifest = manifest_for(pack)
+    if manifest:
+        sounds_by_id = {sound.pk: sound for sound in sounds}
+        if sounds_by_id.keys() == {stem["id"] for stem in manifest["stems"]}:
+            return archive_track_names(pack, manifest, sounds_by_id)
+    return None
+
+
 @redirect_if_old_username
 @transaction.atomic()
 def pack_download(request, username, pack_id):
-    if not request.user.is_authenticated:
-        return HttpResponseRedirect("{}?next={}".format(reverse("login"), reverse("pack", args=[username, pack_id])))
-    pack = get_object_or_404(Pack, id=pack_id)
-    if pack.user.username.lower() != username.lower():
+    pack = get_object_or_404(Pack, id=pack_id, is_deleted=False)
+    if pack.user.username.lower() != username.lower() and not legacy_vs_publisher(pack, username):
         raise Http404
+    if not request.user.is_authenticated:
+        target = reverse("pack", args=[username, pack_id])
+        if settings.ROOT_URLCONF == "deployment_urls":
+            from sounds.multitrack import detail_url, manifest_for
+
+            if manifest_for(pack):
+                target = detail_url(pack, "#download")
+        from urllib.parse import urlencode
+
+        return HttpResponseRedirect(reverse("login") + "?" + urlencode({"next": target}))
 
     if new_download_blocked(request, DownloadType.PACK, pack_id):
         return download_limit_reached_response(request)
-    if count_download_and_set_sentinel(request, DownloadType.PACK, pack_id):
+    sounds_list = Sound.public.filter(pack=pack).select_related("user", "license")
+    archive_names = vs_download_names(pack, sounds_list)
+    if settings.ALLOWED_AUDIOFILE_EXTENSIONS == ["mp3"] and any(sound.type != "mp3" for sound in sounds_list):
+        return download_unavailable(request)
+    if settings.ROOT_URLCONF == "deployment_urls":
+        from sounds.multitrack import preview_root
+
+        if archive_names is None and (pack.vs_r2_release or (preview_root() / str(pack.pk) / "manifest.json").is_file()):
+            return download_unavailable(request)
+    if archive_names is not None:
+        from django.utils.http import content_disposition_header
+        from sounds import vs_download_queue
+        from sounds.multitrack import manifest_for
+        from sounds.vs_original import original_archive
+        from sounds.vs_r2 import object_response, prefix_for
+
+        manifest = manifest_for(pack)
+        sounds_by_id = {sound.pk: sound for sound in sounds_list}
+        if not manifest or set(sounds_by_id) != {stem["id"] for stem in manifest["stems"]}:
+            return download_unavailable(request)
+        target, _, _ = original_archive(pack, manifest, sounds_by_id)
+        prefix = prefix_for(pack, manifest["version"])
+        remote_key = pack.vs_r2_release.get("archive", f"{prefix}/original.zip") if prefix else None
+        archive_key = remote_key if remote_key else target.stem
+        if not prefix and not target.is_file():
+            return download_unavailable(request)
+
+        if response := vs_download_queue.dispatch(request, pack, original_key=archive_key):
+            return response
+        disposition = content_disposition_header(True, pack.friendly_filename())
+        if prefix:
+            response = object_response(request, remote_key, "application/zip", disposition=disposition)
+            if response.status_code >= 400:
+                return response
+        else:
+            response = HttpResponse(content_type="application/zip")
+            response["X-Accel-Redirect"] = f"/secret/packs/vs-original/{pack.pk}/{target.name}"
+        response["Content-Disposition"] = disposition
+        response["Cache-Control"] = "private, no-store"
+    else:
+        licenses_url = reverse("pack-licenses", args=[pack.user.username, pack_id])
+        licenses_content = pack.get_attribution(sound_qs=sounds_list)
+        try:
+            response = download_sounds(licenses_url, licenses_content, sounds_list, pack.friendly_filename())
+        except FileNotFoundError:
+            return download_unavailable(request)
+    if archive_names is not None and request.method != "HEAD":
+        vs_download_queue.mark_started(request.user, pack, original_key=archive_key)
+    if (archive_names is None or request.method != "HEAD") and count_download_and_set_sentinel(request, DownloadType.PACK, pack_id):
         # Create a PackDownload only if it's a new download, not if it's a continuation
         # of an existing download (Range request, or double-click)
         pd = PackDownload.objects.create(user=request.user, pack=pack)
         pds = []
-        for sound in pack.sounds.all():
+        for sound in sounds_list:
             pds.append(PackDownloadSound(sound=sound, license_id=sound.license_id, pack_download=pd))
         PackDownloadSound.objects.bulk_create(pds)
 
-    sounds_list = pack.sounds.filter(processing_state="OK", moderation_state="OK").select_related("user", "license")
-    licenses_url = reverse("pack-licenses", args=[username, pack_id])
-    licenses_content = pack.get_attribution(sound_qs=sounds_list)
-    return download_sounds(licenses_url, licenses_content, sounds_list, pack.friendly_filename())
+    return response
 
 
+@redirect_if_old_username
 def pack_licenses(request, username, pack_id):
-    pack = get_object_or_404(Pack, id=pack_id)
-    attribution = pack.get_attribution()
+    pack = get_object_or_404(Pack, id=pack_id, is_deleted=False)
+    if pack.user.username.lower() != username.lower() and not legacy_vs_publisher(pack, username):
+        raise Http404
+    sounds = Sound.public.filter(pack=pack).select_related("user", "license")
+    attribution = pack.get_attribution(sound_qs=sounds, archive_names=vs_download_names(pack, sounds))
     return HttpResponse(attribution, content_type="text/plain")
 
 
@@ -807,7 +909,7 @@ def pack_edit(request, username, pack_id):
                     form.save()
                     pack.sounds.all().update(is_index_dirty=True)
             except IntegrityError:
-                form.add_error("name", "A pack with this name already exists.")
+                form.add_error("name", gettext_lazy("A pack with this name already exists."))
             else:
                 redirect_to = request.GET.get("next", pack.get_absolute_url())
                 return HttpResponseRedirect(redirect_to)
@@ -985,7 +1087,7 @@ def similar(request, username, sound_id):
 def pack(request, username, pack_id):
     try:
         pack = Pack.objects.bulk_query_id(pack_id)[0]
-        if pack.user.username.lower() != username.lower():
+        if pack.user.username.lower() != username.lower() and not legacy_vs_publisher(pack, username):
             raise Http404
     except IndexError:
         raise Http404
@@ -1017,21 +1119,10 @@ def pack(request, username, pack_id):
         "download_limit_reached": user_download_limit_reached(request),
     }
     if settings.ROOT_URLCONF == "deployment_urls":
-        from sounds.multitrack import manifest_for
+        from sounds.multitrack import detail_url, manifest_for
 
-        if manifest := manifest_for(pack):
-            public_sounds = Sound.public.filter(pack=pack).in_bulk()
-            for stem in manifest["stems"]:
-                sound = public_sounds.get(stem["id"])
-                stem["wave"] = sound.locations("display.wave.M.url") if sound else ""
-                label = stem["label"].casefold()
-                stem["icon"] = (
-                    "strings" if label.startswith(("guitarra", "violão", "baixo")) else
-                    "keys" if label.startswith(("teclado", "órgão")) else
-                    "drums" if label.startswith(("bateria", "percussão")) else
-                    "click" if label == "clique" else "guide" if label == "guia" else "wave"
-                )
-            tvars["multitrack"] = manifest
+        if manifest_for(pack):
+            return HttpResponseRedirect(detail_url(pack, "#faixas"))
     return render(request, "sounds/pack.html", tvars)
 
 

@@ -1,8 +1,10 @@
 {% extends 'admin/change_list.html' %}
+{% load i18n %}
+
 
 {% block object-tools-items %}
-    <li><a href="generate_new_sounds/">Generate new sound of the day entries</a>
+    <li><a href="generate_new_sounds/">{% translate "Generate new sound of the day entries" %}</a>
     </li>
-    <li><a href="clear_sound_of_the_day_cache/">Clear current sound of the day cache</a>
+    <li><a href="clear_sound_of_the_day_cache/">{% translate "Clear current sound of the day cache" %}</a>
     </li>
 {% endblock %}

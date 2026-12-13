@@ -1,8 +1,10 @@
 {% extends "simple_page.html" %}
+{% load i18n %}
+
 {% load static %}
 {% load bw_templatetags %}
 {% load display_message %}
-{% block page-title %}Messages{% endblock %}
+{% block page-title %}{% translate "Messages" %}{% endblock %}
 
 {% block page-content %}
     {% include 'messages/messages_navbar.html' %}

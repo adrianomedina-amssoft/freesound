@@ -1,6 +1,8 @@
 import { makeGeotagEditMap } from '../components/mapsMapbox';
 import { showToast } from './toast';
 
+const translate = window.gettext || (message => message);
+
 const showGeotagPickerHelpTool = refElementID => {
   const geotagPickerMapElement = document.getElementById('geotag_picker_map');
   const refElement = document.getElementById(refElementID);
@@ -24,7 +26,7 @@ const showGeotagPickerHelpTool = refElementID => {
     clopyToClipboardElement.onclick = () => {
       copyValue();
     };
-    clopyToClipboardElement.innerText = 'Copy to clipboard';
+    clopyToClipboardElement.textContent = translate('Copy to clipboard');
     lowerButtonsElement.append(clopyToClipboardElement);
     wrapperElement.append(mapElement);
     wrapperElement.append(lowerButtonsElement);
@@ -53,7 +55,7 @@ const copyValue = () => {
   geotagPickerOurElement.select();
   geotagPickerOurElement.setSelectionRange(0, 99999);
   document.execCommand('copy');
-  showToast('Geotag copied in the clipboard');
+  showToast((window.gettext || (message => message))("Geotag copied in the clipboard"));
   document.getSelection().removeAllRanges();
 };
 

@@ -1,11 +1,13 @@
+{% load i18n %}
 {% load static %}
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
         "http://www.w3.org/TR/html4/loose.dtd">
-<html>
+{% get_current_language as page_language %}
+<html lang="{{ page_language|default:'en' }}">
 <meta name='viewport' content='width=device-width, initial-scale=0.65' />
 
 <head>
-    <title>Freesound - app authorized</title>
+    <title>{% translate "App authorized" %} — {% include 'molecules/site_brand.html' with brand_output='name' %}</title>
     <style>
         body {
             font-family: Verdana, sans-serif;
@@ -28,17 +30,18 @@
             border: solid 1px #e0e0e0;
         }
     </style>
+<link rel="stylesheet" href="{% static 'vs-brand.css' %}">
 </head>
 <body>
 
 <div class="container_main">
 <div class="container">
 
-     <img src="{% static 'bw-frontend/public/logos/logo-text.svg' %}"/>
+     {% url 'vs-catalog' as brand_catalog %}{% if brand_catalog %}<div class="vs-brand-panel">{% include 'molecules/site_brand.html' %}</div>{% else %}<img src="{% static 'bw-frontend/public/logos/logo-text.svg' %}"/>{% endif %}
      {% if app_name and code %}
             <p>
-                Permission granted to application <strong>{{ app_name }}</strong>!.
-                <br>Your authorization code:
+                {% translate "Permission granted to application" %} <strong>{{ app_name }}</strong>!.
+                <br>{% translate "Your authorization code:" %}
                 {% comment %}In order to complete the full authentication process the application will require you to introduce the following authorization code:{% endcomment %}
             </p>
 
@@ -47,7 +50,7 @@
 
         {% else %}
 
-            <p>Access has been denied.</p>
+            <p>{% translate "Access has been denied." %}</p>
             {% comment %}<p>In case you clicked on "Authorize!" some errors might have occurred. You should probably start again the authorization process from the 3rd party application!</p>{% endcomment %}
 
         {% endif %}

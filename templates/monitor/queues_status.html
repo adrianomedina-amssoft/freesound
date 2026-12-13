@@ -1,10 +1,11 @@
+{% load i18n %}
 <table style="min-width:500px;">
 {% for item in celery_task_counts %}
     {% if forloop.counter0 == 0 %}
-        <tr><td><b>queue</b></td><td><b>messages ready<br>(queued)</b></td><td><b>messages unacked<br> (running soon or running)</b></td><td><b>consumers</b></td><td><b>rate</b></td></tr>
+        <tr><td><b>{% translate "queue" %}</b></td><td><b>{% translate "messages ready" %}<br>{% translate "(queued)" %}</b></td><td><b>{% translate "messages unacked" %}<br> {% translate "(running soon or running)" %}</b></td><td><b>{% translate "consumers" %}</b></td><td><b>{% translate "rate" %}</b></td></tr>
     {% endif %}
     <tr><td>{% if RABBITMQ_MANAGEMENT_URL %}<a href="{{ RABBITMQ_MANAGEMENT_URL }}/#/queues/%2F/{{ item.0 }}" target="_blank">{{ item.0 }}</a>{% else %}{{ item.0 }}{% endif %}</td><td>{{ item.1 }}</td><td>{{ item.2 }}</td><td>{{ item.3 }}</td><td>{{ item.4 }}/s</td></tr>
 {% empty %}
-    <p>No information available...</p>
+    <p>{% translate "No information available..." %}</p>
 {% endfor %}
 </table>

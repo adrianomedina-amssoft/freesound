@@ -27,7 +27,7 @@ const followTags = (tags, button) => {
     },
     () => {
       // Unexpected errors happened while processing request: show errors
-      showToast('Some errors occurred while following tags');
+      showToast((window.gettext || (message => message))("Some errors occurred while following tags"));
     }
   );
 };
@@ -53,7 +53,7 @@ const unfollowTags = (tags, button) => {
     },
     () => {
       // Unexpected errors happened while processing request: show errors
-      showToast('Some errors occurred while unfollowing tags');
+      showToast((window.gettext || (message => message))("Some errors occurred while unfollowing tags"));
     }
   );
 };

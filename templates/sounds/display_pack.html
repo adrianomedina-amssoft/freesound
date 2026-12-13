@@ -1,3 +1,4 @@
+{% load i18n %}
 {% load cache %}
 {% load util %}
 {% load display_sound %}
@@ -53,7 +54,7 @@
     {% with pack.num_sounds_unpublished as num_sounds_unpublished %}
         {% if num_sounds_unpublished > 0 %}
             <div class="v-spacing-3 v-spacing-top-negative-2 text-blue">
-                {% bw_icon "notification" %}Has {{ num_sounds_unpublished}} unpublished sound{{ num_sounds_unpublished|pluralize }}
+                {% bw_icon "notification" %}{% translate "Has" %} {{ num_sounds_unpublished}} {% translate "unpublished sound" %}{{ num_sounds_unpublished|pluralize }}
             </div>
         {% endif %}
     {% endwith %}
@@ -120,7 +121,7 @@
                     </a>
                 </div>
                 {% if pack.has_geotags %}
-                    <div class="h-spacing-left-2" title="Pack has geotags">
+                    <div class="h-spacing-left-2" title="{% translate 'Pack has geotags' %}">
                         <a href="javascript:void(0)" data-toggle="modal-default" data-modal-content-url="{% url 'pack-geotags' pack.user.username pack.id %}?ajax=1" class="bw-link--grey-light">
                             <span class="bw-icon-pin"></span>
                         </a>

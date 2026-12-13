@@ -1,12 +1,14 @@
+{% load i18n %}
 {% load static %}
 {% load apiv2_templatetags %}
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
         "http://www.w3.org/TR/html4/loose.dtd">
-<html>
+{% get_current_language as page_language %}
+<html lang="{{ page_language|default:'en' }}">
 <meta name='viewport' content='width=device-width, initial-scale=0.65' />
 
 <head>
-    <title>Freesound - authorize app</title>
+    <title>{% translate "Authorize app" %} — {% include 'molecules/site_brand.html' with brand_output='name' %}</title>
     <style>
        body {
             font-family: Verdana, sans-serif;
@@ -46,14 +48,15 @@
             cursor: pointer;
         }
     </style>
+<link rel="stylesheet" href="{% static 'vs-brand.css' %}">
 </head>
 <body>
 
 <div class="container_main">
 <div class="container">
-    <img src="{% static 'bw-frontend/public/logos/logo-text.svg' %}"/>
+    {% url 'vs-catalog' as brand_catalog %}{% if brand_catalog %}<div class="vs-brand-panel">{% include 'molecules/site_brand.html' %}</div>{% else %}<img src="{% static 'bw-frontend/public/logos/logo-text.svg' %}"/>{% endif %}
     {% if not error %}
-        <p>The application <strong>{{ application.name }}</strong> is requesting<br> permission to access your data.
+        <p>{% translate "The application" %} <strong>{{ application.name }}</strong> {% translate "is requesting" %}<br> {% translate "permission to access your data." %}
         </p>
         <form method="post" action="{% url "oauth2_provider:authorize" %}">
             {% csrf_token %}
@@ -65,18 +68,18 @@
                    {{ field }}
                 {% endif %}
             {% endfor %} 
-            <input type="submit" class="btn login large danger" value="Deny access" />
-            <input type="submit" class="btn login large primary" name="allow" value="Authorize!" />
+            <input type="submit" class="btn login large danger" value="{% translate 'Deny access' %}"  />
+            <input type="submit" class="btn login large primary" name="allow" value="{% translate 'Authorize!' %}"  />
         </form>
-        <div>(logged in as <strong>{{ user }}</strong>,
+        <div>{% translate "(logged in as" %} <strong>{{ user }}</strong>,
             <form class="switch-account" method="post" action="{% url 'api-logout' %}">
                 {% csrf_token %}
                 <input type="hidden" name="next" value="{% next_url_for_login form %}">
-                <button type="submit">login as another user</button>
+                <button type="submit">{% translate "login as another user" %}</button>
             </form>
         )</div>
     {% else %}
-        <p>Oops! there were some errors...</p>
+        <p>{% translate "Oops! there were some errors..." %}</p>
 
         <!--error: {{ error.error }}, {{ error.description }} -->
 

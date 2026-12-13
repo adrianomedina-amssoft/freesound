@@ -1,4 +1,6 @@
 {% extends "molecules/modal_base.html" %}
+{% load i18n %}
+
 {% load util %}
 {% load bw_templatetags %}
 {% load display_sound %}
@@ -6,14 +8,14 @@
 
 {% block id %}geotagsModal{% endblock %}
 {% block extra-class %}modal-width-80{% endblock %}
-{% block aria-label %}{% if sound %}Map for sound {{ sound.original_filename }}{% elif pack %}Map for pack {{ pack.name }}{% endif %}{% endblock %}
+{% block aria-label %}{% if sound %}{% translate "Map for sound" %} {{ sound.original_filename }}{% elif pack %}{% translate "Map for pack" %} {{ pack.name }}{% endif %}{% endblock %}
 
 {% block body %}
 <div class="col-12">
     <div class="text-center">
         <h4 class="v-spacing-5">
-            {% if sound %}Map for sound <a href="{% url "sound" sound.user.username sound.id %}">{{ sound.original_filename }}</a>
-            {% elif pack %}Map for pack <a href="{% url "pack" pack.user.username pack.id %}">{{ pack.name }}</a>{% endif %}
+            {% if sound %}{% translate "Map for sound" %} <a href="{% url "sound" sound.user.username sound.id %}">{{ sound.original_filename }}</a>
+            {% elif pack %}{% translate "Map for pack" %} <a href="{% url "pack" pack.user.username pack.id %}">{{ pack.name }}</a>{% endif %}
         </h4>
     </div>
     <div class="v-spacing-4">

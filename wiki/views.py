@@ -35,7 +35,7 @@ def page(request, name):
     try:
         page = Page.objects.get(name__iexact=name)
     except Page.DoesNotExist:
-        page = Page.objects.get(name__iexact="blank")
+        page = Page.objects.filter(name__iexact="blank").first()
         version = None
 
     content = None
@@ -51,10 +51,10 @@ def page(request, name):
             content = Content.objects.select_related().filter(page=page).latest()
         except Content.DoesNotExist:
             # If there is still no content, then this page has no Content objects, return Blank
-            content = Content.objects.filter(page__name__iexact="blank").select_related().latest()
+            content = Content.objects.filter(page__name__iexact="blank").select_related().order_by("-created").first()
 
     tvars = {"content": content, "name": name}
-    return render(request, "wiki/page.html", tvars)
+    return render(request, "wiki/page.html", tvars, status=200 if content else 404)
 
 
 def editpage(request, name):

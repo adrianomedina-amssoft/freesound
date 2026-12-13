@@ -1,4 +1,4 @@
-{% load cache %}
+{% load i18n %}{% load cache %}
 {% load util %}
 {% load display_sound %}
 {% load bw_templatetags %}
@@ -27,7 +27,7 @@
             <a href="{% url "account" collection.user.username %}" title="Username: {{ collection.user.username }}">{{ collection.user.username|truncate_string:15 }}</a><span class="text-grey h-spacing-left-1 h-spacing-1"></span>
             {% with collection.num_maintainers as num_maintainers %}
             {% if num_maintainers %}
-                <span class="text-grey">({{ num_maintainers }} maintainer{{ num_maintainers|pluralize }})</span>
+                <span class="text-grey">({{ num_maintainers }} {% translate "maintainer" %}{{ num_maintainers|pluralize }})</span>
             {% endif %}
             {% endwith %}
         </div>
@@ -49,8 +49,8 @@
     <div class="between">
         <span class="text-grey">{{ collection.created|date:"F jS, Y" }}</span>
         {% if not collection.public %}
-        <div class="text-grey no-text-wrap" title="This collection is private">
-            <span class="bw-icon-eye-blocked"></span> Private
+        <div class="text-grey no-text-wrap" title="{% translate 'This collection is private' %}">
+            <span class="bw-icon-eye-blocked"></span> {% translate "Private" %}
         </div>
         {% endif %}
     </div>

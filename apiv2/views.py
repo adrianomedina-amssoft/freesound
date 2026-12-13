@@ -29,6 +29,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.core.cache import caches
+from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404, render
@@ -499,8 +500,18 @@ class DownloadSound(DownloadAPIView):
             sound = Sound.objects.get(id=sound_id, moderation_state="OK", processing_state="OK")
         except Sound.DoesNotExist:
             raise NotFoundException(resource=self)
+        from django.utils.http import content_disposition_header
+        from sounds import vs_r2
+
         sound_path, sound_friendly_filename, sound_sendfile_url = prepare_sendfile_arguments_for_sound_download(sound)
-        if not os.path.exists(sound_path):
+        remote_response = None
+        if key := vs_r2.track_key(sound):
+            disposition = content_disposition_header(True, sound_friendly_filename)
+            remote_response = vs_r2.object_response(request, key, "audio/mpeg", disposition=disposition)
+            if remote_response.status_code >= 400:
+                return remote_response
+            remote_response["Content-Disposition"] = disposition
+        elif not os.path.exists(sound_path):
             raise NotFoundException(resource=self)
 
         if self.client is not None:
@@ -512,6 +523,8 @@ class DownloadSound(DownloadAPIView):
                     api_client=self.client, user=self.user, sound=sound, license_id=sound.license_id
                 )
 
+        if remote_response is not None:
+            return remote_response
         if settings.USE_CDN_FOR_API_DOWNLOADS:
             cdn_url = generate_cdn_download_url(sound)
             if cdn_url is not None:
@@ -704,6 +717,26 @@ class DownloadPack(DownloadAPIView):
         sounds_list = pack.sounds.filter(processing_state="OK", moderation_state="OK").select_related("user", "license")
         licenses_url = reverse("pack-licenses", args=[pack.user.username, pack.id])
         licenses_content = pack.get_attribution(sound_qs=sounds_list)
+        remote_response = None
+        if pack.vs_r2_release:
+            from django.utils.http import content_disposition_header
+            from sounds import vs_download_queue, vs_r2
+            from sounds.multitrack import manifest_for
+
+            manifest = manifest_for(pack)
+            if not manifest:
+                raise NotFoundException(resource=self)
+            release = pack.vs_r2_release
+            key = release.get("archive", f'{release["prefix"]}/original.zip')
+            if response := vs_download_queue.dispatch(request, pack, original_key=key):
+                return response
+            disposition = content_disposition_header(True, pack.friendly_filename())
+            remote_response = vs_r2.object_response(request, key, "application/zip", disposition=disposition)
+            if remote_response.status_code >= 400:
+                return remote_response
+            remote_response["Content-Disposition"] = disposition
+            if request.method == "GET":
+                vs_download_queue.mark_started(request.user, pack, original_key=key)
 
         if self.client is not None:
             # Save download record in database
@@ -715,6 +748,8 @@ class DownloadPack(DownloadAPIView):
                     pds.append(PackDownloadSoundAPI(sound=sound, license_id=sound.license_id, pack_download_api=pd))
                 PackDownloadSoundAPI.objects.bulk_create(pds)
 
+        if remote_response is not None:
+            return remote_response
         return download_sounds(licenses_url, licenses_content, sounds_list, pack.friendly_filename())
 
 
@@ -746,8 +781,10 @@ class UploadSound(WriteRequiredGenericAPIView):
         if serializer.is_valid():
             audiofile = request.FILES["audiofile"]
             try:
-                handle_uploaded_file(self.user.id, audiofile)
-            except:
+                saved = handle_uploaded_file(self.user.id, audiofile)
+            except Exception:
+                raise ServerErrorException(resource=self)
+            if not saved:
                 raise ServerErrorException(resource=self)
 
             if not settings.ALLOW_WRITE_WHEN_SESSION_BASED_AUTHENTICATION and self.auth_method_name == "Session":
@@ -1066,9 +1103,12 @@ class BookmarkSound(WriteRequiredGenericAPIView):
                     else:
                         collection_name = "My bookmarks"
                         collection, _ = Collection.objects.get_or_create(
-                            user=self.user, name="My bookmarks", is_default_collection=True
+                            user=self.user, is_default_collection=True, defaults={"name": "My bookmarks"}
                         )
-                    collection.add_sound(sound, self.user)
+                    try:
+                        collection.add_sound(sound, self.user)
+                    except ValidationError as error:
+                        raise BadRequestException(msg="This collection has reached its track limit.", resource=self) from error
 
                     return Response(
                         data={"detail": f"Successfully added sound {sound_id} to collection {collection_name}."},

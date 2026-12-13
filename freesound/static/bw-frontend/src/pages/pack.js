@@ -12,7 +12,7 @@ const copyShareUrlToClipboard = () => {
   shareLinkInputElement.select();
   shareLinkInputElement.setSelectionRange(0, 99999);
   document.execCommand('copy');
-  showToast('Pack URL copied in the clipboard');
+  showToast((window.gettext || (message => message))("Pack URL copied in the clipboard"));
   document.getSelection().removeAllRanges();
 };
 

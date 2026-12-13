@@ -193,9 +193,10 @@ def send_mail_template(
 
 
 def send_mail_template_to_support(subject, template, context, email_from=None, reply_to=None, extra_subject=""):
-    email_to = []
-    for email in settings.SUPPORT:
-        email_to.append(email[1])
+    email_to = [email for _, email in settings.SUPPORT if email]
+    if not email_to:
+        emails_logger.warning("Support email is not configured.")
+        return False
     return send_mail_template(
         subject,
         template,

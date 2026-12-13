@@ -1,4 +1,4 @@
-{% extends "molecules/modal_base.html" %}
+{% extends "molecules/modal_base.html" %}{% load i18n %}
 
 {% load bw_templatetags %}
 {% load display_user %}
@@ -7,13 +7,13 @@
 
 {% block id %}followModal{% endblock %}
 {% block extra-class %}modal-width-70{% endblock %}
-{% block aria-label %}Followers modal{% endblock %}
+{% block aria-label %}{% translate "Followers modal" %}{% endblock %}
 
 {% block body %}
 <div class="col-12 col-lg-10 offset-lg-1">
     {% if follow_page == 'followers' %}
         <div class="text-center">
-            <h4 class="v-spacing-5">{{ user.username }}'s followers ({{paginator.count}})</h4>
+            <h4 class="v-spacing-5">{{ user.username }}{% translate "'s followers (" %}{{paginator.count}})</h4>
         </div>
         {% for follow_user_item in page.object_list %}
             {% display_user_follow_lists follow_user_item.user_from %}
@@ -22,7 +22,7 @@
             </div>
         {% empty %}
             <div class="text-center">
-                <div class="text-grey v-spacing-top-1">Looks like {{ user.username }} has no followers yet... &#128543</div>
+                <div class="text-grey v-spacing-top-1">{% translate "Looks like" %} {{ user.username }} {% translate "has no followers yet... &#128543" %}</div>
             </div>
         {% endfor %}
         <div class="v-spacing-top-5">
@@ -31,7 +31,7 @@
 
     {% elif follow_page == 'following' %}
         <div class="v-spacing-5 text-center">
-            <h4>Users followed by {{ user.username }} ({{paginator.count}})</h4>
+            <h4>{% translate "Users followed by" %} {{ user.username }} ({{paginator.count}})</h4>
         </div>
         {% for follow_user_item in page.object_list %}
             {% display_user_follow_lists follow_user_item.user_to %}
@@ -40,7 +40,7 @@
             </div>
         {% empty %}
             <div class="text-center">
-                <div class="text-grey v-spacing-top-1">Looks like {{ user.username }} is not following any users yet... &#128543</div>
+                <div class="text-grey v-spacing-top-1">{% translate "Looks like" %} {{ user.username }} {% translate "is not following any users yet... &#128543" %}</div>
             </div>
         {% endfor %}
         <div class="v-spacing-top-5">
@@ -49,7 +49,7 @@
 
     {% elif follow_page == 'tags' %}
         <div class="v-spacing-5 text-center">
-            <h4>Tags followed by {{ user.username }} ({{paginator.count}})</h4>
+            <h4>{% translate "Tags followed by" %} {{ user.username }} ({{paginator.count}})</h4>
         </div>
         {% for follow_tag_item in page.object_list %}
             <div class="row bw-follows middle">
@@ -66,16 +66,16 @@
                 </div>
                 <div class="col-4 text-right">
                     {% if request.user|user_following_tags:follow_tag_item.get_slash_tags %}
-                        <a class="no-hover btn-primary" href="{% url 'unfollow-tags' follow_tag_item.get_slash_tags %}?next={{ next_path }}">Unfollow</a>
+                        <a class="no-hover btn-primary" href="{% url 'unfollow-tags' follow_tag_item.get_slash_tags %}?next={{ next_path }}">{% translate "Unfollow" %}</a>
                     {% else %}
-                        <a class="no-hover btn-inverse btn-profile-adapt" href="{% url 'follow-tags' follow_tag_item.get_slash_tags %}?next={{ next_path }}">Follow</a>
+                        <a class="no-hover btn-inverse btn-profile-adapt" href="{% url 'follow-tags' follow_tag_item.get_slash_tags %}?next={{ next_path }}">{% translate "Follow" %}</a>
                     {% endif %}
                 </div>
             </div>
             <div class="col-md-12 v-spacing-top-3 v-spacing-3 divider-light"></div>
         {% empty %}
             <div class="text-center">
-                <div class="text-grey v-spacing-top-1">Looks like {{ user.username }} is not following any tags yet... &#128543</div>
+                <div class="text-grey v-spacing-top-1">{% translate "Looks like" %} {{ user.username }} {% translate "is not following any tags yet... &#128543" %}</div>
             </div>
         {% endfor %}
         <div class="v-spacing-top-5">

@@ -1,116 +1,116 @@
-{% extends "monitor/base.html" %}
+{% extends "monitor/base.html" %}{% load i18n %}
 
 {% load static %}
 
-{% block title %}Monitor - Donations{% endblock %}
+{% block title %}{% translate "Monitor - Donations" %}{% endblock %}
 
 {% block main_content %}
 
-<h1>Donations</h1>
+<h1>{% translate "Donations" %}</h1>
 
 <form id="donations-date-range" class="v-spacing-top-4 v-spacing-2" data-url="{% url 'monitor-donations-stats-ajax' %}">
-    <label for="donations-start">From</label>
+    <label for="donations-start">{% translate "From" %}</label>
     <input type="date" id="donations-start" name="start">
     <label for="donations-end">To</label>
     <input type="date" id="donations-end" name="end">
-    <button type="submit" class="btn-primary">Update</button>
-    <button type="button" id="donations-reset" class="btn-secondary">Reset to defaults</button>
-    <p class="text-grey v-spacing-top-1">The date range applies to every section except the yearly one. By default, the daily section shows the last 30 days, and the monthly section and the sections below it the last 18 months.</p>
+    <button type="submit" class="btn-primary">{% translate "Update" %}</button>
+    <button type="button" id="donations-reset" class="btn-secondary">{% translate "Reset to defaults" %}</button>
+    <p class="text-grey v-spacing-top-1">{% translate "The date range applies to every section except the yearly one. By default, the daily section shows the last 30 days, and the monthly section and the sections below it the last 18 months." %}</p>
     <p id="donations-error" class="text-red" style="display:none"></p>
 </form>
 
-<h2 id="daily-donations" class="v-spacing-top-5">Daily donations
-    <a class="headerlink" href="#daily-donations" title="Permalink to this headline">¶</a>
+<h2 id="daily-donations" class="v-spacing-top-5">{% translate "Daily donations" %}
+    <a class="headerlink" href="#daily-donations" title="{% translate 'Permalink to this headline' %}">¶</a>
 </h2>
-<p><span id="daily-donations-range"></span> &middot; Total: <b id="daily-donations-total"></b> &middot; Average per day: <b id="daily-donations-average"></b><br>Number of donations: <b id="daily-donations-count"></b> &middot; Median donation: <b id="daily-donations-median"></b></p>
+<p><span id="daily-donations-range"></span> {% translate "· Total:" %} <b id="daily-donations-total"></b> {% translate "· Average per day:" %} <b id="daily-donations-average"></b><br>{% translate "Number of donations:" %} <b id="daily-donations-count"></b> {% translate "· Median donation:" %} <b id="daily-donations-median"></b></p>
 <div id="daily-donations-chart"></div>
 <p id="daily-donations-projection" class="text-grey"></p>
 
-<h2 id="monthly-donations" class="v-spacing-top-5">Monthly donations
-    <a class="headerlink" href="#monthly-donations" title="Permalink to this headline">¶</a>
+<h2 id="monthly-donations" class="v-spacing-top-5">{% translate "Monthly donations" %}
+    <a class="headerlink" href="#monthly-donations" title="{% translate 'Permalink to this headline' %}">¶</a>
 </h2>
-<p><span id="monthly-donations-range"></span> &middot; Total: <b id="monthly-donations-total"></b> &middot; Average per month: <b id="monthly-donations-average"></b><br>Number of donations: <b id="monthly-donations-count"></b> &middot; Median donation: <b id="monthly-donations-median"></b></p>
-<p>Show by source:
-    <label><input type="radio" name="monthly-donations-measure" value="amount" checked> amount</label>
-    <label><input type="radio" name="monthly-donations-measure" value="count"> number of donations</label>
+<p><span id="monthly-donations-range"></span> {% translate "· Total:" %} <b id="monthly-donations-total"></b> {% translate "· Average per month:" %} <b id="monthly-donations-average"></b><br>{% translate "Number of donations:" %} <b id="monthly-donations-count"></b> {% translate "· Median donation:" %} <b id="monthly-donations-median"></b></p>
+<p>{% translate "Show by source:" %}
+    <label><input type="radio" name="monthly-donations-measure" value="amount" checked> {% translate "amount" %}</label>
+    <label><input type="radio" name="monthly-donations-measure" value="count"> {% translate "number of donations" %}</label>
 </p>
 <div id="monthly-donations-chart"></div>
 <p id="monthly-donations-projection" class="text-grey"></p>
 
-<h2 id="period-donors" class="v-spacing-top-5">Donors
-    <a class="headerlink" href="#period-donors" title="Permalink to this headline">¶</a>
+<h2 id="period-donors" class="v-spacing-top-5">{% translate "Donors" %}
+    <a class="headerlink" href="#period-donors" title="{% translate 'Permalink to this headline' %}">¶</a>
 </h2>
 <p class="period-range"></p>
 <table class="donations-table">
-    <tr><td>Unique donors</td><td id="period-unique-donors"></td></tr>
-    <tr><td>Donations by first-time donors</td><td id="period-first-time"></td></tr>
-    <tr><td>Donations by returning donors</td><td id="period-returning"></td></tr>
-    <tr><td>Median time since a returning donor's previous donation</td><td id="period-days-since-previous"></td></tr>
+    <tr><td>{% translate "Unique donors" %}</td><td id="period-unique-donors"></td></tr>
+    <tr><td>{% translate "Donations by first-time donors" %}</td><td id="period-first-time"></td></tr>
+    <tr><td>{% translate "Donations by returning donors" %}</td><td id="period-returning"></td></tr>
+    <tr><td>{% translate "Median time since a returning donor's previous donation" %}</td><td id="period-days-since-previous"></td></tr>
 </table>
-<p class="text-grey">A donation is from a returning donor if the same donor donated at any time before it, not only in the selected period. Donors are matched by user account or, for donations without an account, by email.</p>
+<p class="text-grey">{% translate "A donation is from a returning donor if the same donor donated at any time before it, not only in the selected period. Donors are matched by user account or, for donations without an account, by email." %}</p>
 
-<h3 class="v-spacing-top-3">Uploaders and non-uploaders</h3>
+<h3 class="v-spacing-top-3">{% translate "Uploaders and non-uploaders" %}</h3>
 <table class="donations-table">
-    <tr><th></th><th>Donations</th><th>Amount</th></tr>
-    <tr><td>Uploaders</td><td id="period-uploaders-count"></td><td id="period-uploaders-amount"></td></tr>
+    <tr><th></th><th>{% translate "Donations" %}</th><th>{% translate "Amount" %}</th></tr>
+    <tr><td>{% translate "Uploaders" %}</td><td id="period-uploaders-count"></td><td id="period-uploaders-amount"></td></tr>
     <tr><td>Non-uploaders</td><td id="period-non-uploaders-count"></td><td id="period-non-uploaders-amount"></td></tr>
-    <tr><td>Donations without an account</td><td id="period-no-account-count"></td><td id="period-no-account-amount"></td></tr>
+    <tr><td>{% translate "Donations without an account" %}</td><td id="period-no-account-count"></td><td id="period-no-account-amount"></td></tr>
 </table>
-<p class="text-grey">Uploader means the user has uploaded sounds by now, not necessarily at the time of the donation.</p>
+<p class="text-grey">{% translate "Uploader means the user has uploaded sounds by now, not necessarily at the time of the donation." %}</p>
 
-<h2 id="recurrent-donors" class="v-spacing-top-5">Recurrent donors
-    <a class="headerlink" href="#recurrent-donors" title="Permalink to this headline">¶</a>
+<h2 id="recurrent-donors" class="v-spacing-top-5">{% translate "Recurrent donors" %}
+    <a class="headerlink" href="#recurrent-donors" title="{% translate 'Permalink to this headline' %}">¶</a>
 </h2>
 <p class="period-range"></p>
 <table class="donations-table">
-    <tr><td>Donations from recurrent donors</td><td id="recurrent-donations"></td></tr>
-    <tr><td>Recurrent donors</td><td id="recurrent-donors-count"></td></tr>
-    <tr><td>Recurrent donation amount</td><td id="recurrent-amount"></td></tr>
-    <tr><td>Other donations' average amount</td><td id="recurrent-other-amount"></td></tr>
-    <tr><td>Time between recurrent donations</td><td id="recurrent-interval"></td></tr>
-    <tr><td>Donations per recurrent series (so far)</td><td id="recurrent-series-donations"></td></tr>
-    <tr><td>Amount per recurrent series (so far)</td><td id="recurrent-series-amount"></td></tr>
-    <tr><td>Series that seem to have stopped</td><td id="recurrent-stopped"></td></tr>
+    <tr><td>{% translate "Donations from recurrent donors" %}</td><td id="recurrent-donations"></td></tr>
+    <tr><td>{% translate "Recurrent donors" %}</td><td id="recurrent-donors-count"></td></tr>
+    <tr><td>{% translate "Recurrent donation amount" %}</td><td id="recurrent-amount"></td></tr>
+    <tr><td>{% translate "Other donations' average amount" %}</td><td id="recurrent-other-amount"></td></tr>
+    <tr><td>{% translate "Time between recurrent donations" %}</td><td id="recurrent-interval"></td></tr>
+    <tr><td>{% translate "Donations per recurrent series (so far)" %}</td><td id="recurrent-series-donations"></td></tr>
+    <tr><td>{% translate "Amount per recurrent series (so far)" %}</td><td id="recurrent-series-amount"></td></tr>
+    <tr><td>{% translate "Series that seem to have stopped" %}</td><td id="recurrent-stopped"></td></tr>
 </table>
 
-<h3 class="v-spacing-top-3">Recurrent donations by frequency</h3>
+<h3 class="v-spacing-top-3">{% translate "Recurrent donations by frequency" %}</h3>
 <table class="donations-table">
-    <thead><tr><th>Frequency</th><th>Donors</th><th>Donations</th><th>Amount</th></tr></thead>
+    <thead><tr><th>{% translate "Frequency" %}</th><th>{% translate "Donors" %}</th><th>{% translate "Donations" %}</th><th>{% translate "Amount" %}</th></tr></thead>
     <tbody id="recurrent-cadence-table"></tbody>
 </table>
-<p class="text-grey">A donor counts as recurrent when they make at least <span id="recurrent-min-donations"></span> donations in a row at regular intervals (each within <span id="recurrent-tolerance"></span>% of the average interval). All the donor's donations are used, not only those in the selected period. A series has stopped when a later donation doesn't fit it, or when the next donation is more than half an interval late. The first donations of a new series are only detected once it has enough donations.</p>
+<p class="text-grey">{% translate "A donor counts as recurrent when they make at least" %} <span id="recurrent-min-donations"></span> {% translate "donations in a row at regular intervals (each within" %} <span id="recurrent-tolerance"></span>{% translate "% of the average interval). All the donor's donations are used, not only those in the selected period. A series has stopped when a later donation doesn't fit it, or when the next donation is more than half an interval late. The first donations of a new series are only detected once it has enough donations." %}</p>
 
-<h2 id="amount-distribution" class="v-spacing-top-5">Donation amounts
-    <a class="headerlink" href="#amount-distribution" title="Permalink to this headline">¶</a>
+<h2 id="amount-distribution" class="v-spacing-top-5">{% translate "Donation amounts" %}
+    <a class="headerlink" href="#amount-distribution" title="{% translate 'Permalink to this headline' %}">¶</a>
 </h2>
 <p class="period-range"></p>
 <div id="amount-distribution-chart"></div>
 
-<h2 id="donation-requests" class="v-spacing-top-5">Donation requests
-    <a class="headerlink" href="#donation-requests" title="Permalink to this headline">¶</a>
+<h2 id="donation-requests" class="v-spacing-top-5">{% translate "Donation requests" %}
+    <a class="headerlink" href="#donation-requests" title="{% translate 'Permalink to this headline' %}">¶</a>
 </h2>
 <p class="period-range"></p>
-<p id="requests-data-incomplete" class="text-red" style="display:none">Donation requests older than 2 years are archived and removed from the database, so the numbers below are too low for older dates.</p>
+<p id="requests-data-incomplete" class="text-red" style="display:none">{% translate "Donation requests older than 2 years are archived and removed from the database, so the numbers below are too low for older dates." %}</p>
 
-<h3 class="v-spacing-top-3">Requests before a donation</h3>
-<p>Based on <b id="requests-before-included"></b> donations made by logged-in users. For each donation, counts the requests the user got since their previous donation.</p>
+<h3 class="v-spacing-top-3">{% translate "Requests before a donation" %}</h3>
+<p>{% translate "Based on" %} <b id="requests-before-included"></b> {% translate "donations made by logged-in users. For each donation, counts the requests the user got since their previous donation." %}</p>
 <table class="donations-table">
-    <thead><tr><th>Request type</th><th>Donations with at least one request</th><th>Average requests (when at least one)</th></tr></thead>
+    <thead><tr><th>{% translate "Request type" %}</th><th>{% translate "Donations with at least one request" %}</th><th>{% translate "Average requests (when at least one)" %}</th></tr></thead>
     <tbody id="requests-before-table"></tbody>
 </table>
 
-<h3 class="v-spacing-top-3">Request conversion</h3>
-<p>Requests made in the period followed by a donation of the same user within <span class="request-conversion-days"></span> days.</p>
-<p id="request-conversion-incomplete" class="text-grey" style="display:none">The period includes the last <span class="request-conversion-days"></span> days, so some recent requests may still convert.</p>
+<h3 class="v-spacing-top-3">{% translate "Request conversion" %}</h3>
+<p>{% translate "Requests made in the period followed by a donation of the same user within" %} <span class="request-conversion-days"></span> {% translate "days." %}</p>
+<p id="request-conversion-incomplete" class="text-grey" style="display:none">{% translate "The period includes the last" %} <span class="request-conversion-days"></span> {% translate "days, so some recent requests may still convert." %}</p>
 <table class="donations-table">
-    <thead><tr><th>Request type</th><th>Requests</th><th>Followed by a donation</th><th>Users</th><th>Users who donated</th></tr></thead>
+    <thead><tr><th>{% translate "Request type" %}</th><th>{% translate "Requests" %}</th><th>{% translate "Followed by a donation" %}</th><th>{% translate "Users" %}</th><th>{% translate "Users who donated" %}</th></tr></thead>
     <tbody id="request-conversion-table"></tbody>
 </table>
 
-<h2 id="yearly-donations" class="v-spacing-top-5">Yearly donations
-    <a class="headerlink" href="#yearly-donations" title="Permalink to this headline">¶</a>
+<h2 id="yearly-donations" class="v-spacing-top-5">{% translate "Yearly donations" %}
+    <a class="headerlink" href="#yearly-donations" title="{% translate 'Permalink to this headline' %}">¶</a>
 </h2>
-<p>All years since the first donation &middot; Total: <b id="yearly-donations-total"></b></p>
+<p>{% translate "All years since the first donation · Total:" %} <b id="yearly-donations-total"></b></p>
 <div id="yearly-donations-chart"></div>
 <p id="yearly-donations-projection" class="text-grey"></p>
 

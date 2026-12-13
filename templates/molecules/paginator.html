@@ -1,3 +1,4 @@
+{% load i18n %}
 {% load bw_templatetags %}
 {# Dual consumption: when hx_target is set (read-only collection page) links are htmx-boosted #}
 {# and the href is followed. When hx_target is absent (edit page) JS intercepts clicks via    #}
@@ -8,14 +9,14 @@
 <ul class="bw-pagination_container"{% if hx_target %} hx-boost="true" hx-target="{{ hx_target }}" hx-select="{{ hx_target }}" hx-swap="outerHTML"{% endif %}>
     {% if url_prev_page %}
         <li>
-            <a href="{{ url_prev_page }}{% if anchor %}#{{anchor}}{% endif %}" data-page="{{ prev_page_num }}" class="bw-link--white bw-pagination_circle bw-pagination_direction no-hover" title="Previous Page" aria-label="Previous Page">
+            <a href="{{ url_prev_page }}{% if anchor %}#{{anchor}}{% endif %}" data-page="{{ prev_page_num }}" class="bw-link--white bw-pagination_circle bw-pagination_direction no-hover" title="{% translate 'Previous Page' %}" aria-label="{% translate 'Previous Page' %}">
                 {% bw_icon 'arrow-left' 'white' %}
             </a>
         </li>
     {% endif %}
 
     {% if show_first %}
-        <li class="first-page"><a href="{{ url_first_page }}{% if anchor %}#{{anchor}}{% endif %}" data-page="1" title="First Page">1</a></li>
+        <li class="first-page"><a href="{{ url_first_page }}{% if anchor %}#{{anchor}}{% endif %}" data-page="1" title="{% translate 'First Page' %}">1</a></li>
         <li class="text-grey no-paddings">...</li>
     {% endif %}
 
@@ -31,12 +32,12 @@
 
     {% if show_last %}
         {% if not last_is_next %}<li class="text-grey no-paddings">...</li>{% endif %}
-        <li><a href="{{ url_last_page }}{% if anchor %}#{{anchor}}{% endif %}" data-page="{{ last_page_num }}" title="Last Page" aria-label="Last Page">{{ last_page_num }}</a></li>
+        <li><a href="{{ url_last_page }}{% if anchor %}#{{anchor}}{% endif %}" data-page="{{ last_page_num }}" title="{% translate 'Last Page' %}" aria-label="{% translate 'Last Page' %}">{{ last_page_num }}</a></li>
     {% endif %}
 
     {% if url_next_page %}
         <li>
-            <a href="{{ url_next_page }}{% if anchor %}#{{anchor}}{% endif %}" data-page="{{ next_page_num }}" class="bw-link--white bw-pagination_circle bw-pagination_direction no-hover" title="Next Page" aria-label="Next Page">
+            <a href="{{ url_next_page }}{% if anchor %}#{{anchor}}{% endif %}" data-page="{{ next_page_num }}" class="bw-link--white bw-pagination_circle bw-pagination_direction no-hover" title="{% translate 'Next Page' %}" aria-label="{% translate 'Next Page' %}">
                 {% bw_icon 'arrow' %}
             </a>
         </li>

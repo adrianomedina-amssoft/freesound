@@ -1,43 +1,43 @@
-{% extends "molecules/modal_base.html" %}
+{% extends "molecules/modal_base.html" %}{% load i18n %}
 {% load static %}
 {% load bw_templatetags %}
 
 {% block id %}addSoundToCollectionModal{% endblock %}
 {% block extra-class %}{% if request.user.is_authenticated %}modal-width-add-to-collection{% endif %}{% endblock %}
-{% block aria-label %}Add sound to collection modal{% endblock %}
+{% block aria-label %}{% translate "Add sound to collection modal" %}{% endblock %}
 
 {% block body %}
 <div class="col-12">
     {% if not request.user.is_authenticated %}
         <div class="text-center">
-            <h4 class="v-spacing-5">Can't add sound to collection</h4>
+            <h4 class="v-spacing-5">{% translate "Can't add sound to collection" %}</h4>
         </div>
         <div class="v-spacing-4 text-center">
-            <div class="v-spacing-4">To add sounds, you need to be logged in with your Freesound account.</div>
+            <div class="v-spacing-4">{% translate "To add sounds, you need to be logged in with your Free VS Gospel account." %}</div>
             <button class="btn-primary" data-dismiss="modal">Ok</button>
         </div>
     {% elif not sound_is_moderated_and_processed_ok %}
         <div class="text-center">
-            <h4 class="v-spacing-5">Can't add sound to collection</h4>
+            <h4 class="v-spacing-5">{% translate "Can't add sound to collection" %}</h4>
         </div>
         <div class="v-spacing-4 text-center">
-            <div class="v-spacing-4">This sound can't be collected because it has not yet been processed or moderated.</div>
+            <div class="v-spacing-4">{% translate "This sound can't be collected because it has not yet been processed or moderated." %}</div>
             <button class="btn-primary" data-dismiss="modal">Ok</button>
         </div>
     {% else %}
     <div class="text-center">
-        <h4 class="v-spacing-5">Add sound to collection</h4>
+        <h4 class="v-spacing-5">{% translate "Add sound to collection" %}</h4>
     </div>
     <div class="v-spacing-4">
         {% if collections_with_sound %}
             <div class="v-spacing-3 text-grey">
-                {% bw_icon 'bookmark-filled' %} This sound is already in your collections under:
+                {% bw_icon 'bookmark-filled' %} {% translate "This sound is already in your collections under:" %}
                 {% for col in collections_with_sound %}<span class="text-black">{{ col.name }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}
             </div>
         {% endif %}
         {% if full_collections %}
             <div class="v-spacing-3 text-grey">
-                {% bw_icon 'atom' %} The following collections have reached the maximum number of sounds allowed ({{ max_sounds_per_collection }}):
+                {% bw_icon 'atom' %} {% translate "The following collections have reached the maximum number of sounds allowed (" %}{{ max_sounds_per_collection }}):
                 {% for col in full_collections %}<span class="text-black">{{ col.name }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}
             </div>
         {% endif %}
@@ -45,25 +45,25 @@
             <div class="v-spacing-4">
                 {% if form.collection.field.choices %}
                 <div class="middle v-spacing-2">
-                    <span class="text-grey h-spacing-2">Select a collection:</span>
+                    <span class="text-grey h-spacing-2">{% translate "Select a collection:" %}</span>
                     {{ form.collection }}
                 </div>
                 {% else %}
-                <div class="text-grey v-spacing-4">No collections available for this sound.</div>
+                <div class="text-grey v-spacing-4">{% translate "No collections available for this sound." %}</div>
                 {% endif %}
                 <div>
                     <label for="{{ form.mark_as_featured.id_for_label }}" class="bw-checkbox-label cursor-pointer" style="white-space: nowrap;">
                         <input type="checkbox" class="bw-checkbox" id="{{ form.mark_as_featured.id_for_label }}" name="mark_as_featured">
-                        Mark sound as featured <span class="text-grey">(max {{ max_featured_per_collection }} per collection)</span>
+                        {% translate "Mark sound as featured" %} <span class="text-grey">{% translate "(max" %} {{ max_featured_per_collection }} {% translate "per collection)" %}</span>
                     </label>
                 </div>
             </div>
             {{ form.use_last_collection }}
             {% if form.collection.field.choices %}
-            <button class="btn-primary v-spacing-top-2">Add sound to selected collection</button>
+            <button class="btn-primary v-spacing-top-2">{% translate "Add sound to selected collection" %}</button>
             <div class="text-grey text-center v-spacing-top-2 v-spacing-2">OR</div>
             {% endif %}
-            <button type="button" class="btn-inverse" id="createNewCollectionLink" data-modal-content-url="{% url 'create-collection' %}?ajax=1&sound_id={{ sound.id }}">Add sound to a new collection</button>
+            <button type="button" class="btn-inverse" id="createNewCollectionLink" data-modal-content-url="{% url 'create-collection' %}?ajax=1&sound_id={{ sound.id }}">{% translate "Add sound to a new collection" %}</button>
         </form>
     </div>
     {% endif %}

@@ -1,6 +1,7 @@
 import { wrapInDiv } from '../utils/wrap';
 import debounce from 'lodash.debounce';
 
+const translate = window.gettext || (message => message);
 const checkboxSelectAllElement = document.getElementById('selectAll');
 const messageCheckboxes = [...document.getElementsByClassName('message-checkbox')];
 const actionsMenu = document.getElementsByClassName('actions-menu')[0];
@@ -90,14 +91,9 @@ messageActionButtons.forEach(actionElement =>
 const usernameWarningElementId = 'dynamicUsernameInvalidWarning';
 
 const returnUsernameWarningElement = () => {
-  const xpath = "//li[contains(text(),'this username does not exist')]";
-  return document.evaluate(
-    xpath,
-    document,
-    null,
-    XPathResult.FIRST_ORDERED_NODE_TYPE,
-    null
-  ).singleNodeValue;
+  const warning = translate('We are sorry, but this username does not exist...');
+  return [...usernameToFormField.closest('form').querySelectorAll('.errorlist li')]
+    .find(element => element.textContent.trim() === warning) || null;
 };
 
 const notifyUsernameInvalidWarning = () => {
@@ -110,7 +106,7 @@ const notifyUsernameInvalidWarning = () => {
     ulElement.id = usernameWarningElementId;
     ulElement.classList.add('errorlist');
     const liElement = document.createElement('li');
-    liElement.innerText = 'We are sorry, but this username does not exist...';
+    liElement.textContent = translate('We are sorry, but this username does not exist...');
     ulElement.appendChild(liElement);
     usernameToFormField.parentNode.parentNode.insertBefore(
       ulElement,
@@ -137,16 +133,24 @@ const removeUsernameInvalidWarning = () => {
 };
 
 const checkUsername = async () => {
-  const checkUsernameUrl = usernameToFormField.dataset.checkUsernameUrl;
-  let response = await fetch(
-    `${checkUsernameUrl}?username=${usernameToFormField.value}`
-  );
-  let data = await response.json();
-  if (data.result === true) {
-    // Note that we invert the condition as endpoint returns true if username is NOT taken
-    notifyUsernameInvalidWarning();
-  } else {
+  const username = usernameToFormField.value.trim();
+  if (!username) {
     removeUsernameInvalidWarning();
+    return;
+  }
+  const query = new URLSearchParams({ username });
+  try {
+    const response = await fetch(`${usernameToFormField.dataset.checkUsernameUrl}?${query}`);
+    if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) return;
+    const { exists } = await response.json();
+    if (usernameToFormField.value.trim() !== username) return;
+    if (exists) {
+      removeUsernameInvalidWarning();
+    } else {
+      notifyUsernameInvalidWarning();
+    }
+  } catch {
+    // The server validates the recipient when the form is submitted.
   }
 };
 
@@ -171,8 +175,9 @@ if (usernameToFormField !== null) {
 import { addTypeAheadFeatures } from '../components/typeahead';
 
 const fetchSuggestions = async inputElement => {
+  const query = new URLSearchParams({ q: inputElement.value });
   const response = await fetch(
-    inputElement.dataset.typeaheadSuggestionsUrl + '?q=' + inputElement.value
+    inputElement.dataset.typeaheadSuggestionsUrl + '?' + query
   );
   const returnedData = await response.json();
   const suggestions = [];

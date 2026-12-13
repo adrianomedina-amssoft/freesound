@@ -20,6 +20,7 @@
 
 import logging
 
+from django.utils.translation import gettext_lazy
 from django.contrib import admin, messages
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.forms import UserChangeForm
@@ -126,7 +127,7 @@ class AdminUserForm(UserChangeForm):
         if not username_taken_by_other_user(username):
             return username
         raise ValidationError(
-            "This username is already taken or has been in used in the past by this or some other user."
+            gettext_lazy("This username is already taken or has been in used in the past by this or some other user.")
         )
 
     def clean_email(self):
@@ -136,7 +137,7 @@ class AdminUserForm(UserChangeForm):
             User.objects.exclude(pk=self.instance.id).get(email__iexact=email)
         except User.DoesNotExist:
             return email
-        raise ValidationError("This email is already being used by another user.")
+        raise ValidationError(gettext_lazy("This email is already being used by another user."))
 
 
 class FreesoundUserAdmin(DjangoObjectActions, UserAdmin):
@@ -190,7 +191,7 @@ class FreesoundUserAdmin(DjangoObjectActions, UserAdmin):
             del actions["delete_selected"]
         return actions
 
-    @action(description="Delete the user but keep the sounds available", label="Delete user only")
+    @action(description="Delete the user but keep the sounds available", label=gettext_lazy("Delete user only"))
     def delete_preserve_sounds(self, request, obj):
         username = obj.username
         if request.method == "POST":
@@ -224,7 +225,7 @@ class FreesoundUserAdmin(DjangoObjectActions, UserAdmin):
         tvars = {"users_to_delete": [user_info], "type": "delete_preserve_sounds"}
         return render(request, "accounts/admin_delete_confirmation.html", tvars)
 
-    @action(description="Delete the user and the sounds", label="Delete user and sounds")
+    @action(description="Delete the user and the sounds", label=gettext_lazy("Delete user and sounds"))
     def delete_include_sounds(self, request, obj):
         username = obj.username
         if request.method == "POST":
@@ -265,7 +266,7 @@ class FreesoundUserAdmin(DjangoObjectActions, UserAdmin):
 
         return render(request, "accounts/admin_delete_confirmation.html", tvars)
 
-    @action(description="Delete the user and the sounds, mark deleted user as spammer", label="Delete as spammer")
+    @action(description="Delete the user and the sounds, mark deleted user as spammer", label=gettext_lazy("Delete as spammer"))
     def delete_spammer(self, request, obj):
         username = obj.username
         if request.method == "POST":
@@ -304,7 +305,7 @@ class FreesoundUserAdmin(DjangoObjectActions, UserAdmin):
 
         return render(request, "accounts/admin_delete_confirmation.html", tvars)
 
-    @action(description="Completely delete user from db", label="Full delete")
+    @action(description="Completely delete user from db", label=gettext_lazy("Full delete"))
     def full_delete(self, request, obj):
         username = obj.username
         if request.method == "POST":
@@ -343,7 +344,7 @@ class FreesoundUserAdmin(DjangoObjectActions, UserAdmin):
 
         return render(request, "accounts/admin_delete_confirmation.html", tvars)
 
-    @action(description="Clear all user flags for of spam reports and akismet", label="Clear spam flags")
+    @action(description="Clear all user flags for of spam reports and akismet", label=gettext_lazy("Clear spam flags"))
     def clear_spam_flags(self, request, obj):
         num_akismet, _ = obj.akismetspam_set.all().delete()
         num_reports, _ = obj.flags.all().delete()
@@ -355,15 +356,15 @@ class FreesoundUserAdmin(DjangoObjectActions, UserAdmin):
         )
         return HttpResponseRedirect(reverse("admin:auth_user_change", args=[obj.id]))
 
-    @action(description="Open user on site", label="View on site")
+    @action(description="Open user on site", label=gettext_lazy("View on site"))
     def view_on_site_action(self, request, obj):
         return HttpResponseRedirect(reverse("account", args=[obj.username]))
 
-    @action(description="Edit profile in admin", label="Edit profile in admin")
+    @action(description="Edit profile in admin", label=gettext_lazy("Edit profile in admin"))
     def edit_profile_admin(self, request, obj):
         return HttpResponseRedirect(reverse("admin:accounts_profile_change", args=[obj.profile.id]))
 
-    @action(description="View API clients created by this user", label="View API clients")
+    @action(description="View API clients created by this user", label=gettext_lazy("View API clients"))
     def view_apiv2_clients(self, request, obj):
         url = reverse("admin:apiv2_apiv2client_changelist") + f"?user__id__exact={obj.id}"
         return HttpResponseRedirect(url)

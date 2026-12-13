@@ -1,11 +1,11 @@
-{% load bw_templatetags %}
+{% load i18n %}{% load bw_templatetags %}
 
 <div class="modal {% block extra-class %}{% endblock %}" id="{% block id %}{% endblock %}" tabindex="-1" role="dialog" aria-label="{% block aria-label %}{% endblock %}" aria-hidden="true">
     <div class="modal-wrapper">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header">
-                    <span class="close" data-dismiss="modal" aria-label="Close">
+                    <span class="close" data-dismiss="modal" aria-label="{% translate "Close" %}">
                         {% bw_icon 'close' %}
                     </span>
                 </div>

@@ -1,5 +1,5 @@
 set -euo pipefail
-for folder in multitrack avatars displays previews sounds packs uploads csv analysis tmp_uploads tmp_processing processing_before_description data_packs archived_data cdn_sounds _mail _cache; do
+for folder in multitrack vs-exports avatars displays previews sounds packs uploads csv analysis tmp_uploads tmp_processing processing_before_description data_packs archived_data cdn_sounds _mail _cache; do
     install -d -o fsweb -g fsweb "/freesound-data/$folder"
 done
 chmod 700 /freesound-data/_mail
@@ -19,7 +19,7 @@ with transaction.atomic():
         if not cursor.fetchone():
             call_command("loaddata", "licenses", "user_groups", "email_preference_type")
             cursor.execute("INSERT INTO amssoft_freesound_bootstrap VALUES (1)")
-    Site.objects.update_or_create(id=1, defaults={"domain":"vs.amssoft.com.br","name":"Freesound"})
+    Site.objects.update_or_create(id=1, defaults={"domain":"vs.amssoft.com.br","name":"Free VS Gospel"})
     users = get_user_model()
     if not users.objects.filter(username="freesound-admin").exists():
         users.objects.create_superuser("freesound-admin", "admin@amssoft.com.br", os.environ["ADMIN_PASSWORD"])

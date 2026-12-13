@@ -1,14 +1,16 @@
 {% load static %}
 {% load bw_templatetags %}
+{% load i18n static %}
 
 <!doctype html>
-<html lang="en">
+{% get_current_language as page_language %}
+<html lang="{{ page_language|default:'en' }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=0">
     <meta name="theme-color" content="#000000">
-    <title>Freesound{% if request.resolver_match.url_name != "front-page" %} - {% block title %}{% endblock %}{% endif %}</title>
-    <meta name="description" content="Freesound: collaborative database of creative-commons licensed sound for musicians and sound lovers. Have you freed your sound today?">
+    {% include 'molecules/site_brand.html' with brand_output='metadata' %}
+    <title>{% include 'molecules/site_brand.html' with brand_output='name' %}{% if request.resolver_match.url_name != "front-page" %} - {% block title %}{% endblock %}{% endif %}</title>
     <meta name="keywords" content="free, sound">
     <link rel="apple-touch-icon" sizes="180x180" href="{% static 'bw-frontend/public/favicons/apple-touch-icon.png' %}">
     <link rel="icon" type="image/png" sizes="32x32" href="{% static 'bw-frontend/public/favicons/favicon-32x32.png' %}">
@@ -19,7 +21,10 @@
     <meta name="msapplication-config" content="none" />
     {% block extrahead %}
     {% endblock %}
-    {% if request.user.profile.ui_theme_preference == 'l' %}
+    {% url 'vs-catalog' as vs_catalog_url %}
+    {% if vs_catalog_url %}
+    <link id="style" rel="stylesheet" href="{% static 'bw-frontend/dist/index-dark.css' %}" data-forced-theme="yes">
+    {% elif request.user.profile.ui_theme_preference == 'l' %}
     <link id="style" rel="stylesheet" href="{% static 'bw-frontend/dist/index.css' %}" data-forced-theme="yes">
     {% elif request.user.profile.ui_theme_preference == 'd' %}
     <link id="style" rel="stylesheet" href="{% static 'bw-frontend/dist/index-dark.css' %}" data-forced-theme="yes">
@@ -30,10 +35,11 @@
     <link id="style" rel="stylesheet" href="{% static 'bw-frontend/dist/index.css' %}">
     {% endif %}
     {% endif %}
+<link rel="stylesheet" href="{% static 'vs-brand.css' %}">
 </head>
 <body>
     <noscript>
-        You need to enable JavaScript to run this app.
+        {% translate "You need to enable JavaScript to run this app." %}
     </noscript>
     {% include 'accounts/modal_login.html' %}
     {% include 'accounts/modal_login_problems.html' %}
@@ -64,7 +70,7 @@
     {% bw_maps_js_scripts %}
     <script>
         {% if request.user.is_authenticated %}
-        document.cookie = "preferSpectrogram={{request.user.profile.prefer_spectrograms|yesno}};path=/";
+        document.cookie = "preferSpectrogram={{request.user.profile.prefer_spectrograms|yesno:'yes,no'}};path=/";
         document.cookie = "disallowSimultaneousAudioPlayback={{request.user.profile.allow_simultaneous_playback|yesno:'no,yes'}};path=/"
         {% else %}
         document.cookie = "preferSpectrogram=no;path=/";
@@ -72,6 +78,8 @@
         {% endif %}
         const userIsAuthenticated = {{ request.user.is_authenticated|yesno:'true,false' }};
     </script>
+    {% url 'javascript-catalog' as js_catalog %}
+    {% if js_catalog %}<script src="{{ js_catalog }}"></script>{% endif %}
     <script src="{% static 'bw-frontend/dist/index.js' %}"></script>
     {% block extrabody %}
     {% endblock %}

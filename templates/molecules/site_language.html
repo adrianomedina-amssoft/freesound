@@ -1,0 +1,16 @@
+{% load i18n static %}
+{% url 'set_language' as language_url %}
+{% if language_url %}
+{% get_current_language as active_language %}
+<li class="bw-nav__action dropdown-item">
+<form action="{{ language_url }}" method="post" class="vs-language-form">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <select name="language" data-native-select aria-label="{% translate 'Language' %}">
+        <option value="pt-br"{% if active_language == 'pt-br' %} selected{% endif %}>Português (Brasil)</option>
+        <option value="en"{% if active_language == 'en' %} selected{% endif %}>English</option>
+    </select>
+</form>
+<script src="{% static 'vs-language.js' %}" defer></script>
+</li>
+{% endif %}

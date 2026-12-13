@@ -81,7 +81,7 @@ from sounds.templatetags.bst_category import (
 from tags.models import SoundTag, Tag
 from tickets import TICKET_STATUS_CLOSED, TICKET_STATUS_NEW
 from tickets.models import Ticket, TicketComment
-from utils.cache import invalidate_template_cache, invalidate_user_template_caches
+from utils.cache import invalidate_localized_template_cache, invalidate_template_cache, invalidate_user_template_caches
 from utils.cdn import delete_cdn_symlink
 from utils.locations import locations_decorator
 from utils.mail import send_mail_template
@@ -1728,11 +1728,11 @@ class Sound(models.Model):
 
         for player_size in ["small", "middle", "big_no_info", "small_no_info", "minimal", "moderation"]:
             for is_authenticated in [True, False]:
-                invalidate_template_cache("bw_display_sound", sound_id, player_size, is_authenticated)
+                invalidate_localized_template_cache("bw_display_sound", sound_id, player_size, is_authenticated)
 
-        invalidate_template_cache("bw_sound_page", sound_id)
-        invalidate_template_cache("bw_sound_page_details", sound_id)
-        invalidate_template_cache("bw_sound_page_sidebar", sound_id)
+        invalidate_localized_template_cache("bw_sound_page", sound_id)
+        invalidate_localized_template_cache("bw_sound_page_details", sound_id)
+        invalidate_localized_template_cache("bw_sound_page_sidebar", sound_id)
 
     def invalidate_template_caches(self):
         self.invalidate_template_caches_static(self.id)
@@ -2268,6 +2268,8 @@ class LicenseSummaryMixin:
 
 
 class Pack(LicenseSummaryMixin, models.Model):
+    vs_original_key = models.CharField(max_length=6, blank=True, default="")
+    vs_r2_release = models.JSONField(default=dict, blank=True)
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     name = models.CharField(max_length=255)
     description = models.TextField(null=True, blank=True, default=None)
@@ -2374,21 +2376,26 @@ class Pack(LicenseSummaryMixin, models.Model):
         # This might need further investigation
         for player_size in ["small", "big"]:
             invalidate_template_cache("bw_display_pack", self.id, player_size)
-        invalidate_template_cache("bw_pack_stats", self.id)
+        invalidate_localized_template_cache("bw_pack_stats", self.id)
 
-    def get_attribution(self, sound_qs=None):
+    def get_attribution(self, sound_qs=None, archive_names=None):
         # If no queryset of sounds is provided, take it from the pack
         if sound_qs is None:
             sound_qs = self.sounds.filter(processing_state="OK", moderation_state="OK").select_related(
                 "user", "license"
             )
 
-        users = User.objects.filter(sounds__in=sound_qs).distinct()
+        users = User.objects.filter(sounds__in=sound_qs).order_by("pk").distinct()
         # Generate text file with license info
-        licenses = License.objects.filter(sound__pack=self).distinct()
+        licenses = License.objects.filter(sound__pack=self).order_by("pk").distinct()
+        archive_tracks = None
+        if archive_names:
+            sounds_by_id = {sound.pk: sound for sound in sound_qs}
+            archive_tracks = [(name, sounds_by_id[sound_id]) for sound_id, name in archive_names.items()]
         attribution = render_to_string(
             "sounds/multiple_sounds_attribution.txt",
-            dict(type="Pack", users=users, object=self, licenses=licenses, sound_list=sound_qs),
+            dict(type="Pack", users=users, object=self, licenses=licenses, sound_list=sound_qs,
+                 archive_tracks=archive_tracks),
         )
         return attribution
 
@@ -2790,3 +2797,63 @@ class SoundSimilarityVector(models.Model):
             "sound",
             "similarity_space_name",
         )  # one sounds.SoundSimilarityVector object per sound<>similarity_space_name combination
+
+
+class PackComment(models.Model):
+    pack = models.ForeignKey(Pack, on_delete=models.CASCADE, related_name="vs_comments")
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    comment = models.TextField()
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-created", "-pk")
+
+
+class PackRating(models.Model):
+    pack = models.ForeignKey(Pack, on_delete=models.CASCADE, related_name="vs_ratings")
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    rating = models.PositiveSmallIntegerField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=("pack", "user"), name="unique_vs_rating"),
+            models.CheckConstraint(condition=models.Q(rating__range=(1, 5)), name="valid_vs_rating"),
+        ]
+
+
+class CollectionPack(models.Model):
+    collection = models.ForeignKey("fscollections.Collection", on_delete=models.CASCADE, related_name="vs_memberships")
+    pack = models.ForeignKey(Pack, on_delete=models.CASCADE, related_name="collection_memberships")
+    user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=("collection", "pack"), name="unique_vs_collection")]
+
+
+class VSExport(models.Model):
+    r2_key = models.CharField(max_length=255, blank=True, default="")
+    pack = models.ForeignKey(Pack, on_delete=models.CASCADE)
+    key = models.CharField(max_length=64, unique=True)
+    semitones = models.SmallIntegerField()
+    state = models.CharField(max_length=12, default="queued")
+    updated = models.DateTimeField(auto_now=True)
+    tracks_done = models.PositiveIntegerField(default=0)
+    tracks_total = models.PositiveIntegerField(default=0)
+    cache_expires_at = models.DateTimeField(null=True, db_index=True)
+    last_downloaded_at = models.DateTimeField(null=True)
+
+
+class VSExportRequest(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    export = models.ForeignKey(VSExport, on_delete=models.CASCADE)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "export"], name="unique_vs_export_request")]
+
+
+class VSDownloadQueueItem(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    pack = models.ForeignKey(Pack, on_delete=models.CASCADE)
+    export = models.ForeignKey(VSExport, null=True, on_delete=models.CASCADE)
+    created = models.DateTimeField(auto_now_add=True)

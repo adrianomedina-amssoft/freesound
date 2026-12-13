@@ -243,10 +243,11 @@ class Profile(models.Model):
             f'{reverse("sounds-search")}?f=username:"{quote(self.user.username)}"&s=Date+added+(newest+first)&g=1&dp=1'
         )
 
-    def get_latest_packs_for_profile_page(self):
+    def get_latest_packs_for_profile_page(self, excluded_pack_ids=()):
         latest_pack_ids = (
             Pack.objects.filter(user=self.user, num_sounds__gt=0)
             .exclude(is_deleted=True)
+            .exclude(pk__in=excluded_pack_ids)
             .order_by("-last_updated")
             .values_list("id", flat=True)[0:15]
         )

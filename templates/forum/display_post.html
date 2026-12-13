@@ -1,3 +1,4 @@
+{% load i18n %}
 {% load bw_templatetags %}
 {% load smileys %}
 {% load flag_user %}
@@ -13,13 +14,13 @@
                 </div>
                 <div class="col-8 col-lg-7 col-xl-8">
                     <h6 class="ellipsis"><a href="{% url "account" post.author.username %}">{{ post.author.username }}</a></h6>
-                    <p class="text-grey no-margins">{{ post.author.profile.num_sounds|bw_intcomma }} sound{{ post.author.profile.num_sounds|pluralize }}</p>
-                    <p class="text-grey no-margins">{{ post.author.profile.num_posts|bw_intcomma }} post{{ post.author.profile.num_posts|pluralize }}</p>
+                    <p class="text-grey no-margins">{{ post.author.profile.num_sounds|bw_intcomma }} {% translate "sound" %}{{ post.author.profile.num_sounds|pluralize }}</p>
+                    <p class="text-grey no-margins">{{ post.author.profile.num_posts|bw_intcomma }} {% translate "post" %}{{ post.author.profile.num_posts|pluralize }}</p>
                     {% if show_moderator_info %}
-                        <p class="text-grey no-margins">{{ post.author.profile.num_comments|bw_intcomma }} comment{{ post.author.profile.num_comments|pluralize }}</p>
-                        <p class="text-grey no-margins">{{ post.author.profile.num_sound_downloads|bw_intcomma }} downloaded</p>
-                        <p class="text-grey no-margins">Account age: {{ post.author.date_joined|timesince }} ago</p>
-                        <p class="no-margins{% if post_delay_is_short %} bw-post__account-warning{% endif %}">Posted {{ post.author.date_joined|timesince:post.created }} after account creation</p>
+                        <p class="text-grey no-margins">{{ post.author.profile.num_comments|bw_intcomma }} {% translate "comment" %}{{ post.author.profile.num_comments|pluralize }}</p>
+                        <p class="text-grey no-margins">{{ post.author.profile.num_sound_downloads|bw_intcomma }} {% translate "downloaded" %}</p>
+                        <p class="text-grey no-margins">{% translate "Account age:" %} {{ post.author.date_joined|timesince }} {% translate "ago" %}</p>
+                        <p class="no-margins{% if post_delay_is_short %} bw-post__account-warning{% endif %}">{% translate "Posted" %} {{ post.author.date_joined|timesince:post.created }} {% translate "after account creation" %}</p>
                     {% endif %}
                 </div>
             </div>
@@ -28,30 +29,30 @@
             <div class="{% if show_action_icons %}between{% endif %}">
                 {% if show_post_location %}
                     <div class="v-spacing-1">
-                        <span class="text-light-grey">Found in: </span>
+                        <span class="text-light-grey">{% translate "Found in:" %} </span>
                         <a class="text-grey h-spacing-left-1 h-spacing-1" href="{{ post.thread.forum.get_absolute_url }}">{{ post.thread.forum.name }}</a>
                         > <a class="text-grey h-spacing-left-1" href="{% url "forums-thread" post.thread.forum.name_slug post.thread.id %}">{{ post.thread.title }}</a>
                     </div>
                 {% endif %}
                 <div class="bw-post__meta text-light-grey text-14 h-spacing-2">
-                    <span>{{ post.created|timesince }} ago</span>
+                    <span>{{ post.created|timesince }} {% translate "ago" %}</span>
                     {% if show_post_edited %}
-                        <span class="bw-post__edited">Edited: {{ post.modified|timesince }} ago</span>
+                        <span class="bw-post__edited">{% translate "Edited:" %} {{ post.modified|timesince }} {% translate "ago" %}</span>
                     {% endif %}
                 </div>
                 {% if show_action_icons %}
                 <div class="text-14">
                     <span class="padding-right-2">
-                        <a class="bw-link--grey" href="{% url "forums-reply-quote" post.thread.forum.name_slug post.thread.id post.id %}" title="Quote and reply" aria-label="Quote and reply"><i class="bw-icon-quote-reverse"></i><i class="bw-icon-quote"></i></a>
+                        <a class="bw-link--grey" href="{% url "forums-reply-quote" post.thread.forum.name_slug post.thread.id post.id %}" title="{% translate 'Quote and reply' %}" aria-label="{% translate 'Quote and reply' %}"><i class="bw-icon-quote-reverse"></i><i class="bw-icon-quote"></i></a>
                     </span>
                     {% if post.author == request.user or perms.forums.change_post %}
                     <span class="padding-right-2">
-                        <a class="bw-link--grey" href="{% url "forums-post-edit" post.id %}" title="Edit post" aria-label="Edit post"><i class="bw-icon-edit"></i></a>
+                        <a class="bw-link--grey" href="{% url "forums-post-edit" post.id %}" title="{% translate 'Edit post' %}" aria-label="{% translate 'Edit post' %}"><i class="bw-icon-edit"></i></a>
                     </span>
                     {% endif %}
                     {% if post.author == request.user or perms.forums.delete_post %}
                     <span class="padding-right-2">
-                        <a class="bw-link--grey cursor-pointer" data-toggle="confirmation-modal" data-modal-confirmation-title="Are you sure you want to delete this post?" data-modal-confirmation-url="{% url "forums-post-delete-confirm" post.id %}" title="Delete post" aria-label="Delete post"><i class="bw-icon-trash-filled"></i></a>
+                        <a class="bw-link--grey cursor-pointer" data-toggle="confirmation-modal" data-modal-confirmation-title="{% translate 'Are you sure you want to delete this post?' %}" data-modal-confirmation-url="{% url "forums-post-delete-confirm" post.id %}" title="{% translate 'Delete post' %}" aria-label="{% translate 'Delete post' %}"><i class="bw-icon-trash-filled"></i></a>
                     </span>
                     {% endif %}
                     {% if post_number > 0 %}
@@ -67,7 +68,7 @@
                     {{ highlighted_content|safe|truncatewords_html:70 }}
                 </div>
                 <div class="v-spacing-top-2">
-                    <a href="{% url 'forums-post' post.thread.forum.name_slug post.thread_id post.id %}">Read full post...</a>
+                    <a href="{% url 'forums-post' post.thread.forum.name_slug post.thread_id post.id %}">{% translate "Read full post..." %}</a>
                 </div>
             {% else %}
                 <div class="text-left text-black v-spacing-top-1">
@@ -82,9 +83,9 @@
             {% if show_report_actions %}
             <div class="between middle v-spacing-top-3">
                 {% if request.user.is_staff %}
-                    <div class="text-light-grey">Edit in the admin:
-                        <a class="text-grey" href="{% url "admin:forum_post_change" post.id %}">Post</a> |
-                        <a class="text-grey" href="{% url "admin:forum_thread_change" post.thread.id %}">Thread</a>
+                    <div class="text-light-grey">{% translate "Edit in the admin:" %}
+                        <a class="text-grey" href="{% url "admin:forum_post_change" post.id %}">{% translate "Post" %}</a> |
+                        <a class="text-grey" href="{% url "admin:forum_thread_change" post.thread.id %}">{% translate "Thread" %}</a>
                     </div>
                 {% else %}
                     <div></div>

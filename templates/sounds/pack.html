@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load i18n %}
 
 {% load static %}
 {% load tags %}
@@ -19,10 +19,10 @@
                     <div class="bw-sound-page__information word-wrap-break-word">
                         <div class="row middle">
                             <div class="col-10">
-                                <h1><span class="text-light-grey">Pack: </span>{{ pack.name }} </h1>
+                                <h1><span class="text-light-grey">{% translate "Pack:" %} </span>{{ pack.name }} </h1>
                             </div>
                         </div>
-                        <div class="middle v-spacing-top-2">{% bw_generic_stars pack.avg_rating %}<span class="text-grey h-spacing-left-1">{% if pack.num_ratings %}Pack sound's overall rating ({{ pack.num_ratings|formatnumber }}){% else %}Not enough ratings{% endif %}</span></div>
+                        <div class="middle v-spacing-top-2">{% bw_generic_stars pack.avg_rating %}<span class="text-grey h-spacing-left-1">{% if pack.num_ratings %}{% translate "Pack sound's overall rating (" %}{{ pack.num_ratings|formatnumber }}){% else %}{% translate "Not enough ratings" %}{% endif %}</span></div>
                         <div class="middle bw-sound-page__user v-spacing-top-5">
                             <div class="h-spacing-1 ellipsis">
                                 {% bw_user_avatar pack.user.profile.locations.avatar.M.url pack.user.username size=40 %}
@@ -34,9 +34,9 @@
                             {% if pack.user != request.user %}
                                 <div class="h-spacing-left-3">
                                     {% if is_following %}
-                                        <a class="no-hover btn-secondary" href="{% url 'unfollow-user' pack.user.username %}?next={{ next_path }}">Unfollow</a>
+                                        <a class="no-hover btn-secondary" href="{% url 'unfollow-user' pack.user.username %}?next={{ next_path }}">{% translate "Unfollow" %}</a>
                                     {% else %}
-                                        <a class="no-hover btn-inverse" href="{% url 'follow-user' pack.user.username %}?next={{ next_path }}">Follow</a>
+                                        <a class="no-hover btn-inverse" href="{% url 'follow-user' pack.user.username %}?next={{ next_path }}">{% translate "Follow" %}</a>
                                     {% endif %}
                                 </div>
                             {% endif %}
@@ -57,7 +57,7 @@
                             {% include "sounds/vs_mixer.html" %}
                         {% else %}
                         <div class="v-spacing-top-5">
-                            <div class="text-center text-18 text-light-grey v-spacing-3">Latest sounds in this pack</div>
+                            <div class="text-center text-18 text-light-grey v-spacing-3">{% translate "Latest sounds in this pack" %}</div>
                             {% if pack_sounds %}
                                 <div class="row">
                                     {% for sound in pack_sounds %}
@@ -67,12 +67,12 @@
                                     {% endfor %}
                                 </div>
                                 <div class="v-spacing-top-4 text-center">
-                                    <a class="no-hover" href="{{ pack.get_pack_sounds_in_search_url }}"><button class="btn-primary">See all sounds in this pack</button></a>
+                                    <a class="no-hover" href="{{ pack.get_pack_sounds_in_search_url }}"><button class="btn-primary">{% translate "See all sounds in this pack" %}</button></a>
                                 </div>
                             {% else %}
                                 <div class="text-center v-spacing-top-4">
-                                    <h5>No sounds... &#128543</h5>
-                                    <div class="text-grey v-spacing-top-1">Looks like {{ pack.name }} has no sounds yet</div>
+                                    <h5>{% translate "No sounds... &#128543" %}</h5>
+                                    <div class="text-grey v-spacing-top-1">{% translate "Looks like" %} {{ pack.name }} {% translate "has no sounds yet" %}</div>
                                 </div>
                             {% endif %}
                         </div>
@@ -88,24 +88,24 @@
                         </section>
                         {% if request.user == pack.user and pack.num_sounds_unpublished > 0 %}
                             <div class="v-spacing-top-6 text-red">
-                                {% bw_icon "notification" %}This pack has {{ pack.num_sounds_unpublished }} unpublished sound{{ pack.num_sounds_unpublished|pluralize }}
+                                {% bw_icon "notification" %}{% translate "This pack has" %} {{ pack.num_sounds_unpublished }} {% translate "unpublished sound" %}{{ pack.num_sounds_unpublished|pluralize }}
                             </div>
                         {% endif %}
                         {% if pack.num_sounds %}
                         <div class="v-spacing-top-6">
                             {% if request.user.is_authenticated %}
                                 {% if download_limit_reached %}
-                                <a class="no-hover btn-primary display-inline-block w-100 text-center opacity-050" href="javascript:void(0);" data-toggle="modal-default" data-modal-content-url="{% url 'download-limit-modal' %}?ajax=1" title="Daily download limit reached">{% if multitrack %}Baixar VS completo{% else %}Download pack{% endif %}</a>
+                                <a class="no-hover btn-primary display-inline-block w-100 text-center opacity-050" href="javascript:void(0);" data-toggle="modal-default" data-modal-content-url="{% url 'download-limit-modal' %}?ajax=1" title="{% translate 'Daily download limit reached' %}">{% if multitrack %}{% translate "Download full VS" %}{% else %}{% translate "Download pack" %}{% endif %}</a>
                                 {% else %}
-                                <a class="no-hover btn-primary display-inline-block w-100 text-center" href="{% url 'pack-download' pack.user.username pack.id %}" title="Download pack">{% if multitrack %}Baixar VS completo{% else %}Download pack{% endif %}</a>
+                                <a class="no-hover btn-primary display-inline-block w-100 text-center" href="{% url 'pack-download' pack.user.username pack.id %}" title="{% translate 'Download pack' %}">{% if multitrack %}{% translate "Download full VS" %}{% else %}{% translate "Download pack" %}{% endif %}</a>
                                 {% endif %}
                             {% else %}
-                                <a class="no-hover btn-primary display-inline-block w-100 text-center" href="{% url 'pack-download' pack.user.username pack.id %}" title="Login to download">{% if multitrack %}Baixar VS completo{% else %}Login to download{% endif %}</a>
+                                <a class="no-hover btn-primary display-inline-block w-100 text-center" href="{% url 'pack-download' pack.user.username pack.id %}" title="{% translate 'Login to download' %}">{% if multitrack %}{% translate "Download full VS" %}{% else %}{% translate "Login to download" %}{% endif %}</a>
                             {% endif %}
                         </div>
                         {% endif %}
                         {% if perms.pack.can_edit or pack.user == request.user %}
-                            <a class="no-hover btn-secondary display-inline-block w-100 text-center v-spacing-top-3" href="{% url 'pack-edit' pack.user.username pack.id %}" title="Edit pack">Edit pack</a>
+                            <a class="no-hover btn-secondary display-inline-block w-100 text-center v-spacing-top-3" href="{% url 'pack-edit' pack.user.username pack.id %}" title="{% translate 'Edit pack' %}">{% translate "Edit pack" %}</a>
                         {% endif %}
                         <div class="v-spacing-top-7">
                             <ol class="center">
@@ -116,15 +116,15 @@
                         </div>
 
                         <div id="share-link" class="v-spacing-top-5">
-                             <span class="text-grey">Share url: </span><br><input class="w-100" type="text" readonly value="{% absurl 'short-pack-link' pack.id %}" />
+                             <span class="text-grey">{% translate "Share url:" %} </span><br><input class="w-100" type="text" readonly value="{% absurl 'short-pack-link' pack.id %}" />
                         </div>
                         {% if geotags_in_pack_serialized %}
                             <div id="pack_geotags" class="v-spacing-top-6" data-map-loaded="false">
-                                <h5 class="padding-bottom-3">Geotags in this pack</h5>
+                                <h5 class="padding-bottom-3">{% translate "Geotags in this pack" %}</h5>
                                 <div id="static_map_wrapper"  class="map sidebar-map w-100 middle center cursor-pointer" data-pins="{{ geotags_in_pack_serialized }}"></div>
                                 <div id="map_canvas" class="map sidebar-map display-none w-100" data-geotags-url="{% url "geotags-for-pack-barray" pack.id %}"></div>
                                 <div class="v-spacing-top-2 center">
-                                    <a class="no-hover" href="{% url "pack-geotags" pack.user.username pack.id %}">See all geotags from this pack</a>
+                                    <a class="no-hover" href="{% url "pack-geotags" pack.user.username pack.id %}">{% translate "See all geotags from this pack" %}</a>
                                 </div>
                             </div>
                         {% endif %}

@@ -1,14 +1,16 @@
 {% extends "simple_page.html" %}
+{% load i18n %}
+
 {% load static %}
 {% load util %}
 {% load bw_templatetags %}
 
-{% block title %}Edit pack - {{ pack.name }}{% endblock %}
-{% block page-title %}Edit pack{% endblock %}
+{% block title %}{% translate "Edit pack -" %} {{ pack.name }}{% endblock %}
+{% block page-title %}{% translate "Edit pack" %}{% endblock %}
 
 {% block page-content %}
 <div class="v-spacing-5 v-spacing-top-2">
-    <p>You can specify a <b>name</b> for the pack, a <b>description</b>, and the <b>sounds</b> that are part of the pack. You can only add <b>sounds uploaded by you</b>. Also, take into account that sounds can <b>only belong to one pack</b>. If you are adding sounds that already belong to other packs, these will be removed from the previous packs.
+    <p>{% translate "You can specify a" %} <b>{% translate "name" %}</b> {% translate "for the pack, a" %} <b>{% translate "description" %}</b>{% translate ", and the" %} <b>{% translate "sounds" %}</b> {% translate "that are part of the pack. You can only add" %} <b>{% translate "sounds uploaded by you" %}</b>{% translate ". Also, take into account that sounds can" %} <b>{% translate "only belong to one pack" %}</b>{% translate ". If you are adding sounds that already belong to other packs, these will be removed from the previous packs." %}
 
     </p>
 </div>
@@ -27,13 +29,13 @@
             <div class="select-sounds-field v-spacing-5">
                 {{ form.added_sounds }}
                 {{ form.removed_sounds }}
-                <label>Sounds in pack (<span id="element-count">0</span>)</label>
+                <label>{% translate "Sounds in pack (" %}<span id="element-count">0</span>)</label>
                 <div class="between middle no-gutters v-spacing-top-4">
                     <div class="input-wrapper w-100" style="max-width: 250px;">
-                        <i class="bw-icon-search input-icon"></i><input id="sounds-search" type="search" placeholder="Search in pack..." role="searchbox" autocomplete="off">
+                        <i class="bw-icon-search input-icon"></i><input id="sounds-search" type="search" placeholder="{% translate 'Search in pack...' %}" role="searchbox" autocomplete="off">
                     </div>
                     <div class="no-wrap browse__search-overview-sorter" id="sort-container">
-                        <label class="text-light-grey d-none d-md-inline">Sort by:</label>
+                        <label class="text-light-grey d-none d-md-inline">{% translate "Sort by:" %}</label>
                         <select id="sort-select">
                             {% for key, option in sort_options.items %}
                                 <option value="{{ key }}" {% if key == current_sort %}selected{% endif %}>{{ option.label }}</option>
@@ -47,10 +49,10 @@
                     <div id="sounds-pagination" class="v-spacing-top-3"></div>
                 </div>
                 <div class="v-spacing-top-4">
-                    <button type="button" class="btn-inverse" data-toggle="add-sounds-modal" data-modal-url="{% url 'add-sounds-modal-pack' pack.id %}">{% bw_icon 'plus' %}Add sounds</button>
+                    <button type="button" class="btn-inverse" data-toggle="add-sounds-modal" data-modal-url="{% url 'add-sounds-modal-pack' pack.id %}">{% bw_icon 'plus' %}{% translate "Add sounds" %}</button>
                 </div>
             </div>
-            <button class="btn-primary w-100">Save pack</button>
+            <button class="btn-primary w-100">{% translate "Save pack" %}</button>
         </form>
     </div>
 </div>

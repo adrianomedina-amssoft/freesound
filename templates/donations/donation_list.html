@@ -1,10 +1,12 @@
 {% extends "simple_page.html" %}
+{% load i18n %}
+
 {% load static %}
 {% load bw_templatetags %}
 {% load display_user %}
 
-{% block title %}Donations{% endblock %}
-{% block page-title %}List of donations{% endblock %}
+{% block title %}{% translate "Donations" %}{% endblock %}
+{% block page-title %}{% translate "List of donations" %}{% endblock %}
 
 {% block page-content %}
     <div class="bw-donate">

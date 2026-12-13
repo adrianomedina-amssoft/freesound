@@ -34,13 +34,14 @@ from django.apps import apps
 from django.conf import settings
 from django.contrib.auth.models import Group, User
 from django.urls import reverse
+from django.utils.translation import gettext
 
 from geotags.models import GeoTag
 from utils.audioprocessing import get_sound_type
 from utils.cache import invalidate_user_template_caches
 from utils.cdn import create_cdn_symlink
 from utils.filesystem import md5file, remove_directory, remove_directory_if_empty
-from utils.forms import filename_has_valid_extension
+from utils.forms import filename_has_valid_extension, is_mp3_audio
 from utils.mirror_files import (
     copy_sound_to_mirror_locations,
     remove_empty_user_directory_from_mirror_locations,
@@ -165,6 +166,10 @@ def create_sound(
     sound.user = user
     sound.original_filename = sound_fields["name"]
     sound.original_path = sound_fields["dest_path"]
+    if settings.ALLOWED_AUDIOFILE_EXTENSIONS == ["mp3"] and (
+        not filename_has_valid_extension(sound.original_path) or not is_mp3_audio(sound.original_path)
+    ):
+        raise NoAudioException()
     if "bst_category" in sound_fields:
         sound.bst_category = sound_fields["bst_category"]
     try:
@@ -198,6 +203,11 @@ def create_sound(
             _remove_user_uploads_folder_if_empty(sound.user)
 
             raise AlreadyExistsException(msg)
+
+    from sounds import vs_r2
+
+    if sound_fields.get("pack") and vs_r2.enabled() and sound.type == "mp3":
+        vs_r2.store_original(sound.original_path)
 
     # 2 save
     sound.save()
@@ -454,10 +464,14 @@ def validate_input_csv_file(csv_header, csv_lines, sounds_base_dir, username=Non
                         src_path = os.path.realpath(os.path.join(sounds_base_real, audio_filename))
                         if os.path.commonpath([sounds_base_real, src_path]) != sounds_base_real:
                             line_errors["audio_filename"] = "audio_filename must be a single filename."
-                        elif not os.path.exists(src_path):
+                        elif not os.path.isfile(src_path):
                             line_errors["audio_filename"] = (
                                 "Audio file does not exist. This should be the name of "
                                 "one of the audio files you previously uploaded."
+                            )
+                        elif settings.ALLOWED_AUDIOFILE_EXTENSIONS == ["mp3"] and not is_mp3_audio(src_path):
+                            line_errors["audio_filename"] = gettext(
+                                "Upload a valid MP3 file. Convert other formats to MP3 before uploading."
                             )
                         else:
                             if src_path in filenames_to_describe:

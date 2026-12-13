@@ -99,13 +99,11 @@ function advancedSearchOptionsIsVisible() {
 }
 
 function updateToggleAdvancedSearchOptionsText() {
-  if (advancedSearchOptionsIsVisible()) {
-    toggleAdvancedSearchOptionsElement.innerHTML =
-      'Hide advanced search options';
-  } else {
-    toggleAdvancedSearchOptionsElement.innerHTML =
-      'Show advanced search options';
-  }
+  const expanded = advancedSearchOptionsIsVisible();
+  toggleAdvancedSearchOptionsElement.setAttribute('aria-expanded', String(expanded));
+  toggleAdvancedSearchOptionsElement.textContent = expanded
+    ? toggleAdvancedSearchOptionsElement.dataset.hideLabel
+    : toggleAdvancedSearchOptionsElement.dataset.showLabel;
 }
 
 function showAdvancedSearchOptions() {
@@ -224,16 +222,6 @@ bindClusteringRadioButtonsSubmit();
 document.addEventListener('async_section_loaded', () =>
   bindClusteringRadioButtonsSubmit()
 );
-
-document.body.addEventListener('keydown', evt => {
-  const ENTER_KEY = 13;
-  if (evt.keyCode === ENTER_KEY) {
-    // If ENTER key is pressed and search form is visible, trigger form submission
-    if (searchFormIsVisible()) {
-      searchFormElement.submit();
-    }
-  }
-});
 
 var searchPageNavbarForm = document.getElementById('search-page-navbar-form');
 if (searchPageNavbarForm !== null) {

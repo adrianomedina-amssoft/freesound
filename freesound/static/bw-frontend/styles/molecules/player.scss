@@ -319,6 +319,17 @@
   align-items: center;
   gap: .5rem;
 }
+.vs-stem__controls {
+  display: flex;
+  gap: .25rem;
+}
+.vs-stem__controls button {
+  min-width: 44px;
+  min-height: 28px;
+  padding: .25rem .5rem;
+  font-size: .75rem;
+  line-height: 1.2;
+}
 .vs-stem__wave {
   position: relative;
   min-height: 44px;
@@ -340,6 +351,177 @@
 }
 #vs-position {
   accent-color: $player-playhead;
+}
+#vs-detail #faixas,
+#vs-detail .vs-stem {
+  scroll-margin-top: 6rem;
+}
+.vs-main-wave img {
+  height: clamp(4rem, 13vw, 10rem);
+}
+.vs-transport {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .4rem;
+  margin-top: .65rem;
+}
+.vs-transport button {
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  padding: .4rem .65rem;
+}
+.vs-transport .btn-secondary {
+  background: rgba($navy-light-grey, .14);
+  color: inherit;
+}
+.vs-transport .btn-secondary:hover:not(:disabled) {
+  background: rgba($navy-light-grey, .32);
+}
+.vs-transport [data-play] {
+  min-width: 8rem;
+}
+.vs-transport--pitch {
+  flex-direction: column;
+}
+.vs-pitch-controls {
+  display: inline-flex;
+  border: 1px solid rgba($navy-light-grey, .45);
+  border-radius: 2rem;
+}
+.vs-pitch-controls .btn-secondary {
+  border-radius: 0;
+}
+.vs-pitch-controls button:first-child {
+  border-radius: 2rem 0 0 2rem;
+}
+.vs-pitch-controls button:last-child {
+  border-radius: 0 2rem 2rem 0;
+}
+.vs-pitch-controls [data-pitch-reset] {
+  min-width: 8.5rem;
+  border-inline: 1px solid rgba($navy-light-grey, .45);
+  font-variant-numeric: tabular-nums;
+}
+.vs-transport [data-pitch-status]:empty {
+  display: none;
+}
+.vs-transport [data-pitch-announcement] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.vs-transport button[aria-pressed="true"] {
+  background: $red;
+  color: $primary-button-font-color;
+}
+.vs-transport output {
+  min-width: 5rem;
+  font-variant-numeric: tabular-nums;
+}
+.vs-card-heading,
+.vs-song-heading {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.vs-artwork {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 4rem;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: .5rem;
+  background: rgba($navy-light-grey, .24);
+}
+.vs-artwork img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.vs-song-heading {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(.75rem, 3vw, 2rem);
+  border-radius: .75rem;
+  background: rgba($navy-light-grey, .12);
+}
+.vs-song-heading .vs-artwork {
+  width: clamp(4rem, 22vw, 12rem);
+}
+.vs-song-heading h1 {
+  overflow-wrap: anywhere;
+}
+.vs-song-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+  opacity: .48;
+  filter: blur(32px) saturate(1.35);
+  transform: scale(1.12);
+  mask-image: linear-gradient(to right, #000 5%, rgba(#000, .6) 32%, transparent 85%);
+}
+#vs-information [hidden] {
+  display: none !important;
+}
+#vs-information [data-vs-tabs] ul {
+  display: flex;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  gap: .5rem;
+  flex-wrap: wrap;
+}
+#vs-information [data-vs-tabs] button {
+  display: inline-flex;
+  align-items: center;
+  gap: .375rem;
+  background: transparent;
+  color: inherit;
+  padding: .5rem;
+  border-bottom: 2px solid transparent;
+}
+#vs-information [data-vs-tabs] [aria-selected="true"] {
+  border-bottom-color: $red;
+}
+#vs-information [role="tabpanel"],
+#vs-information #comentarios,
+#vs-information #interacoes {
+  scroll-margin-top: 6rem;
+}
+.vs-facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .8fr);
+  max-width: 26rem;
+  gap: .5rem 1rem;
+  padding-top: .75rem;
+  border-top: 1px solid rgba($navy-light-grey, .35);
+}
+.vs-facts dd {
+  margin: 0;
+  font-weight: 600;
+}
+.vs-publisher {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 .75rem;
+}
+.vs-follow-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  white-space: nowrap;
 }
 @media (max-width: 575.98px) {
   .vs-stem { grid-template-columns: minmax(0, 1fr) auto; }

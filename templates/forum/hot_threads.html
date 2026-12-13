@@ -1,9 +1,9 @@
-{% extends "simple_page.html" %}
+{% extends "simple_page.html" %}{% load i18n %}
 {% load bw_templatetags %}
 {% load display_forum_objects %}
 
-{% block title %}Hot Forum threads{% endblock %}
-{% block page-title %}Freesound Forums{% endblock %}
+{% block title %}{% translate "Hot Forum threads" %}{% endblock %}
+{% block page-title %}{% translate "Free VS Gospel Forums" %}{% endblock %}
 
 {% block page-content %}
     {% include 'forum/main_forums_navbar.html' %}

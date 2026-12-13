@@ -1,17 +1,18 @@
-{% load bw_templatetags %}
+{% load license_i18n %}
+{% load i18n %}{% load bw_templatetags %}
 {% load util %}
 {% load cache %}
-{% cache 3600 bw_pack_stats pack.id %}
+{% get_current_language as LANGUAGE_CODE %}{% cache 3600 bw_pack_stats pack.id LANGUAGE_CODE %}
 <div>
     <ol>
         <li class="v-spacing-3">
-            {% bw_icon 'wave' 'text-light-grey' %} <a class="text-19 bw-link--black" title="This pack has {{ pack.num_sounds|bw_intcomma }} sound{{ pack.num_sounds|pluralize }}"  href="{% url "sounds-search" %}?f=pack_grouping:{{ pack.pack_filter_value }}&s=Date+added+(newest+first)&g=1" >{{ pack.num_sounds|formatnumber }} sound{{ pack.num_sounds|pluralize }}</a>
+            {% bw_icon 'wave' 'text-light-grey' %} <a class="text-19 bw-link--black" title="This pack has {{ pack.num_sounds|bw_intcomma }} sound{{ pack.num_sounds|pluralize }}"  href="{% url "sounds-search" %}?f=pack_grouping:{{ pack.pack_filter_value }}&s=Date+added+(newest+first)&g=1" >{{ pack.num_sounds|formatnumber }} {% translate "sound" %}{{ pack.num_sounds|pluralize }}</a>
         </li>
         <li class="v-spacing-3">
             {% bw_icon 'clock' 'text-light-grey' %} <span class="text-19" title="The sounds of this pack together account for {{ pack.get_total_pack_sounds_length|smart_duration_with_units }} of audio">{{ pack.get_total_pack_sounds_length|smart_duration_with_units }}</span>
         </li>
         <li class="v-spacing-3">
-            {% bw_icon 'download' 'text-light-grey' %}<a class="text-19 bw-link--black" title="This pack has been downloaded {{ pack.num_downloads|bw_intcomma }} time{{ pack.num_downloads|pluralize }}"  href="javascript:void(0);" data-toggle="modal-default" data-modal-content-url="{% url 'pack-downloaders' pack.user.username pack.id %}?ajax=1" data-modal-activation-param="downloaders">{{ pack.num_downloads|formatnumber }} download{{ pack.num_downloads|pluralize }}</a>
+            {% bw_icon 'download' 'text-light-grey' %}<a class="text-19 bw-link--black" title="This pack has been downloaded {{ pack.num_downloads|bw_intcomma }} time{{ pack.num_downloads|pluralize }}"  href="javascript:void(0);" data-toggle="modal-default" data-modal-content-url="{% url 'pack-downloaders' pack.user.username pack.id %}?ajax=1" data-modal-activation-param="downloaders">{{ pack.num_downloads|formatnumber }} {% translate "download" %}{{ pack.num_downloads|pluralize }}</a>
         </li>
     </ol>
 </div>
@@ -19,6 +20,6 @@
     {% bw_icon pack.license_bw_icon_name 'text-light-grey text-30' %} <span class="text-20 h-spacing-left-2">{{ pack.license_summary_name_and_id.0 }}</span>
 </div>
 <div class="text-grey v-spacing-top-1">
-    {{ pack.license_summary_text|safe }} {% if pack.license_summary_deed_url %}<a href="{{ pack.license_summary_deed_url }}" target="_blank" class="bw-link--black">More...</a>{% endif %}
+    {{ pack.license_summary|license_preview|safe }} {% if pack.license_summary_deed_url %}<a href="{{ pack.license_summary_deed_url }}" target="_blank" class="bw-link--black">{% translate "More..." %}</a>{% endif %}
 </div>
 {% endcache %}

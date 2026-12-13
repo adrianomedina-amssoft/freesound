@@ -1,3 +1,4 @@
+{% load i18n %}
 {% load rss %}
 {% load util %}
 {% get_rss rss_url as rss %}
@@ -16,8 +17,8 @@
                                     {{entry.summary_custom}}
                                 </p>
                                 <div class="center">
-                                    <a class="no-hover btn-primary h-spacing-2" href="{{ entry.link }}">Read more</a>
-                                    <a class="no-hover btn-inverse" href="https://blog.freesound.org">Go to the blog</a>
+                                    <a class="no-hover btn-primary h-spacing-2" href="{{ entry.link }}">{% translate "Read more" %}</a>
+                                    <a class="no-hover btn-inverse" href="https://blog.freesound.org">{% translate "Go to the blog" %}</a>
                                 </div>
                             </div>
                         </div>

@@ -4,6 +4,7 @@ import re
 
 import dj_database_url
 import sentry_sdk
+from django.utils.translation import gettext_noop
 from sentry_sdk.integrations.django import DjangoIntegration
 
 # -------------------------------------------------------------------------------
@@ -244,7 +245,7 @@ ALLOWED_EMAILS: list[str] = []
 
 # Email subjects
 EMAIL_SUBJECT_PREFIX = "[freesound]"
-EMAIL_SUBJECT_ACTIVATION_LINK = "Your activation link"
+EMAIL_SUBJECT_ACTIVATION_LINK = gettext_noop("Your activation link")
 EMAIL_SUBJECT_USERNAME_REMINDER = "Username reminder"
 EMAIL_SUBJECT_EMAIL_CHANGED = "Email address changed"
 EMAIL_SUBJECT_USER_SPAM_REPORT = "Spam/offensive report for user"
@@ -337,6 +338,11 @@ USERFLAG_THRESHOLD_FOR_AUTOMATIC_BLOCKING = 6
 
 # Daily download limit
 MAX_DOWNLOADS_PER_DAY = 200
+
+VS_EXPORT_CACHE_PERCENT = int(os.environ.get("FREEVS_EXPORT_CACHE_PERCENT", "10"))
+VS_EXPORT_MIN_FREE_PERCENT = int(os.environ.get("FREEVS_EXPORT_MIN_FREE_PERCENT", "15"))
+if not (1 <= VS_EXPORT_CACHE_PERCENT <= 99 and 1 <= VS_EXPORT_MIN_FREE_PERCENT <= 99):
+    raise ValueError("FREEVS_EXPORT_CACHE_PERCENT and FREEVS_EXPORT_MIN_FREE_PERCENT must be integers from 1 to 99.")
 DOWNLOAD_LIMIT_MESSAGE = "You have reached the download limit. Come back tomorrow to download more sounds."
 
 # Supported audio formats
@@ -947,6 +953,21 @@ MAX_FEATURED_SOUNDS_PER_COLLECTION = 6
 # Import local settings
 # Important: place settings which depend on other settings potentially modified in local_settings.py BELOW the import
 from .local_settings import *  # noqa: F403
+
+if ROOT_URLCONF == "deployment_urls":
+    USE_I18N = True
+    EMAIL_SUBJECT_PREFIX = "[Free VS Gospel]"
+    LANGUAGE_CODE = "pt-br"
+    LANGUAGES = [("pt-br", "Português (Brasil)"), ("en", "English")]
+    LANGUAGE_COOKIE_AGE = 365 * 24 * 60 * 60
+    LANGUAGE_COOKIE_SECURE = SESSION_COOKIE_SECURE
+    LANGUAGE_COOKIE_HTTPONLY = True
+    LANGUAGE_COOKIE_SAMESITE = "Lax"
+    LOCALE_PATHS = [os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "locale"))]
+    MIDDLEWARE.insert(
+        MIDDLEWARE.index("django.middleware.common.CommonMiddleware"),
+        "freesound.middleware.SiteLocaleMiddleware",
+    )
 
 # -------------------------------------------------------------------------------
 # Resolve the API default using the final site setting, preserving explicit overrides.

@@ -19,6 +19,7 @@
 #
 
 from django import forms
+from django.utils.translation import gettext_lazy
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.db import transaction
@@ -96,7 +97,7 @@ class SelectCollectionForm(forms.Form):
         collection_to_use = self.cleaned_data["resolved_collection"]
         if collection_to_use is None:
             collection_to_use, _ = Collection.objects.get_or_create(
-                name="My bookmarks", user=self.user_saving_sound, is_default_collection=True
+                user=self.user_saving_sound, is_default_collection=True, defaults={"name": "My bookmarks"}
             )
 
         featured_skipped = collection_to_use.add_sound(
@@ -109,7 +110,7 @@ class SelectCollectionForm(forms.Form):
         try:
             sound = Sound.public.get(id=self.sound_id)
         except Sound.DoesNotExist:
-            raise forms.ValidationError("Unexpected errors occured while handling the sound.")
+            raise forms.ValidationError(gettext_lazy("Unexpected errors occured while handling the sound."))
         try:
             if clean_data["use_last_collection"]:
                 # Alt-click targets the collection of the user's most recent surviving addition.
@@ -121,10 +122,10 @@ class SelectCollectionForm(forms.Form):
                 )
                 if last_added is None:
                     # The user has no sounds in a collection. They must choose one.
-                    raise forms.ValidationError("Could not determine which collection to use.")
+                    raise forms.ValidationError(gettext_lazy("Could not determine which collection to use."))
                 collection = last_added.collection
             elif not clean_data.get("collection"):
-                raise forms.ValidationError("Please select or create a collection.")
+                raise forms.ValidationError(gettext_lazy("Please select or create a collection."))
             elif clean_data["collection"] == "-1":
                 # Save to "My Bookmarks"
                 collection = Collection.objects.filter(user=self.user_saving_sound, is_default_collection=True).first()
@@ -132,23 +133,25 @@ class SelectCollectionForm(forms.Form):
                 try:
                     collection = Collection.objects.get(id=clean_data["collection"])
                 except (Collection.DoesNotExist, ValueError):
-                    raise forms.ValidationError("This collection does not exist.")
+                    raise forms.ValidationError(gettext_lazy("This collection does not exist."))
 
         except KeyError:
-            raise forms.ValidationError("The chosen collection is not valid.")
+            raise forms.ValidationError(gettext_lazy("The chosen collection is not valid."))
         if collection is not None:
             # Re-check that the user has permission to add to this collection, this permission may have
             # changed since the operation started, or if the user uses "add to last collection" and they've
             # since been removed
             if not collection.user_is_owner_or_maintainer(self.user_saving_sound):
-                raise forms.ValidationError("You do not have permission to edit this collection.")
-            if collection.num_sounds >= settings.MAX_SOUNDS_PER_COLLECTION:
+                raise forms.ValidationError(gettext_lazy("You do not have permission to edit this collection."))
+            if settings.ROOT_URLCONF == "deployment_urls":
+                collection.check_track_limit(added=[sound.pk])
+            elif collection.num_sounds >= settings.MAX_SOUNDS_PER_COLLECTION:
                 raise forms.ValidationError(
                     f"The chosen collection has reached the maximum number of sounds allowed ({settings.MAX_SOUNDS_PER_COLLECTION})"
                 )
             # Pending/refused sounds also occupy the unique (sound, collection) slot.
             if CollectionSound.objects.filter(collection=collection, sound=sound).exists():
-                raise forms.ValidationError("This sound already exists in this collection")
+                raise forms.ValidationError(gettext_lazy("This sound already exists in this collection"))
         clean_data["resolved_collection"] = collection
         return clean_data
 
@@ -202,18 +205,19 @@ class CollectionEditForm(forms.ModelForm):
         cleaned_data = super().clean()
         if not self.is_owner and not self.is_maintainer:
             self.add_error(
-                field=None, error=forms.ValidationError("You don't have permissions to edit this collection")
+                field=None, error=forms.ValidationError(gettext_lazy("You don't have permissions to edit this collection"))
             )
             return cleaned_data
 
-        if cleaned_data["name"] != self.instance.name:
-            if Collection.objects.filter(user=self.instance.user, name=cleaned_data["name"]).exists():
-                self.add_error("name", forms.ValidationError("You already have a collection with this name"))
-            elif cleaned_data["name"].lower() == "my bookmarks":
+        name = cleaned_data.get("name")
+        if name is not None and name != self.instance.name:
+            if Collection.objects.filter(user=self.instance.user, name=name).exists():
+                self.add_error("name", forms.ValidationError(gettext_lazy("You already have a collection with this name")))
+            elif name.lower() == "my bookmarks":
                 self.add_error(
                     "name",
                     forms.ValidationError(
-                        "This collection name is reserved for your personal default collection. Please choose another one."
+                        gettext_lazy("This collection name is reserved for your personal default collection. Please choose another one.")
                     ),
                 )
 
@@ -237,7 +241,7 @@ class CollectionEditForm(forms.ModelForm):
         valid_added_ids = set(Sound.public.filter(id__in=added).values_list("id", flat=True))
         invalid_added_ids = added - valid_added_ids
         if invalid_added_ids:
-            self.add_error("added_sounds", forms.ValidationError("Some sounds to add are invalid."))
+            self.add_error("added_sounds", forms.ValidationError(gettext_lazy("Some sounds to add are invalid.")))
             added = valid_added_ids
             cleaned_data["added_sounds"] = added
 
@@ -266,6 +270,9 @@ class CollectionEditForm(forms.ModelForm):
             collection = super().save(commit=False)
             sounds_to_add = self.cleaned_data["added_sounds"]
             sounds_to_remove = self.cleaned_data["removed_sounds"]
+            if settings.ROOT_URLCONF == "deployment_urls":
+                locked = Collection.objects.select_for_update().get(pk=collection.pk)
+                locked.check_track_limit(added=sounds_to_add, removed=sounds_to_remove)
 
             if sounds_to_add:
                 CollectionSound.objects.bulk_create(
@@ -335,7 +342,7 @@ class CollectionEditFormAsMaintainer(CollectionEditForm):
         cleaned_data["maintainers"] = set(self.instance.maintainers.values_list("id", flat=True))
         for field in CollectionEditForm.Meta.fields:
             if cleaned_data[field] != getattr(self.instance, field):
-                self.add_error(field, forms.ValidationError("You don't have permissions to edit this field"))
+                self.add_error(field, forms.ValidationError(gettext_lazy("You don't have permissions to edit this field")))
         return cleaned_data
 
 
@@ -354,22 +361,24 @@ class CreateCollectionForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         self.user = kwargs.pop("user", None)
         super().__init__(*args, **kwargs)
-        self.fields["name"].widget.attrs["placeholder"] = "Fill in the name for the new collection"
+        self.fields["name"].widget.attrs["placeholder"] = gettext_lazy("Fill in the name for the new collection")
         self.fields["name"].widget.attrs["autocomplete"] = "off"
-        self.fields["description"].widget.attrs["placeholder"] = "Write a description for the new collection"
+        self.fields["description"].widget.attrs["placeholder"] = gettext_lazy("Write a description for the new collection")
         self.fields["public"].label = "Visibility"
 
     def clean(self):
-        if Collection.objects.filter(user=self.user, name=self.cleaned_data["name"]).exists():
-            raise forms.ValidationError("You already have a collection with this name")
-        return super().clean()
+        cleaned_data = super().clean()
+        name = cleaned_data.get("name")
+        if name is not None and Collection.objects.filter(user=self.user, name=name).exists():
+            raise forms.ValidationError(gettext_lazy("You already have a collection with this name"))
+        return cleaned_data
 
 
 class MaintainerForm(forms.Form):
     maintainer = forms.CharField(
         widget=TextInput(
             attrs={
-                "placeholder": "Please type the exact usernames separated by commas, then press Enter to search",
+                "placeholder": gettext_lazy("Please type the exact usernames separated by commas, then press Enter to search"),
                 "autocomplete": "off",
             }
         ),
@@ -390,7 +399,7 @@ class MaintainerForm(forms.Form):
             try:
                 new_maintainer = User.objects.get(username=username)
                 if new_maintainer in self.collection.maintainers.all():
-                    raise forms.ValidationError("The user is already a maintainer")
+                    raise forms.ValidationError(gettext_lazy("The user is already a maintainer"))
             except User.DoesNotExist:
-                raise forms.ValidationError("The user does not exist")
+                raise forms.ValidationError(gettext_lazy("The user does not exist"))
         return super().clean()

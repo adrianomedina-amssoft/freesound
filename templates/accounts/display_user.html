@@ -1,4 +1,4 @@
-{% load util %}
+{% load i18n %}{% load util %}
 {% load bw_templatetags %}
 
 {% if size == 'comment' %}
@@ -8,7 +8,7 @@
         </div>
         <div class="h-spacing-left-1">
             <a href="{% url 'account' user.username %}">{{ user.username | truncate_string:15 }}</a>
-            <p class="text-grey">{{ comment_created|timesince }} ago</p>
+            <p class="text-grey">{{ comment_created|timesince }} {% translate "ago" %}</p>
         </div>
     </div>
 {% elif size == 'basic' %}
@@ -21,8 +21,8 @@
                 <a href="{% url "account" user.username %}">{{ user.username }}</a>
             </div>
             <div class="ellipsis text-light-grey">
-                {{user.profile.num_sounds|bw_intcomma}} sound{{user.profile.num_sounds|pluralize}}<span class="h-spacing-1 h-spacing-left-1">·</span>
-                {{user.profile.num_posts|bw_intcomma}} post{{user.profile.num_posts|pluralize}}
+                {{user.profile.num_sounds|bw_intcomma}} {% translate "sound" %}{{user.profile.num_sounds|pluralize}}<span class="h-spacing-1 h-spacing-left-1">·</span>
+                {{user.profile.num_posts|bw_intcomma}} {% translate "post" %}{{user.profile.num_posts|pluralize}}
             </div>
         </div>
     </div>
@@ -35,16 +35,16 @@
             <div class="padding-left-3">
                 <div><a href="{% url 'account' user.username %}">{{ user.username | truncate_string:15 }}</a></div>
                 <div class="text-grey">
-                    {{user.profile.num_sounds|bw_intcomma}} sound{{user.profile.num_sounds|pluralize}}<span class="h-spacing-1 h-spacing-left-1">·</span>
-                    {{user.profile.num_posts|bw_intcomma}} post{{user.profile.num_posts|pluralize}}
+                    {{user.profile.num_sounds|bw_intcomma}} {% translate "sound" %}{{user.profile.num_sounds|pluralize}}<span class="h-spacing-1 h-spacing-left-1">·</span>
+                    {{user.profile.num_posts|bw_intcomma}} {% translate "post" %}{{user.profile.num_posts|pluralize}}
                 </div>
             </div>
         </div>
         <div class="col-3 v-spacing-top-1 text-right">
             {% if is_followed_by_request_user %}
-                <a class="no-hover btn-primary" href="{% url 'unfollow-user' user.username %}?next={{ next_path }}">Unfollow</a>
+                <a class="no-hover btn-primary" href="{% url 'unfollow-user' user.username %}?next={{ next_path }}">{% translate "Unfollow" %}</a>
             {% else %}
-                <a class="no-hover btn-inverse btn-profile-adapt" href="{% url 'follow-user' user.username %}?next={{ next_path }}">Follow</a>
+                <a class="no-hover btn-inverse btn-profile-adapt" href="{% url 'follow-user' user.username %}?next={{ next_path }}">{% translate "Follow" %}</a>
             {% endif %}
         </div>
     </div>

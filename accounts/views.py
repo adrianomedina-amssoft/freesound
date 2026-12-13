@@ -28,7 +28,10 @@ import os
 import tempfile
 import time
 import uuid
+from urllib.parse import parse_qsl, urlencode, urlsplit
 
+from django.utils.translation import gettext, gettext_lazy
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import logout
@@ -269,7 +272,7 @@ def check_username(request):
     username_field = UsernameField()
     if username:
         try:
-            username_field.run_validators(username)
+            username = username_field.clean(username)
             # If the validator passes, check if the username is indeed available
             username_valid = not username_taken_by_other_user(username)
         except ValidationError:
@@ -351,7 +354,7 @@ def registration_modal(request):
                 "accounts/modal_registration.html",
                 {
                     "registration_form": RegistrationForm(),
-                    "rate_limit_error": "Too many registration attempts. Please wait a moment and try again.",
+                    "rate_limit_error": gettext_lazy("Too many registration attempts. Please wait a moment and try again."),
                 },
             )
         form = RegistrationForm(request.POST)
@@ -359,7 +362,7 @@ def registration_modal(request):
             try:
                 user = form.save()
             except IntegrityError:
-                form.add_error(None, "Unable to create this account. Please try again.")
+                form.add_error(None, gettext_lazy("Unable to create this account. Please try again."))
                 if form.has_error("email1") and "email2" in form.data:
                     post_data = form.data.copy()
                     post_data["email2"] = ""
@@ -369,17 +372,19 @@ def registration_modal(request):
             # If the form is valid we will return a JSON response with the URL where
             # the user should be redirected (a URL which will include the "Almost done" message). The browser
             # will then take this URL and redirect the user.
-            next_param = request.GET.get("next", None)
-            if next_param is not None:
-                return JsonResponse(
-                    {
-                        "redirectURL": next_param + "?feedbackRegistration=1"
-                        if "?" not in next_param
-                        else next_param + "&feedbackRegistration=1"
-                    }
-                )
-            else:
-                return JsonResponse({"redirectURL": reverse("front-page") + "?feedbackRegistration=1"})
+            target = request.GET.get("next", "").strip()
+            if not url_has_allowed_host_and_scheme(
+                target, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+            ):
+                target = reverse("front-page")
+            parts = urlsplit(target)
+            query = [
+                (key, value)
+                for key, value in parse_qsl(parts.query, keep_blank_values=True)
+                if key != "feedbackRegistration"
+            ]
+            query.append(("feedbackRegistration", "1"))
+            return JsonResponse({"redirectURL": parts._replace(query=urlencode(query)).geturl()})
         else:
             # If the form is NOT valid we return the Django rendered HTML version of the
             # registration modal (which includes the form and error messages) so the browser can show the updated
@@ -424,7 +429,9 @@ def send_activation(user):
         "hash": token,
         "pw_reset_timeout_days": int(settings.PASSWORD_RESET_TIMEOUT / (60 * 60 * 24)),
     }
-    send_mail_template(settings.EMAIL_SUBJECT_ACTIVATION_LINK, "emails/email_activation.txt", tvars, user_to=user)
+    send_mail_template(
+        gettext(settings.EMAIL_SUBJECT_ACTIVATION_LINK), "emails/email_activation.txt", tvars, user_to=user
+    )
 
 
 def resend_activation(request):
@@ -450,7 +457,7 @@ def edit_email_settings(request):
         if form.is_valid():
             email_type_ids = form.cleaned_data["email_types"]
             request.user.profile.set_enabled_email_types(email_type_ids)
-            messages.add_message(request, messages.INFO, "Your email notification preferences have been updated")
+            messages.add_message(request, messages.INFO, gettext_lazy("Your email notification preferences have been updated"))
     else:
         # Get list of enabled email_types
         all_emails = request.user.profile.get_enabled_email_types()
@@ -1418,12 +1425,12 @@ def account(request, username):
     if settings.ROOT_URLCONF == "deployment_urls":
         from sounds.multitrack import vs_cards, vs_packs
 
-        registered = vs_packs().filter(user=user)
-        latest_sounds = latest_sounds.exclude(pack_id__in=registered.values("pk"))
-        cards = vs_cards(registered)
+        cards = vs_cards(vs_packs().filter(user=user))
         if cards:
+            visible_pack_ids = [card["pack"].pk for card in cards]
+            latest_sounds = latest_sounds.exclude(pack_id__in=visible_pack_ids)
             has_ordinary_packs = Pack.objects.filter(user=user, is_deleted=False, num_sounds__gt=0).exclude(
-                pk__in=registered.values("pk")
+                pk__in=visible_pack_ids
             ).exists()
     latest_sounds = list(latest_sounds[:settings.SOUNDS_PER_PAGE_PROFILE_PACK_PAGE])
     following = follow_utils.get_users_following_qs(user)
@@ -1434,7 +1441,7 @@ def account(request, username):
     show_unfollow_button = request.user.is_authenticated and follow_utils.is_user_following_user(request.user, user)
     has_bookmarks = Bookmark.objects.filter(user=user).exists()
     if not user.is_active:
-        messages.add_message(request, messages.INFO, "This account has <b>not been activated</b> yet.")
+        messages.info(request, gettext_lazy("This account has not been activated yet."))
     if request.user.has_perm("tickets.can_moderate"):
         num_sounds_pending = user.profile.num_sounds_pending_moderation()
         num_mod_annotations = UserAnnotation.objects.filter(user=user).count()
@@ -1504,15 +1511,12 @@ def account_latest_packs_section(request, username):
         raise Http404  # Only accessible via ajax
 
     user = get_parameter_user_or_404(request)
-    tvars = {
-        "user": user,
-        # Note we don't pass latest packs data because it is requested from the template
-        # if there is no cache available
-    }
+    excluded_pack_ids = []
     if settings.ROOT_URLCONF == "deployment_urls":
-        from sounds.multitrack import vs_packs
+        from sounds.multitrack import manifest_for, vs_packs
 
-        tvars["excluded_vs_pack_ids"] = set(vs_packs().filter(user=user).values_list("pk", flat=True))
+        excluded_pack_ids = [pack.pk for pack in vs_packs().filter(user=user) if manifest_for(pack)]
+    tvars = {"user": user, "latest_packs": user.profile.get_latest_packs_for_profile_page(excluded_pack_ids)}
     return render(request, "accounts/account_latest_packs_section.html", tvars)
 
 
@@ -1539,11 +1543,20 @@ def handle_uploaded_file(user_id, f):
         # Small files will be of type InMemoryUploadedFile instead of TemporaryUploadedFile and will be initially
         # stored in memory, so we need to copy them to the destination
         try:
-            destination = open(dest_path, "wb")
-            for chunk in f.chunks():
-                destination.write(chunk)
+            with open(dest_path, "wb") as destination:
+                for chunk in f.chunks():
+                    destination.write(chunk)
         except Exception as e:
             upload_logger.warning("file upload (%s) - failed writing uploaded file error: %s", user_id, str(e))
+            return False
+
+    from sounds import vs_r2
+
+    if vs_r2.enabled() and settings.ALLOWED_AUDIOFILE_EXTENSIONS == ["mp3"]:
+        try:
+            vs_r2.store_original(dest_path.decode())
+        except Exception:
+            upload_logger.exception("Could not store uploaded MP3 in R2 for user %s", user_id)
             return False
 
     # trigger processing of uploaded files before description
@@ -1588,6 +1601,7 @@ def upload(request):
         ],
         "lossy_file_extensions": settings.LOSSY_FILE_EXTENSIONS,
         "all_file_extensions": settings.ALLOWED_AUDIOFILE_EXTENSIONS,
+        "mp3_only": settings.ALLOWED_AUDIOFILE_EXTENSIONS == ["mp3"],
         "uploads_enabled": settings.UPLOAD_AND_DESCRIPTION_ENABLED,
     }
     return render(request, "accounts/upload.html", tvars)
@@ -1698,8 +1712,8 @@ def delete(request):
                 messages.add_message(
                     request,
                     messages.INFO,
-                    "Your user account will be deleted in a few moments. Note that this process could "
-                    "take up to several hours for users with many uploaded sounds.",
+                    gettext_lazy("Your user account will be deleted in a few moments. Note that this process could "
+                    "take up to several hours for users with many uploaded sounds."),
                 )
 
                 # Logout user, mark account inactive, set unusable password and change email to a dummy one so that
@@ -1804,7 +1818,7 @@ def email_reset_complete(request, uidb36=None, token=None):
     try:
         user.save()
     except IntegrityError:
-        messages.add_message(request, messages.ERROR, "Unable to update your email address. Please try again.")
+        messages.add_message(request, messages.ERROR, gettext_lazy("Unable to update your email address. Please try again."))
         return HttpResponseRedirect(reverse("accounts-email-reset"))
 
     # Remove temporal mail change information from the DB

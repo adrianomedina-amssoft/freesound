@@ -23,8 +23,11 @@ from __future__ import annotations
 from collections import defaultdict
 from urllib.parse import quote
 
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.contrib.postgres.fields import ArrayField
+from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.db import models
 from django.db.models import Avg, Count, F, Sum
 from django.db.models.functions import Greatest
@@ -33,8 +36,8 @@ from django.dispatch import receiver
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils.functional import cached_property
+from django.utils.translation import gettext
 
-from freesound import settings
 from sounds.models import License, LicenseSummaryMixin, Sound
 from tags.models import Tag
 from utils.text import slugify
@@ -195,6 +198,22 @@ class Collection(LicenseSummaryMixin, models.Model):
         self.num_sounds = Sound.objects.sounds_for_collection(self.id).count()
         Collection.objects.filter(id=self.id).update(num_sounds=self.num_sounds)
 
+    def check_track_limit(self, added=(), removed=()):
+        direct = set(CollectionSound.objects.filter(collection=self).values_list("sound_id", flat=True))
+        included = set()
+        if settings.ROOT_URLCONF == "deployment_urls" and self.vs_memberships.exists():
+            from sounds.multitrack import collection_pack_track_ids
+
+            included = collection_pack_track_ids(self)
+        current = direct | included
+        projected = ((direct - set(removed)) | included) | set(added)
+        if len(projected) > settings.MAX_SOUNDS_PER_COLLECTION and len(projected) > len(current):
+            raise ValidationError(
+                gettext("This collection has reached its limit of %(limit)s tracks."),
+                params={"limit": settings.MAX_SOUNDS_PER_COLLECTION},
+            )
+
+    @transaction.atomic
     def add_sound(self, sound, user, feature=False):
         """Add `sound` to this collection (idempotent), optionally featuring it.
 
@@ -202,7 +221,11 @@ class Collection(LicenseSummaryMixin, models.Model):
         holds settings.MAX_FEATURED_SOUNDS_PER_COLLECTION featured sounds (the sound is still
         added in that case); returns False otherwise.
         """
-        CollectionSound.objects.get_or_create(user=user, collection=self, sound=sound, defaults={"status": "OK"})
+        collection = Collection.objects.select_for_update().get(pk=self.pk)
+        if settings.ROOT_URLCONF == "deployment_urls":
+            collection.check_track_limit(added=[sound.pk])
+        CollectionSound.objects.get_or_create(collection=collection, sound=sound, defaults={"user": user, "status": "OK"})
+        self.featured_sound_ids = collection.featured_sound_ids
         if not feature or sound.id in self.featured_sound_ids:
             return False
         if len(self.featured_sound_ids) >= settings.MAX_FEATURED_SOUNDS_PER_COLLECTION:

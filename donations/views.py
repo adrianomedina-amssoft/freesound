@@ -5,6 +5,7 @@ import urllib.parse
 
 import requests
 import stripe
+from django.utils.translation import gettext_lazy
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.models import User
@@ -123,7 +124,7 @@ def donation_success(request):
     This user reaches this view from stripe when the credit card was valid, here we only
     add a message to the user and redirect to donations page.
     """
-    messages.add_message(request, messages.INFO, "Thanks! we will process your donation and send you an email soon.")
+    messages.add_message(request, messages.INFO, gettext_lazy("Thanks! we will process your donation and send you an email soon."))
     return redirect("donate")
 
 

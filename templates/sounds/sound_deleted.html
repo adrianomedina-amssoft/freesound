@@ -1,8 +1,10 @@
 {% extends "simple_page.html" %}
+{% load i18n %}
 
-{% block title %}Deleted sound{% endblock %}
-{% block page-title %}Deleted sound{% endblock %}
+
+{% block title %}{% translate "Deleted sound" %}{% endblock %}
+{% block page-title %}{% translate "Deleted sound" %}{% endblock %}
 
 {% block page-content %}
-    <p class="text-grey">This sound has been deleted.</p>
+    <p class="text-grey">{% translate "This sound has been deleted." %}</p>
 {% endblock %}

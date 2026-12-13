@@ -1,17 +1,19 @@
-{% extends "simple_page.html" %}
+{% extends "simple_page.html" %}{% load i18n %}
 
-{% block title %}Contact support{% endblock %}
-{% block page-title %}Contact support{% endblock %}
+{% block title %}{% translate "Contact support" %}{% endblock %}
+{% block page-title %}{% translate "Contact support" %}{% endblock %}
 
 {% block page-content %}
 <div class="v-spacing-top-4 v-spacing-4">
     {% if request_sent %}
-    <p>Thank you for contacting support, we will reply as soon as possible.</p>
+    <p>{% translate "Thank you for contacting support, we will reply as soon as possible." %}</p>
     {% else %}
-    <p>Use the form below to submit a support request. Please read the <a href="{% url "wiki" %}faq">Frequently Asked Questions</a> page before you send a support request.</p>
+    {% if delivery_failed %}<p role="alert">{% translate "Your message could not be sent. Please try again later." %}</p>{% endif %}
+    {% url "wiki-page" "faq" as faq_url %}
+    <p>{% blocktranslate %}Before contacting support, check the <a href="{{ faq_url }}">Frequently Asked Questions</a>.{% endblocktranslate %}</p>
     <form method="post" action="." class="bw-form bw-form-less-spacing">{% csrf_token %}
         {{form.as_p}}
-        <button class="btn-primary w-100 v-spacing-top-4">Send</button>
+        <button class="btn-primary w-100 v-spacing-top-4">{% translate "Send" %}</button>
     </form>
     {% endif %}
 </div>

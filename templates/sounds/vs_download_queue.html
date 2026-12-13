@@ -1,0 +1,7 @@
+{% load static %}
+<div data-vs-download-queue data-pack="{{ queue_pack|default:'' }}" data-url="{% url 'vs-download-queue' %}" data-slot="{% url 'vs-download-slot' %}">
+    {% csrf_token %}
+    <p data-queue-status role="status"></p>
+    <ol data-queue-items></ol>
+</div>
+<script src="{% static 'vs-download-queue.js' %}" defer></script>

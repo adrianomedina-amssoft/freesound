@@ -18,6 +18,8 @@
 #     See AUTHORS file.
 #
 import re
+import subprocess
+from os import fspath
 
 from django import forms
 from django.conf import settings
@@ -30,6 +32,29 @@ from utils.text import clean_html, is_shouting
 
 def filename_has_valid_extension(filename):
     return "." in filename and filename.rsplit(".", 1)[-1].lower() in settings.ALLOWED_AUDIOFILE_EXTENSIONS
+
+
+def is_mp3_audio(source):
+    upload = hasattr(source, "chunks")
+    temporary = getattr(source, "temporary_file_path", None)
+    probe_input = temporary() if temporary else "pipe:0" if upload else fspath(source)
+    try:
+        data = None
+        if probe_input == "pipe:0":
+            source.seek(0)
+            data = source.read()
+        output = subprocess.run(
+            ["ffprobe", "-v", "error", "-protocol_whitelist", "file,pipe", "-format_whitelist", "mp3",
+             "-select_streams", "a:0",
+             "-show_entries", "stream=codec_name:format=format_name", "-of", "csv=p=0", "-i", probe_input],
+            input=data, capture_output=True, timeout=15, check=True,
+        ).stdout
+        return output.splitlines() == [b"mp3", b"mp3"]
+    except (OSError, subprocess.SubprocessError):
+        return False
+    finally:
+        if probe_input == "pipe:0":
+            source.seek(0)
 
 
 class CommaSeparatedIdField(forms.CharField):

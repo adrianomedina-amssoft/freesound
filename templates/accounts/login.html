@@ -1,8 +1,8 @@
-{% extends "simple_page.html" %}
+{% extends "simple_page.html" %}{% load i18n %}
 {% load static %}
 
-{% block title %}Login{% endblock %}
-{% block page-title %}Log in to Freesound{% endblock %}
+{% block title %}{% translate "Log in" %}{% endblock %}
+{% block page-title %}{% translate "Log in to" %} {% include 'molecules/site_brand.html' with brand_output='name' %}{% endblock %}
 
 {% block page-content %}
     <div class="login-page-form">
@@ -11,15 +11,15 @@
                 <form class="bw-form bw-form-less-spacing" method="post" action=".">{% csrf_token %}
                     {{ form.as_p }}
                     <input type="hidden" name="next" value="{{ next }}" />
-                    <button type="submit" class="btn-primary v-spacing-top-2">Log in</button>
+                    <button type="submit" class="btn-primary v-spacing-top-2">{% translate "Log in" %}</button>
                 </form>
             </div>
         </div>
         <div>
-            <a class="bw-link--grey cursor-pointer" data-toggle="problems-logging-in-modal">Problems logging in?</a>
+            <a class="bw-link--grey cursor-pointer" data-toggle="problems-logging-in-modal">{% translate "Problems logging in?" %}</a>
         </div>
         <div class="v-spacing-top-2">
-            <a class="bw-link--grey cursor-pointer" data-toggle="registration-modal">Don't have an account? Join now</a>
+            <a class="bw-link--grey cursor-pointer" data-toggle="registration-modal">{% translate "Don't have an account? Join now" %}</a>
         </div>
     </div>
 {% endblock %}

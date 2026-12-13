@@ -1,14 +1,15 @@
-{% comment %}This is like the default navbar but has a different class for the logo section that will display the
+{% load i18n %}{% comment %}This is like the default navbar but has a different class for the logo section that will display the
 version of the logo with text if the "bw-nav--expanded" is added to the navbar.{% endcomment %}
 <nav class="bw-nav bw-nav--expanded">
     <div class="container bw-nav__container">
         <form method="get" action="{% url "sounds-search" %}">
         <div class="bw-nav__logo-search-container">
-            <div class="bw-nav__logo-with-text">
+            {% url 'vs-catalog' as vs_catalog_url %}
+            {% if vs_catalog_url %}{% include 'molecules/site_brand.html' %}{% else %}<div class="bw-nav__logo-with-text">
                 <a href="/" class="no-hover"></a>
-            </div>
+            </div>{% endif %}
             <div class="input-wrapper">
-                <input name="q" type="search" placeholder="Search sounds..." autocomplete="off" />
+                <input name="q" type="search" placeholder="{% translate "Search sounds..." %}" autocomplete="off" />
             </div>
         </div>
         </form>

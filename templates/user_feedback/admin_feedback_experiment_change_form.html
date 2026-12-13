@@ -1,4 +1,6 @@
 {% extends "admin/change_form.html" %}
+{% load i18n %}
+
 {# Experiment page in the admin, with the dates to download its feedback. #}
 {# The dates use the form at the end, so they are not sent when saving the experiment. #}
 
@@ -7,11 +9,11 @@
     {% if original %}
         {% now "Y-m-d" as today %}
         <fieldset class="module aligned">
-            <h2>Download feedback</h2>
+            <h2>{% translate "Download feedback" %}</h2>
             <div class="form-row" style="display: flex; align-items: center; gap: 10px;"
-                 title="Both days included. Leave a date empty to have no limit on that side.">
-                <span>From</span>
-                <input type="date" name="date_from" aria-label="From" form="download-feedback">
+                 title="{% translate 'Both days included. Leave a date empty to have no limit on that side.' %}">
+                <span>{% translate "From" %}</span>
+                <input type="date" name="date_from" aria-label="{% translate 'From' %}" form="download-feedback">
                 <span>to</span>
                 <input type="date" name="date_to" value="{{ today }}" aria-label="To" form="download-feedback">
                 <input type="submit" value="Download" class="default" form="download-feedback">

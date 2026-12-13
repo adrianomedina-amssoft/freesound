@@ -1,24 +1,26 @@
 {% extends "monitor/base.html" %}
+{% load i18n %}
+
 
 {% load static %}
 {% load bw_templatetags %}
 {% load util %}
 
-{% block title %}Monitor - Sound Processing{% endblock %}
+{% block title %}{% translate "Monitor - Sound Processing" %}{% endblock %}
 
 {% block main_content %}
-    <h1>Sound Processing</h1>
+    <h1>{% translate "Sound Processing" %}</h1>
     <ul class="v-spacing-4">
-        <li>{{ sounds_pending_count }} sound{{ sounds_pending_count|pluralize }} pending to process - <a href="{% url "monitor-processing-process" %}?prs=PE">send to process</a></li>
-        <li>{{ sounds_queued_count }} sound{{ sounds_queued_count|pluralize }} {{ sounds_queued_count|pluralize:"is,are" }} queued for processing - <a href="{% url "monitor-processing-process" %}?pros=QU">send to process</a></li>
-        <li>{{ sounds_processing_count }} sound{{ sounds_processing_count|pluralize }} currently processing - <a href="{% url "monitor-processing-process" %}?pros=PR">send to process</a></li>
-        <li>{{ sounds_failed_count }} sound{{ sounds_failed_count|pluralize }} failed processing - <a href="{% url "monitor-processing-process" %}?prs=FA">send to process</a></li>
-        <li>{{ sounds_ok_count }} sound{{ sounds_ok_count|pluralize }} processed ok</li>
+        <li>{{ sounds_pending_count }} {% translate "sound" %}{{ sounds_pending_count|pluralize }} {% translate "pending to process -" %} <a href="{% url "monitor-processing-process" %}?prs=PE">{% translate "send to process" %}</a></li>
+        <li>{{ sounds_queued_count }} {% translate "sound" %}{{ sounds_queued_count|pluralize }} {{ sounds_queued_count|pluralize:"is,are" }} {% translate "queued for processing -" %} <a href="{% url "monitor-processing-process" %}?pros=QU">{% translate "send to process" %}</a></li>
+        <li>{{ sounds_processing_count }} {% translate "sound" %}{{ sounds_processing_count|pluralize }} {% translate "currently processing -" %} <a href="{% url "monitor-processing-process" %}?pros=PR">{% translate "send to process" %}</a></li>
+        <li>{{ sounds_failed_count }} {% translate "sound" %}{{ sounds_failed_count|pluralize }} {% translate "failed processing -" %} <a href="{% url "monitor-processing-process" %}?prs=FA">{% translate "send to process" %}</a></li>
+        <li>{{ sounds_ok_count }} {% translate "sound" %}{{ sounds_ok_count|pluralize }} {% translate "processed ok" %}</li>
     </ul>
 
-    <h1>RabbitMQ queue status</h1>
+    <h1>{% translate "RabbitMQ queue status" %}</h1>
     <div class="v-spacing-4">
         <div id="queuesStatus" data-url="{{ queues_stats_url }}"></div>
-        {% if RABBITMQ_MANAGEMENT_URL %}<a href="{{ RABBITMQ_MANAGEMENT_URL }}/">More RabbitMQ stats</a>{% endif %}
+        {% if RABBITMQ_MANAGEMENT_URL %}<a href="{{ RABBITMQ_MANAGEMENT_URL }}/">{% translate "More RabbitMQ stats" %}</a>{% endif %}
     </div>
 {% endblock %}

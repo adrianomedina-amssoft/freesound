@@ -1,3 +1,4 @@
+from django.utils.translation import gettext_lazy
 #
 # Freesound is (c) MUSIC TECHNOLOGY GROUP, UNIVERSITAT POMPEU FABRA
 #
@@ -38,7 +39,7 @@ class BookmarkCategoryForm(forms.ModelForm):
         )
 
         if BookmarkCategory.objects.filter(user=self.instance.user, name=name).exists():
-            raise forms.ValidationError("You have already created a Bookmark Category with this name")
+            raise forms.ValidationError(gettext_lazy("You have already created a Bookmark Category with this name"))
 
         return cleaned_data
 
@@ -66,7 +67,7 @@ class BookmarkForm(forms.Form):
             else []
         )
 
-        self.fields["new_category_name"].widget.attrs["placeholder"] = "Fill in the name for the new category"
+        self.fields["new_category_name"].widget.attrs["placeholder"] = gettext_lazy("Fill in the name for the new category")
         self.fields["category"].widget.attrs = {
             "data-grey-items": f"{self.NO_CATEGORY_CHOICE_VALUE},{self.NEW_CATEGORY_CHOICE_VALUE}"
         }

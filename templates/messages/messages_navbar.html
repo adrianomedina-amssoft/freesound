@@ -1,4 +1,4 @@
-<div class="divider-light v-spacing-top-4 v-spacing-1"></div>
+{% load i18n %}<div class="divider-light v-spacing-top-4 v-spacing-1"></div>
 <div class="row middle">
     <div class="col-md-4 col-6 row v-spacing-1 v-spacing-top-1 d-md-flex d-none">
         {% if list_type %}
@@ -7,25 +7,25 @@
                 <input type="checkbox" class="bw-checkbox" id="selectAll" onchange="">
             </div>
             <div class="bw-search__filter-name text-grey text-16 padding-top-0">
-                Select all
+                {% translate "Select all" %}
             </div>
         </label>
         <div class="dropdown padding-left-1 display-none actions-menu">
             <a class="no-hover dropdown-toggle"
-               data-toggle="dropdown"><button class="btn-inverse h-spacing-left-2 btn-profile-adapt">Actions...</button></a>
+               data-toggle="dropdown"><button class="btn-inverse h-spacing-left-2 btn-profile-adapt">{% translate "Actions..." %}</button></a>
             <ul class="dropdown-menu dropdown-menu-left">
                 {% if not hide_toggle_read_unread %}
                 <li class="bw-nav__action dropdown-item" data-action-value="r">
-                    <a class="bw-link--black" href="javascript:void(0);">Toggle read/unread</a>
+                    <a class="bw-link--black" href="javascript:void(0);">{% translate "Toggle read/unread" %}</a>
                 </li>
                 {% endif %}
                 {% if not hide_archive_unarchive %}
                 <li class="bw-nav__action dropdown-item" data-action-value="a">
-                    <a class="bw-link--black" href="javascript:void(0);">{% if list_type == "archived" %}Unarchive{% else %}Archive{% endif %}</a>
+                    <a class="bw-link--black" href="javascript:void(0);">{% if list_type == "archived" %}{% translate "Unarchive" %}{% else %}{% translate "Archive" %}{% endif %}</a>
                 </li>
                 {% endif %}
                 <li class="bw-nav__action dropdown-item" data-action-value="d">
-                    <a href="javascript:void(0);">Delete message(s)</a>
+                    <a href="javascript:void(0);">{% translate "Delete message(s)" %}</a>
                 </li>
             </ul>
         </div>
@@ -39,19 +39,19 @@
     <div class="col-md-4 col-6 center v-spacing-1 v-spacing-top-1">
         <ul class="navbar-messages">
             <li class="nav-item">
-                <a class="nav-link {% if list_type == "inbox" %}active{% endif %}" href="{% url 'messages' %}">Inbox</a>
+                <a class="nav-link {% if list_type == "inbox" %}active{% endif %}" href="{% url 'messages' %}">{% translate "Inbox" %}</a>
             </li>
             <li class="nav-item">
-                <a class="nav-link {% if list_type == "sent" %}active{% endif %}" href="{% url 'messages-sent' %}">Sent</a>
+                <a class="nav-link {% if list_type == "sent" %}active{% endif %}" href="{% url 'messages-sent' %}">{% translate "Sent" %}</a>
             </li>
             <li class="nav-item">
-                <a class="nav-link {% if list_type == "archived" %}active{% endif %}" href="{% url 'messages-archived' %}">Archived</a>
+                <a class="nav-link {% if list_type == "archived" %}active{% endif %}" href="{% url 'messages-archived' %}">{% translate "Archived" %}</a>
             </li>
         </ul>
     </div>
     <div class="col-md-4 col-6 v-spacing-1 v-spacing-top-1 right">
         {% if list_type %}
-        <a class="btn-primary" href="{% url 'messages-new' %}"><span class="padding-right-1">+</span>New message</a>
+        <a class="btn-primary" href="{% url 'messages-new' %}"><span class="padding-right-1">+</span>{% translate "New message" %}</a>
         {% endif %}
     </div>
 </div>

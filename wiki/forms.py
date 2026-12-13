@@ -1,3 +1,4 @@
+from django.utils.translation import gettext_lazy
 #
 # Freesound is (c) MUSIC TECHNOLOGY GROUP, UNIVERSITAT POMPEU FABRA
 #
@@ -29,9 +30,9 @@ class ContentForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["title"].widget.attrs["placeholder"] = "Title of the page"
+        self.fields["title"].widget.attrs["placeholder"] = gettext_lazy("Title of the page")
         self.fields["body"].widget.attrs["placeholder"] = (
-            "Contents of the page. You can use Markdown formatting and HTML."
+            gettext_lazy("Contents of the page. You can use Markdown formatting and HTML.")
         )
 
     class Meta:

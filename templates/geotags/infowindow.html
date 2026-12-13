@@ -1,3 +1,4 @@
+{% load i18n %}
 {% load display_sound %}
 {% load bw_templatetags %}
 
@@ -19,7 +20,7 @@
         </div>
     {% else %}
         <div class="text-right">
-            <a class="cursor-pointer" id="infoWindowZoomLink-{{ sound.id }}" data-lat="{{ sound.geotag.lat }}" data-lon="{{ sound.geotag.lon }}" data-zoom="{{ sound.geotag.zoom }}">{% bw_icon 'search' %} Zoom in</a>
+            <a class="cursor-pointer" id="infoWindowZoomLink-{{ sound.id }}" data-lat="{{ sound.geotag.lat }}" data-lon="{{ sound.geotag.lon }}" data-zoom="{{ sound.geotag.zoom }}">{% bw_icon 'search' %} {% translate "Zoom in" %}</a>
         </div>
     {% endif %}
 </div>

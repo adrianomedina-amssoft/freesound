@@ -1,11 +1,11 @@
 {% extends "simple_page.html" %}
+{% load i18n %}
 
-{% block title %}Not so fast, cowboy{% endblock %}
-{% block page-title %}Not so fast, cowboy{% endblock %}
+
+{% block title %}{% translate "Not so fast, cowboy" %}{% endblock %}
+{% block page-title %}{% translate "Not so fast, cowboy" %}{% endblock %}
 
 {% block page-content %}
-    <p>It seems that either we've pointed you in the wrong direction or you're trying to access a page
-        and our server refuses to respond. Maybe you're trying to navigate Freesound too quickly?</p>
-    <p>Please take your time with each page, make sure you listen to all of the nice sounds before moving
-        to the next :)</p>
+    <p>{% translate "It seems that either we've pointed you in the wrong direction or you're trying to access a page and our server refuses to respond. Maybe you're trying to navigate Free VS Gospel too quickly?" %}</p>
+    <p>{% translate "Please take your time with each page, make sure you listen to all of the nice sounds before moving to the next :)" %}</p>
 {% endblock %}

@@ -105,8 +105,10 @@ def send_to_zendesk(request_email, subject, message, user=None):
     zenpy = Zenpy(email=settings.ZENDESK_EMAIL, token=settings.ZENDESK_TOKEN, subdomain="freesound")
     try:
         zenpy.tickets.create(ticket)
+        return True
     except (ZendeskAPIException, HTTPError, ZenpyException) as e:
         web_logger.info(f"Error creating Zendesk ticket: {str(e)}")
+        return False
 
 
 def send_email_to_support(request_email, subject, message, user=None):
@@ -116,7 +118,7 @@ def send_email_to_support(request_email, subject, message, user=None):
         except User.DoesNotExist:
             pass
 
-    send_mail_template_to_support(
+    return send_mail_template_to_support(
         settings.EMAIL_SUBJECT_SUPPORT_EMAIL,
         "emails/email_support.txt",
         {"message": message, "user": user},
@@ -127,6 +129,7 @@ def send_email_to_support(request_email, subject, message, user=None):
 
 def contact(request):
     request_sent = False
+    delivery_failed = False
     user = None
 
     if request.user.is_authenticated:
@@ -138,14 +141,14 @@ def contact(request):
             subject = form.cleaned_data["subject"]
             message = form.cleaned_data["message"]
             if getattr(settings, "USE_ZENDESK_FOR_SUPPORT_REQUESTS", False):
-                send_to_zendesk(form.cleaned_data["your_email"], subject, message)
+                request_sent = send_to_zendesk(form.cleaned_data["your_email"], subject, message)
             else:
-                send_email_to_support(form.cleaned_data["your_email"], subject, message)
-            request_sent = True
+                request_sent = send_email_to_support(form.cleaned_data["your_email"], subject, message)
+            delivery_failed = not request_sent
     else:
         if user:
             form = ContactForm(initial={"your_email": user.profile.get_email_for_delivery()})
         else:
             form = ContactForm()
-    tvars = {"form": form, "request_sent": request_sent}
+    tvars = {"form": form, "request_sent": request_sent, "delivery_failed": delivery_failed}
     return render(request, "support/contact.html", tvars)

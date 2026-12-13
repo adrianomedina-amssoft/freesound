@@ -27,6 +27,7 @@ The client (soundGridEditor.js) keeps the pending edits and re-fetches cards fro
 from typing import NamedTuple
 
 from django.shortcuts import render
+from django.utils.translation import gettext_lazy
 
 from sounds.models import Sound
 from utils.pagination import build_paginator_template_context, paginate
@@ -44,10 +45,10 @@ DEFAULT_SORT = "created_desc"
 
 # FEATURED_SORT has no ORM field: it is ordered by the object's featured_sound_ids
 SORT_OPTIONS = {
-    FEATURED_SORT: SortOption("Featured first", needs_featured=True),
-    DEFAULT_SORT: SortOption("Date added (newest first)", "-collectionsound__created"),
-    "created_asc": SortOption("Date added (oldest first)", "collectionsound__created"),
-    "name": SortOption("Name (A to Z)", "original_filename"),
+    FEATURED_SORT: SortOption(gettext_lazy("Featured first"), needs_featured=True),
+    DEFAULT_SORT: SortOption(gettext_lazy("Date added (newest first)"), "-collectionsound__created"),
+    "created_asc": SortOption(gettext_lazy("Date added (oldest first)"), "collectionsound__created"),
+    "name": SortOption(gettext_lazy("Name (A to Z)"), "original_filename"),
 }
 
 # Safety bound on the pending delta, not a product limit (the forms enforce those)

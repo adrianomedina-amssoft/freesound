@@ -1,9 +1,9 @@
-{% extends "simple_page.html" %}
+{% extends "simple_page.html" %}{% load i18n %}
 {% load bw_templatetags %}
 {% load display_forum_objects %}
 
-{% block title %}Forums - {{forum.name}} - {{thread.title}}{% endblock %}
-{% block page-title %}Freesound Forums{% endblock %}
+{% block title %}{% translate "Forums -" %} {{forum.name}} - {{thread.title}}{% endblock %}
+{% block page-title %}{% translate "Free VS Gospel Forums" %}{% endblock %}
 
 {% block page-content %}
 
@@ -12,7 +12,7 @@
         <div class="col-12">
             <ul class="navbar-forums-hot navbar-breadcrumb v-spacing-2">
                 <li class="nav-item">
-                    <a class="nav-link" href="{% url "forums-forums" %}">Freesound Forums</a>
+                    <a class="nav-link" href="{% url "forums-forums" %}">{% translate "Free VS Gospel Forums" %}</a>
                 </li>
                 <li class="nav-item">
                     <a class="nav-link" href="{{forum.get_absolute_url}}">{{ forum.name }}</a>
@@ -31,15 +31,15 @@
         </div>
         <div class="col-lg-4 text-lg-right v-spacing-2 v-spacing-top-4">
             {% if has_subscription %}
-                <a title="Unsubscribe to stop receiving email notifications" class="no-hover btn-secondary" href="{% url "forums-thread-unsubscribe" forum.name_slug thread.id %}">Unsubscribe</a>
+                <a title="{% translate 'Unsubscribe to stop receiving email notifications' %}" class="no-hover btn-secondary" href="{% url "forums-thread-unsubscribe" forum.name_slug thread.id %}">{% translate "Unsubscribe" %}</a>
             {% else %}
-                <a title="Subscribe to receive email notifications" class="no-hover btn-inverse btn-profile-adapt" href="{% url "forums-thread-subscribe" forum.name_slug thread.id %}">Subscribe</a>
+                <a title="{% translate 'Subscribe to receive email notifications' %}" class="no-hover btn-inverse btn-profile-adapt" href="{% url "forums-thread-subscribe" forum.name_slug thread.id %}">{% translate "Subscribe" %}</a>
             {% endif %}
-            {% comment %}<a title="Post a reply" class="btn-primary" href="{% url "forums-reply" forum.name_slug thread.id %}"><i class="text-16 padding-right-1 bw-icon-reply" ></i>Post reply</a>{% endcomment %}
+            {% comment %}<a title="{% translate "Post a reply" %}" class="btn-primary" href="{% url "forums-reply" forum.name_slug thread.id %}"><i class="text-16 padding-right-1 bw-icon-reply" ></i>Post reply</a>{% endcomment %}
         </div>
     </div>
     {% if thread.last_post.id %}
-        <p class="text-grey v-spacing-7">Started {{ thread.first_post.created|date:"F jS, Y" }}  ·  {{ thread.num_replies|bw_intcomma }} repl{{ thread.num_replies|pluralize:"y,ies" }}  ·  <a href="{% url "forums-post" forum.name_slug thread.id thread.last_post.id %}">Latest reply</a> by <a href="{% url "account" thread.last_post.author.username %}">{{ thread.last_post.author.username }}</a> {{ thread.last_post.created|timesince }} ago</p>
+        <p class="text-grey v-spacing-7">{% translate "Started" %} {{ thread.first_post.created|date:"F jS, Y" }}  ·  {{ thread.num_replies|bw_intcomma }} {% translate "repl" %}{{ thread.num_replies|pluralize:"y,ies" }}  ·  <a href="{% url "forums-post" forum.name_slug thread.id thread.last_post.id %}">{% translate "Latest reply" %}</a> by <a href="{% url "account" thread.last_post.author.username %}">{{ thread.last_post.author.username }}</a> {{ thread.last_post.created|timesince }} {% translate "ago" %}</p>
     {% endif %}
     <div class="v-spacing-top-4">
         {% for post in page.object_list %}
@@ -51,7 +51,7 @@
         {% endfor %}
     </div>
     <div class="v-spacing-top-7 text-center">
-        <a class="btn-primary no-hover" href="{% url "forums-reply" forum.name_slug thread.id %}"><i class="text-16 padding-right-1 bw-icon-reply" ></i>Post reply</a>
+        <a class="btn-primary no-hover" href="{% url "forums-reply" forum.name_slug thread.id %}"><i class="text-16 padding-right-1 bw-icon-reply" ></i>{% translate "Post reply" %}</a>
     </div>
     <div class="v-spacing-top-4">
         {% bw_paginator page request anchor="thread" %}

@@ -1,23 +1,23 @@
-{% extends "simple_page.html" %}
+{% extends "simple_page.html" %}{% load i18n %}
 {% load static %}
 {% load bw_templatetags %}
 {% load display_ticket %}
-{% block title %}Moderation - Assign sounds{% endblock %}
-{% block page-title %}Moderation{% endblock %}
+{% block title %}{% translate "Moderation - Assign sounds" %}{% endblock %}
+{% block page-title %}{% translate "Moderation" %}{% endblock %}
 
 {% block page-content %}
 {% include 'moderation/moderation_navbar.html' %}
 <div class="v-spacing-top-4">
-    <h3>Unassigned sound tickets ({{ num_sounds_pending }})</h3>    
+    <h3>{% translate "Unassigned sound tickets (" %}{{ num_sounds_pending }})</h3>
     {% if new_sounds_users %}
         <form action="." method="GET">
         <div class="v-spacing-top-4 v-spacing-2">
-            <span class="text-light-grey"><b>Sort by:</b></span>
+            <span class="text-light-grey"><b>{% translate "Sort by:" %}</b></span>
             <select id="sort-by" name="order" onchange="this.form.submit()">
-                <option value="days" {% if order == "" %}selected{% endif %}>Days in queue</option>
-                <option value="username" {% if order == "username" %}selected{% endif %}>Username</option>
-                <option value="new_count" {% if order == "new_count" %}selected{% endif %}>Sounds in queue</option>
-                <option value="num_uploaded_sounds" {% if order == "num_uploaded_sounds" %}selected{% endif %}>Uploaded sounds</option>
+                <option value="days" {% if order == "" %}selected{% endif %}>{% translate "Days in queue" %}</option>
+                <option value="username" {% if order == "username" %}selected{% endif %}>{% translate "Username" %}</option>
+                <option value="new_count" {% if order == "new_count" %}selected{% endif %}>{% translate "Sounds in queue" %}</option>
+                <option value="num_uploaded_sounds" {% if order == "num_uploaded_sounds" %}selected{% endif %}>{% translate "Uploaded sounds" %}</option>
             </select>
         </div>
         </form>
@@ -31,35 +31,35 @@
                 <div class="padding-left-3 ellipsis">
                     <a href="{% url "account" item.username %}">{{ item.username }}</a>
                     <br><a class="bw-link--black" data-toggle="modal-default" data-modal-content-url="{% url "tickets-user-pending_sounds" item.username %}?ajax=1" href="javascript:void(0);">
-                        {{ item.new_count }} unassigned sound{{ item.new_count|pluralize }}
+                        {{ item.new_count }} {% translate "unassigned sound" %}{{ item.new_count|pluralize }}
                     </a>
                     <br><a class="bw-link--black" data-toggle="user-annotations-modal" data-modal-content-url="{% url 'tickets-user-annotations' item.user.id %}?ajax=1" href="javascript:void(0);">
-                        <span class="annotation-counter-{{ item.user.id }}">{{ item.user.num_mod_annotations }}</span> <span class="annotation-label-{{ item.user.id }}">mod annotation{{ item.user.num_mod_annotations|pluralize }}</span>
+                        <span class="annotation-counter-{{ item.user.id }}">{{ item.user.num_mod_annotations }}</span> <span class="annotation-label-{{ item.user.id }}">{% translate "mod annotation" %}{{ item.user.num_mod_annotations|pluralize }}</span>
                     </a>
-                    <br><span class="text-grey">{{ item.time }} day{{ item.time|pluralize }} in queue</span>
-                    <br><span class="text-grey">{{ item.num_uploaded_sounds }} uploaded sound{{ item.num_uploaded_sounds|pluralize }}</span>
+                    <br><span class="text-grey">{{ item.time }} {% translate "day" %}{{ item.time|pluralize }} {% translate "in queue" %}</span>
+                    <br><span class="text-grey">{{ item.num_uploaded_sounds }} {% translate "uploaded sound" %}{{ item.num_uploaded_sounds|pluralize }}</span>
                 </div>
             </div>
             <div class="v-spacing-top-2 padding-bottom-5 center">
-                <a class="btn-inverse no-hover" href="{% url 'tickets-moderation-assign-user-new' item.user.id %}">{% bw_icon "plus" %}Assign to me</a>
+                <a class="btn-inverse no-hover" href="{% url 'tickets-moderation-assign-user-new' item.user.id %}">{% bw_icon "plus" %}{% translate "Assign to me" %}</a>
             </div>
         </div>
         {% endfor %}
         </div>
         <div class="v-spacing-top-4 center">
-            <a class="btn-primary no-hover" href="{% url 'tickets-moderation-assign-all-new' %}">{% bw_icon "plus" %}Assign all new sounds to me</a>
+            <a class="btn-primary no-hover" href="{% url 'tickets-moderation-assign-all-new' %}">{% bw_icon "plus" %}{% translate "Assign all new sounds to me" %}</a>
         </div>
     {% else %}
         <div class="v-spacing-top-4 v-spacing-2">
-            <h5>No new sounds... &#128522</h5>
-            <p class="text-grey v-spacing-2">It looks like there are no sounds to moderate</p>
+            <h5>{% translate "No new sounds... &#128522" %}</h5>
+            <p class="text-grey v-spacing-2">{% translate "It looks like there are no sounds to moderate" %}</p>
         </div>
     {% endif %}
 </div>
 
 <div class="v-spacing-top-6">
-    <h3>Tickets with tardy moderators ({{tardy_moderator_tickets_count}})</h3>
-    <p>Sound moderation tickets in this list have already been assigned to a moderator but have still not been moderated. Feel free to assign any of this to your queue.</p>
+    <h3>{% translate "Tickets with tardy moderators (" %}{{tardy_moderator_tickets_count}})</h3>
+    <p>{% translate "Sound moderation tickets in this list have already been assigned to a moderator but have still not been moderated. Feel free to assign any of this to your queue." %}</p>
     <div class="row v-spacing-top-4">
     {% for ticket in tardy_moderator_tickets %}
         <div class="col-6 col-md-4 col-lg-3">
@@ -69,14 +69,14 @@
     </div>
     {% if tardy_moderator_tickets_count > tardy_moderator_tickets|length %}
     <div class="v-spacing-top-4 center">
-        <button class="btn-primary" data-toggle="modal-default" data-modal-content-url="{% url "tickets-moderation-tardy-moderators" %}?ajax=1" data-modal-activation-param="tardy_moderators">See all tickets with tardy moderators</a>
+        <button class="btn-primary" data-toggle="modal-default" data-modal-content-url="{% url "tickets-moderation-tardy-moderators" %}?ajax=1" data-modal-activation-param="tardy_moderators">{% translate "See all tickets with tardy moderators" %}</a>
     </div>
     {% endif %}
 </div>
 
 <div class="v-spacing-top-6">
-    <h3>Tickets with tardy users ({{tardy_user_tickets_count}})</h3>   
-    <p>Sound moderation tickets in this list belong to users that are not responding to moderators' requests.</p>
+    <h3>{% translate "Tickets with tardy users (" %}{{tardy_user_tickets_count}})</h3>
+    <p>{% translate "Sound moderation tickets in this list belong to users that are not responding to moderators' requests." %}</p>
     <div class="row v-spacing-top-4">
     {% for ticket in tardy_user_tickets %}
         <div class="col-6 col-md-4 col-lg-3">
@@ -86,7 +86,7 @@
     </div>
     {% if tardy_user_tickets_count > tardy_user_tickets|length %}
     <div class="v-spacing-top-4 center">
-        <button class="btn-primary" data-toggle="modal-default" data-modal-content-url="{% url "tickets-moderation-tardy-users" %}?ajax=1" data-modal-activation-param="tardy_users">See all tickets with tardy users</a>
+        <button class="btn-primary" data-toggle="modal-default" data-modal-content-url="{% url "tickets-moderation-tardy-users" %}?ajax=1" data-modal-activation-param="tardy_users">{% translate "See all tickets with tardy users" %}</a>
     </div>
     {% endif %}
 </div>

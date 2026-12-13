@@ -1,5 +1,5 @@
 function makeSelect(container) {
-  var select = container.getElementsByTagName('select'),
+  var select = container.querySelectorAll('select:not([data-native-select])'),
     liElement,
     ulElement,
     optionValue,

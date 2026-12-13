@@ -63,6 +63,8 @@ RUN apt-get update \
 		libpng-dev \
 		libyaml-dev \
 		ffmpeg \
+		rubberband-cli \
+		gettext \
 		openssh-client \
 		rsync \
 	&& rm -rf /var/lib/apt/lists/*
@@ -102,6 +104,7 @@ COPY --chown=fsweb:fsweb . /code
 COPY --from=frontend_build /code/freesound/static/bw-frontend/dist /code/freesound/static/bw-frontend/dist
 RUN if [ -f deployment/local_settings.py ]; then cp deployment/local_settings.py freesound/local_settings.py; fi
 RUN python manage.py collectstatic --noinput
+RUN python manage.py compilemessages -l pt_BR
 
 # Build API docs
 RUN cd _docs/api && make html

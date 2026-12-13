@@ -19,14 +19,15 @@
 #
 
 import django.forms as forms
+from django.utils.translation import gettext_lazy
 from django.conf import settings
 
 
 class SoundSearchForm(forms.Form):
-    q = forms.CharField(required=False, label="query")
-    p = forms.CharField(required=False, label="page")
-    f = forms.CharField(required=False, label="filter")
-    s = forms.CharField(required=False, label="sort")
+    q = forms.CharField(required=False, label=gettext_lazy("query"))
+    p = forms.CharField(required=False, label=gettext_lazy("page"))
+    f = forms.CharField(required=False, label=gettext_lazy("filter"))
+    s = forms.CharField(required=False, label=gettext_lazy("sort"))
 
     def clean_q(self):
         q = self.cleaned_data["q"]

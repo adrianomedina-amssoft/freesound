@@ -1,22 +1,24 @@
 {% extends "simple_page.html" %}
+{% load i18n %}
+
 {% load static %}
 {% load bw_templatetags %}
 
 {% block title %}
     {% if error_text %}
-        Map error
+        {% translate "Map error" %}
     {% elif username %}
-        Map of sounds for user {{ username }}
+        {% translate "Map of sounds for user" %} {{ username }}
     {% elif tag %}
-        Map of sounds with tag {{ tag }}
+        {% translate "Map of sounds with tag" %} {{ tag }}
     {% elif pack %}
-        Map of sounds for pack {{ pack.name }}
+        {% translate "Map of sounds for pack" %} {{ pack.name }}
     {% elif sound %}
-        Map for sound {{ sound.original_filename }}
+        {% translate "Map for sound" %} {{ sound.original_filename }}
     {% elif query_params %}
-        Map for query {{ query_description}}
+        {% translate "Map for query" %} {{ query_description}}
     {% else %}
-        Map of sounds
+        {% translate "Map of sounds" %}
     {% endif %}
 {% endblock %}
 {% block page-title-custom %}
@@ -24,22 +26,22 @@
     <div class="col-11 no-paddings">
         <h1 class="line-height-percentage-140 ellipsis">
             {% if username %}
-                Map of sounds for user <a href="{% url "account" username %}">{{ username }}</a>
+                {% translate "Map of sounds for user" %} <a href="{% url "account" username %}">{{ username }}</a>
             {% elif tag %}
-                Map of sounds with tag <a href="{% url "tags" tag %}">{{tag}}</a>
+                {% translate "Map of sounds with tag" %} <a href="{% url "tags" tag %}">{{tag}}</a>
             {% elif pack %}
-                Map of sounds for pack <a href="{% url "pack" pack.user.username pack.id %}">{{ pack.name }}</a>
+                {% translate "Map of sounds for pack" %} <a href="{% url "pack" pack.user.username pack.id %}">{{ pack.name }}</a>
             {% elif sound %}
-                Map for sound <a href="{% url "sound" sound.user.username sound.id %}">{{ sound.original_filename }}</a>
+                {% translate "Map for sound" %} <a href="{% url "sound" sound.user.username sound.id %}">{{ sound.original_filename }}</a>
             {% elif query_params %}
-                Map for query <a href="{{ query_search_page_url }}">{{ query_description}}</a>
+                {% translate "Map for query" %} <a href="{{ query_search_page_url }}">{{ query_description}}</a>
             {% else %}
-                Map of sounds
+                {% translate "Map of sounds" %}
             {% endif %}
         </h1>
     </div>
     <div class="col-12 no-paddings v-spacing-top-negative-4 text-right text-grey d-none d-md-block">
-        <span id="mapLoadingIndicator">Loading sounds... <img width="12px" height="12px" src="{% static 'bw-frontend/public/bw_indicator.gif' %}"></span>
+        <span id="mapLoadingIndicator">{% translate "Loading sounds..." %} <img width="12px" height="12px" src="{% static 'bw-frontend/public/bw_indicator.gif' %}"></span>
     </div>
     {% endif %}
 {% endblock %}

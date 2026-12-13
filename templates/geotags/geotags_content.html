@@ -1,3 +1,4 @@
+{% load i18n %}
 {% load static %}
 {% load absurl %}
 <div class="col-12 v-spacing-top-3 no-paddings {% if sound or username %}v-spacing-2{% endif %}">
@@ -20,17 +21,17 @@
     <div class="col-md-8 v-spacing-top-4 v-spacing-2">
         {% if username or sound or pack or query_params %}
             {% if query_search_page_url %}
-                <a class="no-hover btn-secondary btn-inverse" href="{{ query_search_page_url }}">See results in search page</a>
+                <a class="no-hover btn-secondary btn-inverse" href="{{ query_search_page_url }}">{% translate "See results in search page" %}</a>
             {% endif %}
-            <a class="no-hover btn-secondary btn-inverse" href="{% url "geotags" %}">View all geotags</a>
+            <a class="no-hover btn-secondary btn-inverse" href="{% url "geotags" %}">{% translate "View all geotags" %}</a>
         {% else %}
         {% comment %} all sounds map {% endcomment %}
-        <a class="no-hover btn-secondary btn-inverse" href="{% url 'sounds-search' %}?mm=1">See results in search page</a>
+        <a class="no-hover btn-secondary btn-inverse" href="{% url 'sounds-search' %}?mm=1">{% translate "See results in search page" %}</a>
         {% endif %}
     </div>
     <div class="col-md-4 v-spacing-top-2 v-spacing-2">
         {% if not sound %}
-        <div class="text-md-right"><a id="embedControlsLabel" href="javascript:void(0);">Embed this map</a></div>
+        <div class="text-md-right"><a id="embedControlsLabel" href="javascript:void(0);">{% translate "Embed this map" %}</a></div>
         {% endif %}
     </div>
 </div>
@@ -44,14 +45,14 @@
                 <div class="w-50">
                     <div class="row">
                         <div class="col-md-6">
-                            <label for="embedWidthInput">Embed width</label> <input type="number" min="100" step="1" value="900" id="embedWidthInput" style="margin-bottom:0px;"/>&nbsp;&nbsp;
+                            <label for="embedWidthInput">{% translate "Embed width" %}</label> <input type="number" min="100" step="1" value="900" id="embedWidthInput" style="margin-bottom:0px;"/>&nbsp;&nbsp;
                         </div>
                         <div class="col-md-6">
-                            <label for="embedHeightInput">Embed height</label> <input type="number" min="100" step="1" value="600" id="embedHeightInput" style="margin-bottom:0px;"/>&nbsp
+                            <label for="embedHeightInput">{% translate "Embed height" %}</label> <input type="number" min="100" step="1" value="600" id="embedHeightInput" style="margin-bottom:0px;"/>&nbsp
                         </div>
                     </div>
                 </div>
-                <label for="embedClusterCheck">Show clusters in embed</label> <input class="bw-checkbox" type="checkbox" checked id="embedClusterCheck" />
+                <label for="embedClusterCheck">{% translate "Show clusters in embed" %}</label> <input class="bw-checkbox" type="checkbox" checked id="embedClusterCheck" />
                 <p>
                     <textarea id="embedCode" readonly style="width:100%;height:60px;"></textarea>
                 </p>

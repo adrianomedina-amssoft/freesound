@@ -1,6 +1,8 @@
 import { initializeStuffInContainer } from '../utils/initHelper';
 import { stopAllPlayers } from '../components/player/utils';
 
+const translate = window.gettext || (message => message);
+
 var FREESOUND_SATELLITE_STYLE_ID = 'cjgxefqkb00142roas6kmqneq';
 var FREESOUND_STREETS_STYLE_ID = 'cjkmk0h7p79z32spe9j735hrd';
 var MIN_INPUT_CHARACTERS_FOR_GEOCODER = 3; // From mapbox docs: "Minimum number of characters to enter before [geocoder] results are shown"
@@ -61,13 +63,13 @@ function toggleMapStyle(map) {
     // Using streets map, switch to satellite
     map.setStyle('mapbox://styles/freesound/' + FREESOUND_SATELLITE_STYLE_ID);
     [...mapElement.getElementsByClassName('map_terrain_menu')].forEach(element => {
-      element.innerText = 'Show streets';
+      element.textContent = translate('Show streets');
     });
   } else {
     // Using satellite map, switch to streets
     map.setStyle('mapbox://styles/freesound/' + FREESOUND_STREETS_STYLE_ID);
     [...mapElement.getElementsByClassName('map_terrain_menu')].forEach(element => {
-      element.innerText = 'Show terrain';
+      element.textContent = translate('Show terrain');
     });
   }
 }
@@ -270,7 +272,7 @@ function makeSoundsMap(
           styleSelectorElement.onclick = () => {
             toggleMapStyle(map);
           };
-          styleSelectorElement.innerHTML = 'Show streets';
+          styleSelectorElement.textContent = translate('Show streets');
           mapElement.append(styleSelectorElement);
         }
 
@@ -570,7 +572,7 @@ function makeGeotagEditMap(
     styleSelectorElement.onclick = () => {
       toggleMapStyle(map);
     };
-    styleSelectorElement.innerHTML = 'Show streets';
+    styleSelectorElement.textContent = translate('Show streets');
     mapElement.append(styleSelectorElement);
 
     // Add listener for callback on bounds changed
@@ -684,7 +686,7 @@ const makeSoundsMapWithStaticMapFirst = (
   const loadMapButton = document.createElement('button');
   const loadMap = () => {
     loadMapButton.disabled = true;
-    loadMapButton.innerText = 'Loading...';
+    loadMapButton.textContent = translate('Loading...');
     if (mainWrapperElement.getAttribute('data-map-loaded') !== 'true') {
       makeSoundsMap(
         mapCanvas.dataset.geotagsUrl,
@@ -722,7 +724,7 @@ const makeSoundsMapWithStaticMapFirst = (
     loadMap();
   };
   loadMapButton.classList.add('btn-inverse');
-  loadMapButton.innerText = 'Load map...';
+  loadMapButton.textContent = translate('Load map...');
   if (mainWrapperElement !== null) {
     if (staticMapWrapper !== null) {
       makeStaticMap('static_map_wrapper', 300, 300, () => {

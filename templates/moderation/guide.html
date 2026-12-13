@@ -1,9 +1,9 @@
-{% extends "simple_page.html" %}
+{% extends "simple_page.html" %}{% load i18n %}
 {% load markup_freesound %}
 {% load bw_templatetags %}
 
-{% block title %}Moderation guide{% endblock %}
-{% block page-title %}Moderation{% endblock %}
+{% block title %}{% translate "Moderation guide" %}{% endblock %}
+{% block page-title %}{% translate "Moderation" %}{% endblock %}
 
 {% block page-content %}
     {% include 'moderation/moderation_navbar.html' %}
@@ -11,7 +11,7 @@
         {{ content.body|markdown_wiki }}
         {% if perms.wiki.change_page %}
         <div class="v-spacing-top-5 text-right">
-            <a class="btn-primary no-hover" href="{% url "wiki-page-edit" name %}">Edit this page</a>
+            <a class="btn-primary no-hover" href="{% url "wiki-page-edit" name %}">{% translate "Edit this page" %}</a>
         </div>
         {% endif %}
     </div>

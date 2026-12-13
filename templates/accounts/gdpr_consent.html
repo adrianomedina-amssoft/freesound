@@ -1,51 +1,39 @@
 {% extends "simple_page.html" %}
-{% block page-title %}Updates to our Privacy Policy{% endblock %}
-{% block title %}Updates to our Privacy Policy{% endblock %}
+{% load i18n %}
+
+{% block page-title %}{% translate "Updates to our Privacy Policy" %}{% endblock %}
+{% block title %}{% translate "Updates to our Privacy Policy" %}{% endblock %}
 
 {% block page-content %}
 
 <div>
-    <p>Hello dear Freesound user!</p>
+    <p>{% translate "Hello dear Free VS Gospel user!" %}</p>
 
-    <p>We have recently updated our terms of service and privacy policy and we need you to give us your consent 
-        before you can continue using Freesound. The updated terms of service and privacy policy are intended to <strong>
-        clarify your rights as users, the ways in which we process your data</strong> and, in general, to protect you and us against 
-        incorrect uses of the site. <strong>This update does not alter the Freesound philosophy in any way</strong>, 
-        it is just a necessary step that we need to make in order to better comply with regulations such as the GDPR.
+    <p>{% translate "We have recently updated our terms of service and privacy policy and we need you to give us your consent before you can continue using Free VS Gospel. The updated terms of service and privacy policy are intended to" %} <strong>
+        {% translate "clarify your rights as users, the ways in which we process your data" %}</strong> {% translate "and, in general, to protect you and us against incorrect uses of the site." %} <strong>{% translate "This update does not alter the Free VS Gospel philosophy in any way" %}</strong>{% translate ", it is just a necessary step that we need to make in order to better comply with regulations such as the GDPR." %}
     </p>
     <p>
-        Please, take some time to read our <a href="/help/tos_web/" target="_blank">terms of use</a> and
-        the <a href="/help/privacy/" target="_blank">privacy policy</a>. 
-        We prepared a brief summary of them which we include here:
+        {% translate "Please, take some time to read our" %} <a href="/help/tos_web/" target="_blank">{% translate "terms of use" %}</a> {% translate "and the" %} <a href="/help/privacy/" target="_blank">{% translate "privacy policy" %}</a>{% translate ". We prepared a brief summary of them which we include here:" %}
     </p>
 
     <ul>
-        <li>Uploaded sounds are released under one of the CC licenses you choose.
-        Other content (metadata, tags, comments, etc...) is provided as CC-Zero.</li>
-        <li>Your activity in Freesound is public and can be seen by all users (except your private messages).</li>
-        <li>You are responsible for your posted content.</li>
-        <li>We (Freesound) keep your data confidential and apply security measures to keep this confidentiality.</li>
-        <li>We (Freesound) don’t warrant that all the data on the site is correct.
-            We are not liable for information not posted by us on this site.</li>
-        <li>We (Freesound) may remove accounts of users that do not comply with the terms of use or who do not
-            behave correctly (spam, offensive comments...).</li>
-        <li>We can use anonymized data collected from Freesound (sounds, statistics about sounds, tags, comments, downloads...)
-            for research purposes.</li>
-        <li>You agree to receive email notifications in accordance with your email preferences.</li>
+        <li>{% translate "Uploaded sounds are released under one of the CC licenses you choose. Other content (metadata, tags, comments, etc...) is provided as CC-Zero." %}</li>
+        <li>{% translate "Your activity in Free VS Gospel is public and can be seen by all users (except your private messages)." %}</li>
+        <li>{% translate "You are responsible for your posted content." %}</li>
+        <li>{% translate "We (Free VS Gospel) keep your data confidential and apply security measures to keep this confidentiality." %}</li>
+        <li>{% translate "We (Free VS Gospel) don’t warrant that all the data on the site is correct. We are not liable for information not posted by us on this site." %}</li>
+        <li>{% translate "We (Free VS Gospel) may remove accounts of users that do not comply with the terms of use or who do not behave correctly (spam, offensive comments...)." %}</li>
+        <li>{% translate "We can use anonymized data collected from Free VS Gospel (sounds, statistics about sounds, tags, comments, downloads...) for research purposes." %}</li>
+        <li>{% translate "You agree to receive email notifications in accordance with your email preferences." %}</li>
     </ul>
 
     <p>
-        In addition to the update of terms of service and privacy policy, we also want to take this opportunity to <strong>upgrade current 
-        Creative Commons licenses from 3.0 to 4.0</strong>. The main difference between these two is that Creative Commons licenses 4.0 are
-        more user-friendly and more internationally robust, but the general terms are the same. More information can be found 
-        <a href="https://creativecommons.org/version4/" target="_blank">here</a>. The option to upgrade licenses is only offered to users
-        who have uploaded sounds with any of the affected licenses.
+        {% translate "In addition to the update of terms of service and privacy policy, we also want to take this opportunity to" %} <strong>{% translate "upgrade current Creative Commons licenses from 3.0 to 4.0" %}</strong>{% translate ". The main difference between these two is that Creative Commons licenses 4.0 are more user-friendly and more internationally robust, but the general terms are the same. More information can be found" %}
+        <a href="https://creativecommons.org/version4/" target="_blank">{% translate "here" %}</a>{% translate ". The option to upgrade licenses is only offered to users who have uploaded sounds with any of the affected licenses." %}
     </p>
     
     <p>
-        Below you'll find a box that you have to check in order to accept the updated terms and license change, and be able to continue using
-        Freesound as usual. Thank you for your patience and understanding, we really appreciate the commitment
-        of the Freesound community!!!
+        {% translate "Below you'll find a box that you have to check in order to accept the updated terms and license change, and be able to continue using Free VS Gospel as usual. Thank you for your patience and understanding, we really appreciate the commitment of the Free VS Gospel community!!!" %}
     </p>
 
     <form action="" method="post" enctype="multipart/form-data" novalidate>
@@ -66,7 +54,7 @@
         {% endwith %}
         {% endif %}
     <br><br>
-        <button class="btn-primary">Continue using Freesound!</button>
+        <button class="btn-primary">{% translate "Continue using Free VS Gospel!" %}</button>
     </form>
 </div>
     

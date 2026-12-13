@@ -22,6 +22,7 @@ import json
 from urllib.parse import quote, unquote
 
 import django.forms as forms
+from django.utils.translation import gettext_lazy
 from django.conf import settings
 from django.contrib.sites.models import Site
 from django.utils.safestring import mark_safe
@@ -79,7 +80,7 @@ class ApiV2ClientForm(forms.Form):
             'Check this box to accept the <a href="/help/tos_api/" target="_blank">terms of use</a> of the Freesound API'
         ),
         required=True,
-        error_messages={"required": "You must accept the terms of use in order to get access to the API."},
+        error_messages={"required": gettext_lazy("You must accept the terms of use in order to get access to the API.")},
     )
 
     def __init__(self, *args, **kwargs):

@@ -3,6 +3,7 @@ import { stopAllPlayersInContainer } from './player/utils';
 import { initializeStuffInContainer } from '../utils/initHelper';
 import serialize from '../utils/formSerializer';
 
+const translate = window.gettext || (message => message);
 const bwPageElement = document.getElementsByClassName('bw-page')[0];
 
 // Util function to bind modal activation elements
@@ -168,7 +169,7 @@ const handleDefaultModalWithForm = (
     req => {
       showToast(
         element.dataset.errorMessage ||
-          'There were errors processing the form...'
+          translate('There were errors processing the form...')
       );
     },
     true,
@@ -214,7 +215,7 @@ const handleGenericModal = (
   modalActivationParam
 ) => {
   if (showLoadingToast !== false) {
-    showToastNoTimeout('Loading...');
+    showToastNoTimeout((window.gettext || (message => message))("Loading..."));
   }
   const req = new XMLHttpRequest();
   req.open('GET', fetchContentUrl, doRequestAsync !== false);
@@ -325,14 +326,14 @@ const handleGenericModal = (
     } else {
       // Unexpected errors happened while processing request: close modal and show error in toast
       showToast(
-        'Unexpected errors occurred while loading the requested content. Please try again later...'
+        translate('Unexpected errors occurred while loading the requested content. Please try again later...')
       );
     }
   };
   req.onerror = () => {
     // Unexpected errors happened while processing request: close modal and show error in toast
     showToast(
-      'Unexpected errors occurred while loading the requested content. Please try again later...'
+      translate('Unexpected errors occurred while loading the requested content. Please try again later...')
     );
   };
 
@@ -424,7 +425,7 @@ const handleGenericModalWithForm = (
         onFormSubmissionError(req);
       } else {
         showToast(
-          'Unexpected errors occurred while processing the form, please try again later...'
+          translate('Unexpected errors occurred while processing the form, please try again later...')
         );
       }
     };

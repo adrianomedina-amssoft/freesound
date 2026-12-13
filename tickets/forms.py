@@ -19,6 +19,7 @@
 #
 
 from django import forms
+from django.utils.translation import gettext_lazy
 from django.db import models
 from django.utils.safestring import mark_safe
 
@@ -27,12 +28,12 @@ from utils.forms import HtmlCleaningCharField
 
 class ModeratorMessageForm(forms.Form):
     message = HtmlCleaningCharField(widget=forms.Textarea, label=None)
-    moderator_only = forms.BooleanField(required=False, label="Make this message only visible to other moderators")
+    moderator_only = forms.BooleanField(required=False, label=gettext_lazy("Make this message only visible to other moderators"))
 
     def __init__(self, *args, **kwargs):
         kwargs.update(dict(label_suffix=""))
         super().__init__(*args, **kwargs)
-        self.fields["message"].widget.attrs["placeholder"] = "Add a message to the ticket"
+        self.fields["message"].widget.attrs["placeholder"] = gettext_lazy("Add a message to the ticket")
         self.fields["message"].widget.attrs["rows"] = "1"
         self.fields["message"].widget.attrs["style"] = "min-height:70px;"
         self.fields["moderator_only"].widget.attrs["class"] = "bw-checkbox"
@@ -63,7 +64,7 @@ IS_EXPLICIT_FLAG_CHOICES = (
 class SoundModerationForm(forms.Form):
     action = forms.ChoiceField(choices=ModerationChoices.choices, required=True, widget=forms.RadioSelect(), label="")
 
-    ticket = forms.CharField(widget=forms.widgets.HiddenInput, error_messages={"required": "No sound selected..."})
+    ticket = forms.CharField(widget=forms.widgets.HiddenInput, error_messages={"required": gettext_lazy("No sound selected...")})
 
     is_explicit = forms.ChoiceField(
         choices=IS_EXPLICIT_FLAG_CHOICES,
@@ -79,12 +80,12 @@ class SoundModerationForm(forms.Form):
 
 class ModerationMessageForm(forms.Form):
     message = HtmlCleaningCharField(widget=forms.Textarea, required=False, label=None)
-    moderator_only = forms.BooleanField(required=False, label="Make this message only visible to moderators")
+    moderator_only = forms.BooleanField(required=False, label=gettext_lazy("Make this message only visible to moderators"))
 
     def __init__(self, *args, **kwargs):
         kwargs.update(dict(label_suffix=""))
         super().__init__(*args, **kwargs)
-        self.fields["message"].widget.attrs["placeholder"] = "Add a message to the ticket"
+        self.fields["message"].widget.attrs["placeholder"] = gettext_lazy("Add a message to the ticket")
         self.fields["message"].widget.attrs["style"] = "margin-bottom: 10px;min-height:80px;"
         self.fields["message"].widget.attrs["rows"] = "1"
         self.fields["moderator_only"].widget.attrs["class"] = "bw-checkbox"
@@ -95,10 +96,10 @@ class UserAnnotationForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["text"].widget.attrs["placeholder"] = "Type here a new annotation for that user"
+        self.fields["text"].widget.attrs["placeholder"] = gettext_lazy("Type here a new annotation for that user")
         self.fields["text"].widget.attrs["rows"] = "1"
         self.fields["text"].widget.attrs["style"] = "min-height:70px;"
 
 
 class SoundStateForm(forms.Form):
-    action = forms.ChoiceField(choices=ModerationChoices.choices, required=False, label="Action:")
+    action = forms.ChoiceField(choices=ModerationChoices.choices, required=False, label=gettext_lazy("Action:"))

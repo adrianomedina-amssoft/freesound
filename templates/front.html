@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load i18n %}
 
 {% load static %}
 {% load cache %}
@@ -18,14 +18,14 @@
     <div class="container">
         <div class="bw-front__hero-container">
             <header>
-                <h1>Find any sound you like</h1>
-                <p class="bw-front__subheader">In a collaborative collection of {{ total_num_sounds|bw_intcomma }} <a class="bw-link--grey" href="/help/faq/#licenses">free sounds</a></p>
+                <h1>{% translate "Find any sound you like" %}</h1>
+                <p class="bw-front__subheader">{% translate "In a collaborative collection of" %} {{ total_num_sounds|bw_intcomma }} <a class="bw-link--grey" href="/help/faq/#licenses">{% translate "free sounds" %}</a></p>
             </header>
             <div class="bw-front__hero-container--search">
                 <form method="get" action="/search/">
                     <div class="typeahead-wrapper">
                         <div class="input-wrapper">
-                            <input name="q" type="search" class="bw-front__hero-search" placeholder="Search sounds..." id="search-sounds" {% if enable_query_suggestions %}data-typeahead="true" data-typeahead-suggestions-url="{% url 'query-suggestions' %}" autocomplete="off"{% endif %} />
+                            <input name="q" type="search" class="bw-front__hero-search" placeholder="{% translate "Search sounds..." %}" id="search-sounds" {% if enable_query_suggestions %}data-typeahead="true" data-typeahead-suggestions-url="{% url 'query-suggestions' %}" autocomplete="off"{% endif %} />
                         </div>
                     </div>
                 </form>
@@ -34,9 +34,9 @@
         <div class="row bw-front__content">
             <main class="col-lg-9 col-extra-right-padding-middle-lg">
                 {% if latest_sounds %}
-                    {% cache 300 bw_front_page_latest_additions %}
+                    {% get_current_language as LANGUAGE_CODE %}{% cache 300 bw_front_page_latest_additions LANGUAGE_CODE %}
                     <section class="v-spacing-3">
-                        <h3 class="v-spacing-4">Latest additions</h3>
+                        <h3 class="v-spacing-4">{% translate "Latest additions" %}</h3>
                         {% sound_carousel_with_timesince latest_sounds %}
                     </section>
                     {% endcache %}
@@ -53,9 +53,9 @@
                 {% endif %}
 
                 {% if top_rated_new_sound_ids %}
-                    {% cache 300 bw_front_page_top_rated_new_sound_ids %}
+                    {% get_current_language as LANGUAGE_CODE %}{% cache 300 bw_front_page_top_rated_new_sound_ids LANGUAGE_CODE %}
                     <section class="v-spacing-3">
-                        <h3 class="v-spacing-4 v-spacing-top-3" title="Top rated sounds uploaded during the last days">Top rated new sounds</h3>
+                        <h3 class="v-spacing-4 v-spacing-top-3" title="Top rated sounds uploaded during the last days">{% translate "Top rated new sounds" %}</h3>
                         {% sound_carousel top_rated_new_sound_ids %}
                     </section>
                     <hr />
@@ -63,9 +63,9 @@
                 {% endif %}
                 
                 {% if trending_new_sound_ids %}
-                    {% cache 300 bw_front_page_trending_new_sounds %}
+                    {% get_current_language as LANGUAGE_CODE %}{% cache 300 bw_front_page_trending_new_sounds LANGUAGE_CODE %}
                     <section class="v-spacing-3">
-                        <h3 class="v-spacing-4 v-spacing-top-3" title="Most downloaded sounds uploaded during the last days">Most downloaded new sounds</h3>
+                        <h3 class="v-spacing-4 v-spacing-top-3" title="Most downloaded sounds uploaded during the last days">{% translate "Most downloaded new sounds" %}</h3>
                         {% sound_carousel trending_new_sound_ids %}
                     </section>
                     <hr />
@@ -73,9 +73,9 @@
                 {% endif %}
 
                 {% if trending_new_pack_ids %}
-                    {% cache 300 bw_front_page_trending_new_packs %}
+                    {% get_current_language as LANGUAGE_CODE %}{% cache 300 bw_front_page_trending_new_packs LANGUAGE_CODE %}
                     <section class="v-spacing-3">
-                        <h3 class="v-spacing-4 v-spacing-top-3" title="Most downloaded packs created during the last days">Most downloaded new packs</h3>
+                        <h3 class="v-spacing-4 v-spacing-top-3" title="Most downloaded packs created during the last days">{% translate "Most downloaded new packs" %}</h3>
                         {% pack_carousel trending_new_pack_ids %}
                     </section>
                     <hr />
@@ -83,9 +83,9 @@
                 {% endif %}
 
                 {% if trending_sound_ids %}
-                    {% cache 300 bw_front_page_trending_sounds %}
+                    {% get_current_language as LANGUAGE_CODE %}{% cache 300 bw_front_page_trending_sounds LANGUAGE_CODE %}
                     <section class="v-spacing-3">
-                        <h3 class="v-spacing-4 v-spacing-top-3" title="Sounds most downloaded during the last days">Most recently downloaded sounds</h3>
+                        <h3 class="v-spacing-4 v-spacing-top-3" title="Sounds most downloaded during the last days">{% translate "Most recently downloaded sounds" %}</h3>
                         {% sound_carousel trending_sound_ids %}
                     </section>
                     <hr />
@@ -93,9 +93,9 @@
                 {% endif %}
 
                 {% if recent_random_sound_ids %}
-                {% cache 300 bw_front_page_recent_sounds_of_the_day %}
+                {% get_current_language as LANGUAGE_CODE %}{% cache 300 bw_front_page_recent_sounds_of_the_day LANGUAGE_CODE %}
                     <section class="v-spacing-3">
-                        <h3 class="v-spacing-4 v-spacing-top-3" title="Recent random sounds of the day">Recent random sounds of the day</h3>
+                        <h3 class="v-spacing-4 v-spacing-top-3" title="Recent random sounds of the day">{% translate "Recent random sounds of the day" %}</h3>
                         {% sound_carousel recent_random_sound_ids %}
                     </section>
                     {% endcache %}
@@ -104,7 +104,7 @@
                 {% if popular_searches and enable_popular_searches %}
                     <hr />
                     <section class="v-spacing-3">
-                        <h3 class="v-spacing-4 v-spacing-top-3">Popular searches</h3>
+                        <h3 class="v-spacing-4 v-spacing-top-3">{% translate "Popular searches" %}</h3>
                         <div class="bw-carousel-container">
                             <div class="bw-carousel-wrapper">
                                 <div class="bw-carousel with-dots">
@@ -128,13 +128,13 @@
             </main>
             <aside class="col-lg-3">
                 <hr class="d-lg-none v-spacing-3"/>
-                {% cache 300 bw_front_page_random_sound %}
+                {% get_current_language as LANGUAGE_CODE %}{% cache 300 bw_front_page_random_sound LANGUAGE_CODE %}
                 {% if random_sound %}  
                 <section id="random-sound-section" class="v-spacing-4">
-                    <h4 class="v-spacing-1 display-none d-xl-block">Random sound of the day</h4>
-                    <h4 class="v-spacing-1 display-none d-lg-block d-xl-none">Sound of the day</h4>
-                    <h4 class="v-spacing-1 d-lg-none">Random sound of the day</h4>
-                    <p class="text-grey v-spacing-2">Can you guess the random sound of the day?</p>
+                    <h4 class="v-spacing-1 display-none d-xl-block">{% translate "Random sound of the day" %}</h4>
+                    <h4 class="v-spacing-1 display-none d-lg-block d-xl-none">{% translate "Sound of the day" %}</h4>
+                    <h4 class="v-spacing-1 d-lg-none">{% translate "Random sound of the day" %}</h4>
+                    <p class="text-grey v-spacing-2">{% translate "Can you guess the random sound of the day?" %}</p>
                     {% with random_sound as sound %}
                         <div class="display-none d-lg-block">{% display_sound_small_no_info random_sound %}</div>
                         <div class="d-lg-none">{% display_sound_big_no_info_no_bookmark random_sound %}</div>
@@ -167,55 +167,54 @@
                 {% endif %}
                 {% endcache %}
                 <section class="v-spacing-3">
-                    <h4 class="v-spacing-1">Enjoying Freesound?</h4>
-                    <p class="text-grey v-spacing-2">Please consider donating some money. It doesn't take a large donation to help us!</p>
+                    <h4 class="v-spacing-1">{% translate "Enjoying Freesound?" %}</h4>
+                    <p class="text-grey v-spacing-2">{% translate "Please consider donating some money. It doesn't take a large donation to help us!" %}</p>
                     <div class="no-paddings offset-2 col-8 offset-md-3 col-md-6 offset-lg-2 col-lg-8 offset-xl-0 col-xl-12">
                         <div class="between v-spacing-2 wrap">
                             <a class="no-hover btn-inverse bw-front__donate-amount-button v-spacing-1" href="{% url 'donate' %}?{{ donation_amount_request_param }}=5">5€</a>
                             <a class="no-hover btn-inverse bw-front__donate-amount-button v-spacing-1" href="{% url 'donate' %}?{{ donation_amount_request_param }}=10">10€</a>
                             <a class="no-hover btn-inverse bw-front__donate-amount-button v-spacing-1" href="{% url 'donate' %}?{{ donation_amount_request_param }}=50">50€</a>
-                            <a class="no-hover btn-inverse bw-front__donate-amount-button v-spacing-1" href="{% url 'donate' %}?{{ donation_amount_request_param }}=0">Other</a>
+                            <a class="no-hover btn-inverse bw-front__donate-amount-button v-spacing-1" href="{% url 'donate' %}?{{ donation_amount_request_param }}=0">{% translate "Other" %}</a>
                         </div>
                     </div>
                     {% if top_donor_user_id %}
-                        {% cache 300 bw_front_page_top_donor %}
+                        {% get_current_language as LANGUAGE_CODE %}{% cache 300 bw_front_page_top_donor LANGUAGE_CODE %}
                             <div class="text-center">
-                                <div class="v-spacing-1 h-spacing-2">Top donor this week:</div>
+                                <div class="v-spacing-1 h-spacing-2">{% translate "Top donor this week:" %}</div>
                                 {% display_user_top_donor top_donor_user_id top_donor_donation_amount %}
                             </div>
                         {% endcache %}
                     {% endif %}
                 </section>
                 <hr class="v-spacing-3" />
-                {% cache 300 bw_forum_threads %}
+                {% get_current_language as LANGUAGE_CODE %}{% cache 300 bw_forum_threads LANGUAGE_CODE %}
                     <section class="v-spacing-top-2 v-spacing-4">
-                        <h4 class="v-spacing-1">Hot forum threads</h4>
+                        <h4 class="v-spacing-1">{% translate "Hot forum threads" %}</h4>
                         {% for forum in current_forum_threads %}
                             <article class="v-padding-2">
                                 <div class="v-spacing-1">
                                     <a class="bw-link--black" href="{{forum.last_post.get_absolute_url}}">{{ forum.title }}</a>
                                 </div>
                                 <div class="text-grey">
-                                    in <a class="bw-link--grey" href="{{forum.forum.get_absolute_url}}">{{forum.forum}}</a>,
-                                    by <a href="{% url 'account' forum.last_post.author.username %}">{{ forum.last_post.author.username }}</a>
-                                    <br>{{forum.last_post.created|timesince}} ago
+                                    in <a class="bw-link--grey" href="{{forum.forum.get_absolute_url}}">{{forum.forum}}</a>{% translate ", by" %} <a href="{% url 'account' forum.last_post.author.username %}">{{ forum.last_post.author.username }}</a>
+                                    <br>{{forum.last_post.created|timesince}} {% translate "ago" %}
                                 </div>
                             </article>
                         {% endfor %}
                         <div class="center v-spacing-top-4">
-                            <a class="no-hover" href="{% url 'forums-hot-threads' %}"><button class="btn-inverse">More threads here</button></a>
+                            <a class="no-hover" href="{% url 'forums-hot-threads' %}"><button class="btn-inverse">{% translate "More threads here" %}</button></a>
                         </div>
                     </section>
                     <hr class="v-spacing-3" />
                 {% endcache %}
                 <section class="v-spacing-top-2">
                     <a href="https://labs.freesound.org" target="_blank"><div class="bw-front__freesound_labs_logo v-spacing-3"></div></a>
-                    <p class="text-grey v-spacing-2"><a class="bw-link--black" href="https://labs.freesound.org" target="_blank">Freesound Labs</a> is a directory of apps, hacks, projects, and research that uses Freesound. Do you have something to add? Tell us by <a class="bw-link--black" class href="https://docs.google.com/forms/d/e/1FAIpQLSfrGrGX_U249qzogGhStj9LcsJVMRwwakSGxG-hW_RmWZW3jw/viewform" target="_blank">filling out this form</a>.</p>
+                    <p class="text-grey v-spacing-2"><a class="bw-link--black" href="https://labs.freesound.org" target="_blank">{% translate "Freesound Labs" %}</a> {% translate "is a directory of apps, hacks, projects, and research that uses Freesound. Do you have something to add? Tell us by" %} <a class="bw-link--black" class href="https://docs.google.com/forms/d/e/1FAIpQLSfrGrGX_U249qzogGhStj9LcsJVMRwwakSGxG-hW_RmWZW3jw/viewform" target="_blank">{% translate "filling out this form" %}</a>.</p>
                 </section>
                 <hr class="v-spacing-3" />
                 <section class="v-spacing-top-2">
                     <a href="https://fs20.freesound.org/pages/" target="_blank"><div class="v-spacing-3 center"><img src="{% static 'bw-frontend/public/logos/logo-fs20_100px.png' %}" height="100px"/></div></a>
-                    <p class="text-grey v-spacing-2">On 2025, we celebrated our 20th anniversary. The submissions to the composition contest, the materials of the 20th anniversary exhibition and the video recordings of the Freesound Day talks are <a class="bw-link--black" href="https://fs20.freesound.org/pages/" target="_blank">available here</a>.</p>
+                    <p class="text-grey v-spacing-2">{% translate "On 2025, we celebrated our 20th anniversary. The submissions to the composition contest, the materials of the 20th anniversary exhibition and the video recordings of the Freesound Day talks are" %} <a class="bw-link--black" href="https://fs20.freesound.org/pages/" target="_blank">{% translate "available here" %}</a>.</p>
                 </section>
             </aside>
         </div>

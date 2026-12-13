@@ -32,7 +32,7 @@ from django.urls import reverse
 from django.utils.encoding import smart_str
 
 import accounts
-from utils.cache import invalidate_template_cache
+from utils.cache import invalidate_localized_template_cache, invalidate_template_cache
 from utils.search import SearchEngineException, get_search_engine
 from utils.search.search_forum import delete_posts_from_search_engine
 from utils.text import slugify
@@ -123,7 +123,7 @@ class Thread(models.Model):
             self.save(update_fields=["last_post"])
 
         # Invalidate the thread common commenters cache as it could have changed
-        invalidate_template_cache("bw_thread_common_commenters", self.id)
+        invalidate_localized_template_cache("bw_thread_common_commenters", self.id)
 
         return has_posts
 

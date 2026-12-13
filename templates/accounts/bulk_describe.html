@@ -1,46 +1,44 @@
-{% extends "simple_page.html" %}
+{% extends "simple_page.html" %}{% load i18n %}
 {% load static %}
 {% load bw_templatetags %}
 
-{% block title %}Bulk description of sound files{% endblock %}
-{% block page-title %}Bulk description of sound files{% endblock %}
+{% block title %}{% translate "Bulk description of sound files" %}{% endblock %}
+{% block page-title %}{% translate "Bulk description of sound files" %}{% endblock %}
 
 {% block page-content %}
 {% if bulk.progress_type == 'N' %}
-    <h3 class="text-grey">Validating data file "{{ bulk.original_csv_filename }}" <img width="24px" height="24px" src="{% static 'bw-frontend/public/bw_indicator.gif' %}"/></h3>
+    <h3 class="text-grey">{% translate "Validating data file \"" %}{{ bulk.original_csv_filename }}" <img width="24px" height="24px" src="{% static 'bw-frontend/public/bw_indicator.gif' %}"/></h3>
     <p>
-        The uploaded data file has not yet been validated. If there are many sounds to be described, this process
-        could take a few minutes. This page will reload automatically when data validation has finished.
+        {% translate "The uploaded data file has not yet been validated. If there are many sounds to be described, this process could take a few minutes. This page will reload automatically when data validation has finished." %}
     </p>
 
     <form action="." method="POST" class="v-spacing-top-5 disable-on-submit">{% csrf_token %}
         <div class="right">
-            <button class="btn-primary" name="delete">Delete this data file and upload a new one</button>
+            <button class="btn-primary" name="delete">{% translate "Delete this data file and upload a new one" %}</button>
         </div>
     </form>
 
 {% elif bulk.progress_type == 'V' %}
-    <h3 class="text-grey">Validation results of the data file "{{ bulk.original_csv_filename }}"</h3>
+    <h3 class="text-grey">{% translate "Validation results of the data file \"" %}{{ bulk.original_csv_filename }}"</h3>
 
     {% if global_errors %}
-        <p>We have encountered some <b>major issues</b> when validating your data file:</p>
+        <p>{% translate "We have encountered some" %} <b>{% translate "major issues" %}</b> {% translate "when validating your data file:" %}</p>
         <ul>
         {% for error in global_errors %}
             <li class="text-red">{{ error|safe }}</li>
         {% endfor %}
          </ul>
-        <p>Please make sure you are following <a href="{% url 'wiki-page' 'faq' %}#csv-file-instructions">these guidelines</a> to create your data file.</p>
+        <p>{% translate "Please make sure you are following" %} <a href="{% url 'wiki-page' 'faq' %}#csv-file-instructions">{% translate "these guidelines" %}</a> {% translate "to create your data file." %}</p>
     {% endif %}
 
     {% if lines_failed_validation and not global_errors %}
         <p>
-            The following <b>{{ lines_failed_validation|length|bw_intcomma }} sound{{ lines_failed_validation|pluralize }}
-            ha{{ lines_failed_validation|pluralize:"s,ve" }} failed validation</b> and won't be added
-            to Freesound. Move your mouse over the red cells to see the errors:
+            {% translate "The following" %} <b>{{ lines_failed_validation|length|bw_intcomma }} {% translate "sound" %}{{ lines_failed_validation|pluralize }}
+            ha{{ lines_failed_validation|pluralize:"s,ve" }} {% translate "failed validation" %}</b> {% translate "and won't be added to Free VS Gospel. Move your mouse over the red cells to see the errors:" %}
         </p>
         <table class="csv-validation-table">
         <thead>
-            <tr><th>Line</th><th>Filename</th><th>Name</th><th>Tags</th><th>Geotag</th><th>Description</th><th>License</th><th>Pack</th><th>Explicit</th><th>BST Category</th></tr>
+            <tr><th>{% translate "Line" %}</th><th>{% translate "Filename" %}</th><th>{% translate "Name" %}</th><th>{% translate "Tags" %}</th><th>{% translate "Geotag" %}</th><th>{% translate "Description" %}</th><th>{% translate "License" %}</th><th>{% translate "Pack" %}</th><th>{% translate "Explicit" %}</th><th>{% translate "BST Category" %}</th></tr>
         </thead>
         <tbody>
             {% for line in lines_failed_validation %}
@@ -94,13 +92,12 @@
 
     {% if lines_validated_ok and not global_errors %}
         <p><br>
-            The following <b>{{ lines_validated_ok|length|bw_intcomma }} sound{{ lines_validated_ok|length|pluralize }}
-            ha{{ lines_validated_ok|pluralize:"s,ve" }} validated correctly</b> and will be added to
-            Freesound with the following <i>cleaned</i> metadata:
+            {% translate "The following" %} <b>{{ lines_validated_ok|length|bw_intcomma }} {% translate "sound" %}{{ lines_validated_ok|length|pluralize }}
+            ha{{ lines_validated_ok|pluralize:"s,ve" }} {% translate "validated correctly" %}</b> {% translate "and will be added to Free VS Gospel with the following" %} <i>{% translate "cleaned" %}</i> {% translate "metadata:" %}
         </p>
         <table class="csv-validation-table">
         <thead>
-            <tr><th>Line</th><th>Filename</th><th>Name</th><th>Tags</th><th>Geotag</th><th>Description</th><th>License</th><th>Pack</th><th>Explicit</th></tr>
+            <tr><th>{% translate "Line" %}</th><th>{% translate "Filename" %}</th><th>{% translate "Name" %}</th><th>{% translate "Tags" %}</th><th>{% translate "Geotag" %}</th><th>{% translate "Description" %}</th><th>{% translate "License" %}</th><th>{% translate "Pack" %}</th><th>{% translate "Explicit" %}</th></tr>
         </thead>
         <tbody>
             {% for line in lines_validated_ok %}
@@ -122,55 +119,50 @@
 
     <form action="." method="POST" class="v-spacing-top-5 disable-on-submit">{% csrf_token %}
         <div class="between">
-            <button class="btn-secondary" name="delete">Delete this data file and upload a new one</button>
-            <button class="btn-primary" name="start" {% if not lines_validated_ok|length %}disabled{% endif %}>Continue and add the {{ lines_validated_ok|length|bw_intcomma }} valid sound{{ lines_validated_ok|length|pluralize }} to Freesound</button>
+            <button class="btn-secondary" name="delete">{% translate "Delete this data file and upload a new one" %}</button>
+            <button class="btn-primary" name="start" {% if not lines_validated_ok|length %}disabled{% endif %}>{% translate "Continue and add the" %} {{ lines_validated_ok|length|bw_intcomma }} {% translate "valid sound" %}{{ lines_validated_ok|length|pluralize }} {% translate "to Free VS Gospel" %}</button>
         </div>
     </form>
 
 {% elif bulk.progress_type == 'S' or bulk.progress_type == 'F' or bulk.progress_type == 'C' %}
     {% if bulk.progress_type == 'S' or bulk.progress_type == 'F' %}
         {% if progress_info.progress_percentage < 100 %}
-            <h3 class="text-grey">Your sounds are being described and processed <img width="24px" height="24px" src="{% static 'bw-frontend/public/bw_indicator.gif' %}"/></h3>
+            <h3 class="text-grey">{% translate "Your sounds are being described and processed" %} <img width="24px" height="24px" src="{% static 'bw-frontend/public/bw_indicator.gif' %}"/></h3>
             <p>
-                Your {{ lines_validated_ok|length|bw_intcomma }} sound{{ lines_validated_ok|length|pluralize }} for this bulk
-                description process {{ lines_validated_ok|pluralize:"is,are" }} being described and processed. This is
-                the current status of the process:
+                {% translate "Your" %} {{ lines_validated_ok|length|bw_intcomma }} {% translate "sound" %}{{ lines_validated_ok|length|pluralize }} {% translate "for this bulk description process" %} {{ lines_validated_ok|pluralize:"is,are" }} {% translate "being described and processed. This is the current status of the process:" %}
             </p>
             <script>setTimeout(function(){ window.location.reload(1); }, 3500);</script>
 
         {% else %}
-            <h3 class="text-grey">The bulk description process has finished!</h3>
+            <h3 class="text-grey">{% translate "The bulk description process has finished!" %}</h3>
             <p>
-                Your {{ lines_validated_ok|length|bw_intcomma }} sound{{ lines_validated_ok|length|pluralize }} for this bulk
-                description process {{ lines_validated_ok|pluralize:"has,have" }} been described and processed. Here
-                are the results of the process:
+                {% translate "Your" %} {{ lines_validated_ok|length|bw_intcomma }} {% translate "sound" %}{{ lines_validated_ok|length|pluralize }} {% translate "for this bulk description process" %} {{ lines_validated_ok|pluralize:"has,have" }} {% translate "been described and processed. Here are the results of the process:" %}
             </p>
 
         {% endif %}
     {% elif bulk.progress_type == 'C' %}
-        <h3 class="text-grey">This bulk description process is closed</h3>
+        <h3 class="text-grey">{% translate "This bulk description process is closed" %}</h3>
         <p>
-            The bulk description of sounds has been finished and the process closed. Here are the results of the
-            process:
+            {% translate "The bulk description of sounds has been finished and the process closed. Here are the results of the process:" %}
         </p>
     {% endif %}
-    <div class="csv-bulk-upload-progress-label font-weight-700 {% if progress_info.progress_percentage == 100 %}text-green{% else %}text-blue{% endif %}">{{ progress_info.progress_percentage }}% completed {% if progress_info.progress_percentage == 100 %}{% bw_icon 'check' %}{% endif %}</div>
+    <div class="csv-bulk-upload-progress-label font-weight-700 {% if progress_info.progress_percentage == 100 %}text-green{% else %}text-blue{% endif %}">{{ progress_info.progress_percentage }}{% translate "% completed" %} {% if progress_info.progress_percentage == 100 %}{% bw_icon 'check' %}{% endif %}</div>
     <ul>
         {% if progress_info.n_sounds_described_ok %}
-            <li>Successfully described: {{ progress_info.n_sounds_described_ok }}</li>
+            <li>{% translate "Successfully described:" %} {{ progress_info.n_sounds_described_ok }}</li>
             <ul>
             {% if progress_info.n_sounds_described_ok %}
-                {% if progress_info.n_sounds_published %}<li>Published: {{ progress_info.n_sounds_published }}</li>{% endif %}
-                {% if progress_info.n_sounds_moderation %}<li>In moderation: {{ progress_info.n_sounds_moderation }}</li>{% endif %}
-                {% if progress_info.n_sounds_currently_processing %}<li>Currently processing: {{ progress_info.n_sounds_currently_processing }}</li>{% endif %}
-                {% if progress_info.n_sounds_pending_processing %} <li>Pending processing: {{ progress_info.n_sounds_pending_processing }}</li>{% endif %}
-                {% if progress_info.n_sounds_failed_processing %}<li>Failed processing: {{ progress_info.n_sounds_failed_processing }}</li>{% endif %}
-                {% if progress_info.n_sounds_unknown %}<li>Deleted sounds: {{ progress_info.n_sounds_unknown }}</li>{% endif %}
+                {% if progress_info.n_sounds_published %}<li>{% translate "Published:" %} {{ progress_info.n_sounds_published }}</li>{% endif %}
+                {% if progress_info.n_sounds_moderation %}<li>{% translate "In moderation:" %} {{ progress_info.n_sounds_moderation }}</li>{% endif %}
+                {% if progress_info.n_sounds_currently_processing %}<li>{% translate "Currently processing:" %} {{ progress_info.n_sounds_currently_processing }}</li>{% endif %}
+                {% if progress_info.n_sounds_pending_processing %} <li>{% translate "Pending processing:" %} {{ progress_info.n_sounds_pending_processing }}</li>{% endif %}
+                {% if progress_info.n_sounds_failed_processing %}<li>{% translate "Failed processing:" %} {{ progress_info.n_sounds_failed_processing }}</li>{% endif %}
+                {% if progress_info.n_sounds_unknown %}<li>{% translate "Deleted sounds:" %} {{ progress_info.n_sounds_unknown }}</li>{% endif %}
             {% endif %}
             </ul>
         {% endif %}
         {% if progress_info.n_sounds_error %}
-            <li>Failed description: {{ progress_info.n_sounds_error }}</li>
+            <li>{% translate "Failed description:" %} {{ progress_info.n_sounds_error }}</li>
             <ul>
             {% if progress_info.n_sounds_error %}
                 {% for line_no, error in progress_info.sound_errors %}
@@ -180,25 +172,24 @@
             </ul>
         {% endif %}
         {% if progress_info.n_sounds_remaining_to_describe %}
-            <li>Remaining to be described: {{ progress_info.n_sounds_remaining_to_describe }}</li>
+            <li>{% translate "Remaining to be described:" %} {{ progress_info.n_sounds_remaining_to_describe }}</li>
         {% endif %}
     </ul>
     {% if bulk.progress_type == 'S' or bulk.progress_type == 'F' %}
         {% if progress_info.progress_percentage < 100 %}
             <br>
-            <p><b>NOTE:</b> You can safely leave this page and come back at a later time. You'll find a link
-            to this page in your <a href="{% url 'accounts-manage-sounds' 'pending_description' %}">manage sounds page</a>.</p>
+            <p><b>{% translate "NOTE:" %}</b> {% translate "You can safely leave this page and come back at a later time. You'll find a link to this page in your" %} <a href="{% url 'accounts-manage-sounds' 'pending_description' %}">{% translate "manage sounds page" %}</a>.</p>
         {% endif %}
     {% endif %}
     {% if bulk.progress_type != 'C' and progress_info.progress_percentage == 100 %}
         {% comment %}If the process has finished, give the option to close it{% endcomment %}
         <p>
-            Click on the button below to <b>close this bulk description process</b> and stop listing it in your <a href="{% url 'accounts-manage-sounds' 'pending_description' %}">manage sounds page</a>.
+            {% translate "Click on the button below to" %} <b>{% translate "close this bulk description process" %}</b> {% translate "and stop listing it in your" %} <a href="{% url 'accounts-manage-sounds' 'pending_description' %}">{% translate "manage sounds page" %}</a>.
         </p>
 
         <form action="." method="POST" class="v-spacing-top-5 disable-on-submit">{% csrf_token %}
             <div class="right">
-                <button class="btn-primary" name="close">Close this process</button>
+                <button class="btn-primary" name="close">{% translate "Close this process" %}</button>
             </div>
         </form>
     {% endif %}

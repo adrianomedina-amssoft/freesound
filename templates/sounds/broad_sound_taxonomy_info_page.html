@@ -1,14 +1,13 @@
-{% extends "simple_page.html" %}
+{% extends "simple_page.html" %}{% load i18n %}
 {% load util %}
 {% load bw_templatetags %}
 
-{% block title %}Broad Sound Taxonomy{% endblock %}
-{% block page-title %}The Broad Sound Taxonomy{% endblock %}
+{% block title %}{% translate "Broad Sound Taxonomy" %}{% endblock %}
+{% block page-title %}{% translate "The Broad Sound Taxonomy" %}{% endblock %}
 
 {% block page-content %}
 
-<p>Freesound categorizes sounds into broad categories using the <b>Broad Sound Taxonomy</b> (BST). 
-The BST is designed to be a simple yet comprehensive system to organize sounds.  By using this taxonomy, we ensure that sounds are easier to find, whether you're searching, browsing, or filtering results. The <b>BST was added to Freesound on April 2025</b>. Here is a diagram with the top-level and second-level categories (<i>categories</i> and <i>subcategories</i>). </p>
+<p>{% translate "Freesound categorizes sounds into broad categories using the" %} <b>{% translate "Broad Sound Taxonomy" %}</b> {% translate "(BST). The BST is designed to be a simple yet comprehensive system to organize sounds. By using this taxonomy, we ensure that sounds are easier to find, whether you're searching, browsing, or filtering results. The" %} <b>{% translate "BST was added to Freesound on April 2025" %}</b>{% translate ". Here is a diagram with the top-level and second-level categories (" %}<i>{% translate "categories" %}</i> {% translate "and" %} <i>{% translate "subcategories" %}</i>). </p>
 
 <div class="row no-gutters center bst-taxonomy">
 {% for cat_key, _ in bst_top_level_categories %}
@@ -25,18 +24,18 @@ The BST is designed to be a simple yet comprehensive system to organize sounds. 
 {% endfor %}
 </div>
 
-<p>The following table provides a more detailed listing of all the available categories and subcategories including descriptions and examples. </p>
+<p>{% translate "The following table provides a more detailed listing of all the available categories and subcategories including descriptions and examples." %} </p>
 
 <div style="overflow-x: auto; -webkit-overflow-scrolling: touch;">
 <table>
 <thead>
 <tr>
-  <th>Category</th>
-  <th>Subcategory</th>
+  <th>{% translate "Category" %}</th>
+  <th>{% translate "Subcategory" %}</th>
   <th>ID</th>
-  <th>Description</th>
-  <th>Examples</th>
-  <th>Search</th>
+  <th>{% translate "Description" %}</th>
+  <th>{% translate "Examples" %}</th>
+  <th>{% translate "Search" %}</th>
 </tr>
 </thead>
 <tbody>

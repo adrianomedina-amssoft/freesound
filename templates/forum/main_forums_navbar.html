@@ -1,12 +1,13 @@
+{% load i18n %}
 <div class="divider-light v-spacing-top-4 v-spacing-2"></div>
 <div class="row middle">
     <div class="col-6">
         <ul class="navbar-forums-hot">
             <li class="nav-item">
-                <a class="nav-link {% if forums.count %}active{% endif %}" href="{% url 'forums-forums' %}">Forums list</a>
+                <a class="nav-link {% if forums.count %}active{% endif %}" href="{% url 'forums-forums' %}">{% translate "Forums list" %}</a>
             </li>
             <li class="nav-item">
-                <a class="nav-link {% if forums.count %}{% else %}active{% endif %}" href="{% url 'forums-hot-threads' %}">Hot threads</a>
+                <a class="nav-link {% if forums.count %}{% else %}active{% endif %}" href="{% url 'forums-hot-threads' %}">{% translate "Hot threads" %}</a>
             </li>
         </ul>
     </div>
@@ -14,7 +15,7 @@
         <form method="get" action="{% url "forums-search" %}">
             <input type="hidden" name="advanced_search"  value="0"/>
             <div class="input-wrapper w-100">
-                <i class="bw-icon-search input-icon"></i><input name="q" type="search" placeholder="Search in all forums..." autocomplete="off">
+                <i class="bw-icon-search input-icon"></i><input name="q" type="search" placeholder="{% translate 'Search in all forums...' %}" autocomplete="off">
             </div>
         </form>
     </div>

@@ -21,10 +21,25 @@
 import logging
 
 from django.contrib import messages
+from django.conf import settings
 from django.http import HttpResponseRedirect
+from django.middleware.locale import LocaleMiddleware
 from django.urls import reverse
+from django.utils.cache import patch_vary_headers
 
 web_logger = logging.getLogger("web")
+
+
+class SiteLocaleMiddleware(LocaleMiddleware):
+    def process_request(self, request):
+        if request.COOKIES.get(settings.LANGUAGE_COOKIE_NAME) not in {"pt-br", "en"}:
+            request.COOKIES[settings.LANGUAGE_COOKIE_NAME] = settings.LANGUAGE_CODE
+        super().process_request(request)
+
+    def process_response(self, request, response):
+        response = super().process_response(request, response)
+        patch_vary_headers(response, ("Cookie",))
+        return response
 
 
 def dont_redirect(path):

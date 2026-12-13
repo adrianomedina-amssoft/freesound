@@ -22,13 +22,13 @@ const saveBookmark = (addBookmarkUrl, data) => {
         showToast(JSON.parse(responseText).message);
       } catch (error) {
         // If not logged in, the url will respond with a redirect and JSON parsing will fail
-        showToast('You need to be logged in before bookmarking sounds.');
+        showToast((window.gettext || (message => message))("You need to be logged in before bookmarking sounds."));
       }
     },
     () => {
       // Unexpected errors happened while processing request: close modal and show error in toast
       dismissModal(`bookmarkSoundModal`);
-      showToast('Some errors occurred while bookmarking the sound.');
+      showToast((window.gettext || (message => message))("Some errors occurred while bookmarking the sound."));
     }
   );
 };

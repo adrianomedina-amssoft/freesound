@@ -1,9 +1,10 @@
-{% extends "rest_framework/base.html" %}
+{% extends "rest_framework/base.html" %}{% load i18n %}
 {% load static %}
 
-{% block title %}Browseable Freesound APIv2{% endblock %}
+{% block title %}{% include 'molecules/site_brand.html' with brand_output='name' %} — API v2{% endblock %}
 
 {% block style %}
+<link rel="stylesheet" href="{% static 'vs-brand.css' %}">
     {% block bootstrap_theme %}
     <link rel="stylesheet" type="text/css" href="{% static 'rest_framework/css/bootstrap.min.css' %}"/>
     <link rel="stylesheet" type="text/css" href="{% static 'rest_framework/css/bootstrap-tweaks.css' %}"/>
@@ -32,11 +33,13 @@
 
 
 {% block branding %}
+    {% url "vs-catalog" as brand_catalog %}{% if brand_catalog %}{% include 'molecules/site_brand.html' with brand_target='/apiv2/' %}{% else %}
     <a style="color: #999;" href="/apiv2/">
         <img src="{% static 'bw-frontend/public/logos/logo-text-white.svg' %}" height="40px"/>
     </a>
+    {% endif %}
     <span class="pull-right" style="line-height: 50px;">
-        <a style="color: #999;" href="/docs/api/" target="_blank">Documentation</a>
+        <a style="color: #999;" href="/docs/api/" target="_blank">{% translate "Documentation" %}</a>
     </span>
 {% endblock %}
 
@@ -53,7 +56,7 @@
                         <form method="post" action="{% url 'logout' %}">
                             {% csrf_token %}
                             <input type="hidden" name="next" value="/apiv2/">
-                            <button type="submit" class="logout-button">Log out</button>
+                            <button type="submit" class="logout-button">{% translate "Log out" %}</button>
                         </form>
                     </li>
                 </ul>
@@ -61,7 +64,7 @@
         </ul>
     {% else %}
         <ul class="nav navbar-nav pull-right">
-            <li><a href="{% url 'login' %}?next=/apiv2/">Log in</a></li>
+            <li><a href="{% url 'login' %}?next=/apiv2/">{% translate "Log in" %}</a></li>
         </ul>
     {% endif %}
 {% endblock %}

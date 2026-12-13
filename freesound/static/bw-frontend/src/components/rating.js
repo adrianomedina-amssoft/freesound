@@ -94,7 +94,7 @@ const updateRelatedCountAndAvgIndicators = (data, ratingInput) => {
 };
 
 const handleRatingInput = ratingInput => {
-  showToast('Rating sound...');
+  showToast((window.gettext || (message => message))("Rating sound..."));
   const { showAddedRatingOnSave } = ratingInput.parentNode.dataset;
   const { rateUrl } = ratingInput.dataset;
   const req = new XMLHttpRequest();

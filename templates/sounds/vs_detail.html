@@ -1,0 +1,150 @@
+{% extends "base.html" %}{% load i18n %}
+{% load static bw_templatetags l10n %}
+{% load license_i18n %}
+{% block title %}{{ pack.name }}{% endblock %}
+{% block extrahead %}<link rel="canonical" href="{{ canonical_url }}">{% endblock %}
+{% block content %}
+<main id="vs-detail" class="container navbar-space-filler v-spacing-5" aria-labelledby="vs-title">
+    <a href="{% url 'vs-catalog' %}" class="bw-link--grey">{% translate 'Back to catalog' %}</a>
+    <section id="faixas" class="v-spacing-top-2" aria-label="{% translate 'VS preview' %}">
+        <header class="vs-song-heading">
+            {% if mix_card.cover %}<img class="vs-song-backdrop" src="{{ mix_card.cover }}" alt="">{% endif %}
+            {% include "sounds/vs_cover.html" with card=mix_card %}
+            <div>
+                <h1 id="vs-title">{{ mix_card.title }}</h1>
+                {% if mix_card.artist %}<p>{{ mix_card.artist }}</p>{% endif %}
+                <p>{{ mix_card.duration }} · {% blocktranslate count tracks=multitrack.stems|length %}{{ tracks }} track{% plural %}{{ tracks }} tracks{% endblocktranslate %}</p>
+                <a href="#download" class="bw-link--black">{% translate "Download" %}</a>
+            </div>
+        </header>
+        {% include "sounds/vs_mixer.html" with embedded=True %}
+    </section>
+    <div class="v-spacing-top-4" id="vs-information">
+        <div hidden data-vs-tabs class="row bw-profile__taps_nav" aria-label="{% translate 'VS information' %}">
+            <ul class="list-unstyled">
+                <li><button type="button" id="vs-tab-about" aria-controls="sobre"><i class="bw-icon-info" aria-hidden="true"></i> {% translate "About this VS" %}</button></li>
+                <li><button type="button" id="vs-tab-download" aria-controls="download"><i class="bw-icon-download" aria-hidden="true"></i> {% translate "Download" %}</button></li>
+                <li><button type="button" id="vs-tab-community" aria-controls="comunidade"><i class="bw-icon-comments" aria-hidden="true"></i> {% translate "Community" %}</button></li>
+            </ul>
+        </div>
+        <section id="sobre" class="v-spacing-top-3">
+            <h2>{% translate "About this VS" %}</h2>
+            <div class="vs-publisher">
+                <div><a href="{% url 'account' pack.user.username %}">{{ pack.user.username }}</a> · <time datetime="{{ pack.created|date:'Y-m-d' }}">{{ pack.created|date:"DATE_FORMAT" }}</time></div>
+                {% if request.user != pack.user %}
+                    {% if is_following %}
+                        <a href="{% url 'unfollow-user' pack.user.username %}?next={{ detail_url|urlencode }}" class="vs-follow-link">{% translate "Unfollow" %}</a>
+                    {% else %}
+                        <a href="{% url 'follow-user' pack.user.username %}?next={{ detail_url|urlencode }}" class="vs-follow-link">{% translate "Follow publisher" %}</a>
+                    {% endif %}
+                {% endif %}
+            </div>
+            {% if pack.description %}<p>{{ pack.description|striptags }}</p>{% endif %}
+            <div class="v-spacing-2">
+                {% for tag in pack.get_pack_tags_bw %}
+                    {% bw_tag tag.name size=1 class_name='' url=tag.browse_url weight=tag.size %}
+                {% endfor %}
+            </div>
+            <dl class="vs-facts v-spacing-3">
+                <dt>{% translate "Duration" %}</dt><dd>{{ mix_card.duration }}</dd>
+                <dt>{% translate "Original tracks" %}</dt><dd>{{ multitrack.stems|length }}</dd>
+                <dt>{% translate "Format" %}</dt><dd>{{ formats }}</dd>
+                <dt>{% translate "Original file size" %}</dt><dd>{{ original_bytes|filesizeformat }}</dd>
+                <dt>{% translate "Sample rate" %}</dt><dd>{{ sample_rates|default:"—" }}</dd>
+                <dt>{% translate "Bitrate" %}</dt><dd>{{ bitrates|default:"—" }}</dd>
+                <dt>{% translate "Channels" %}</dt><dd>{{ channels|default:"—" }}</dd>
+            </dl>
+        </section>
+        <section id="download" class="v-spacing-top-4">
+            <h2>{% translate "Download" %}</h2>
+            {% if request.user.is_authenticated %}
+            {% include "sounds/vs_download_queue.html" with queue_pack=pack.pk %}
+            {% endif %}
+            {% if export_enabled and request.user.is_authenticated %}
+            <form data-vs-export data-active-export="{{ active_export_url }}" data-ready-export="{{ ready_export_url }}" action="{% url 'vs-export-create' pack.pk %}" method="post" hidden>
+                {% csrf_token %}
+                <input name="semitones" type="hidden">
+                <button class="btn-primary" type="submit" data-export-request>{% translate "Prepare MP3 export" %}</button>
+                <p data-export-status role="status"></p>
+                <a data-export-download hidden></a>
+            </form>
+            {% endif %}
+            <p>{% blocktranslate count downloads=pack.num_downloads %}{{ downloads }} download{% plural %}{{ downloads }} downloads{% endblocktranslate %}</p>
+            {% if download_limit_reached %}
+                <button type="button" class="btn-secondary" data-toggle="modal-default"
+                        data-modal-content-url="{% url 'download-limit-modal' %}?ajax=1">{% translate "Download limit" %}</button>
+            {% else %}
+                <a class="btn-primary display-inline-block" href="{% url 'pack-download' pack.user.username pack.pk %}" data-vs-original-download>{% if request.user.is_authenticated %}{% translate "Download full VS" %}{% else %}{% translate "Log in to download" %}{% endif %}</a>
+            {% endif %}
+            <p class="v-spacing-top-3">{% translate pack.license_summary_name_and_id.0 %}</p>
+            <div>{{ pack.license_summary|license_preview|safe }}</div>
+            {% if pack.license_summary_deed_url %}<a href="{{ pack.license_summary_deed_url }}">{% translate "View license" %}</a>{% endif %}
+            <a href="{% url 'pack-licenses' pack.user.username pack.pk %}">{% translate "View attribution" %}</a>
+        </section>
+        <section id="comunidade" class="row v-spacing-top-3">
+            <section id="comentarios" class="col-12 col-lg-8">
+                <h3>{% translate "Comments" %}</h3>
+                {% if request.user.is_authenticated %}
+                <form method="post" action="{% url 'vs-interact' pack.pk %}" class="bw-form">
+                    {% csrf_token %}
+                    <label for="{{ comment_form.comment.id_for_label }}">{% translate "Comment on this VS" %}</label>
+                    {{ comment_form.comment }}
+                    <button class="btn-primary" name="action" value="comment">{% translate "Post comment" %}</button>
+                </form>
+                {% else %}
+                <a href="{% url 'login' %}?next={{ detail_url|add:'#comentarios'|urlencode }}">{% translate "Log in to comment" %}</a>
+                {% endif %}
+                {% for comment in comments %}
+                    <article class="v-spacing-3">
+                        <a href="{% url 'account' comment.user.username %}">{{ comment.user.username }}</a>
+                        <time datetime="{{ comment.created|date:'c' }}">{{ comment.created|date:"DATETIME_FORMAT" }}</time>
+                        {{ comment.comment|linebreaks }}
+                        {% if request.user == comment.user or can_moderate %}
+                        <form method="post" action="{% url 'vs-interact' pack.pk %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="comment" value="{{ comment.pk }}">
+                            <button class="btn-secondary" name="action" value="delete-comment">{% translate "Delete comment" %}</button>
+                        </form>
+                        {% endif %}
+                    </article>
+                {% empty %}<p>{% translate "No comments yet." %}</p>{% endfor %}
+                {% if comments.has_previous %}<a href="{{ detail_url }}?comments={{ comments.previous_page_number }}#comentarios">{% translate "Previous" %}</a>{% endif %}
+                {% if comments.has_next %}<a href="{{ detail_url }}?comments={{ comments.next_page_number }}#comentarios">{% translate "Next" %}</a>{% endif %}
+            </section>
+            <section id="interacoes" class="col-12 col-lg-4">
+                <h3>{% translate "Rating" %}</h3>
+                {% if ratings %}<p>{% blocktranslate with score=average|floatformat:1 count total=ratings %}{{ score }} out of 5 · {{ total }} rating{% plural %}{{ score }} out of 5 · {{ total }} ratings{% endblocktranslate %}</p>{% else %}<p>{% translate 'No ratings yet.' %}</p>{% endif %}
+                {% if request.user.is_authenticated and request.user != pack.user %}
+                <form method="post" action="{% url 'vs-interact' pack.pk %}">
+                    {% csrf_token %}
+                    <label for="vs-rating">{% translate "Your rating" %}</label>
+                    <select id="vs-rating" name="rating" required>
+                        {% for value in "12345" %}<option value="{{ value }}"{% if user_rating|stringformat:"s" == value %} selected{% endif %}>{{ value }}</option>{% endfor %}
+                    </select>
+                    <button class="btn-secondary" name="action" value="rating">{% translate "Rate" %}</button>
+                </form>
+                {% endif %}
+                <h3 class="v-spacing-top-3">{% translate "Collections" %}</h3>
+                {% if request.user.is_authenticated %}
+                    <form method="post" action="{% url 'vs-interact' pack.pk %}">
+                        {% csrf_token %}
+                        <label for="vs-collection">{% translate "Collection" %}</label>
+                        <select id="vs-collection" name="collection" required>
+                            {% if not collections %}<option value="-1">{% translate "My bookmarks" %}</option>{% endif %}
+                            {% for collection in collections %}<option value="{{ collection.pk }}">{{ collection.name }}{% if collection.pk in saved_collection_ids %} ({% translate "saved" %}){% endif %}</option>{% endfor %}
+                        </select>
+                        <button class="btn-secondary" name="action" value="save-pack">{% translate "Save VS" %}</button>
+                        {% if saved_collection_ids %}<button class="btn-secondary" name="action" value="remove-pack">{% translate "Remove VS" %}</button>{% endif %}
+                    </form>
+                    <a href="{% url 'your-collections' %}">{% translate "My collections" %}</a>
+                {% else %}<a href="{% url 'login' %}?next={{ detail_url|add:'#interacoes'|urlencode }}">{% translate "Log in to rate and save" %}</a>{% endif %}
+                <h3 class="v-spacing-top-3">{% translate "Share" %}</h3>
+                <label for="vs-share-url">{% translate "VS link" %}</label>
+                <input id="vs-share-url" class="w-100" type="text" readonly value="{{ detail_url }}">
+                <a href="{% url 'contact' %}">{% translate "Contact and report" %}</a>
+            </section>
+        </section>
+    </div>
+</main>
+<script src="{% static 'vs-tabs.js' %}" defer></script>
+{% endblock %}

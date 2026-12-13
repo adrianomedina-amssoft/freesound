@@ -33,13 +33,18 @@ def invalidate_template_cache(fragment_name, *variables):
     cache.delete(cache_key)
 
 
+def invalidate_localized_template_cache(fragment_name, *variables):
+    languages = {settings.LANGUAGE_CODE}
+    if settings.USE_I18N:
+        languages.update(code for code, _ in settings.LANGUAGES)
+    cache.delete_many([get_template_cache_key(fragment_name, *variables, code) for code in languages])
+
+
 def invalidate_user_template_caches(user_id):
-    invalidate_template_cache("bw_user_profile_tags", user_id)
-    invalidate_template_cache("bw_user_profile_followers_count", user_id)
-    invalidate_template_cache("bw_user_profile_following_count", user_id)
-    invalidate_template_cache("bw_user_profile_following_tags_count", user_id)
-    invalidate_template_cache("bw_user_profile_latest_packs_section", user_id, True)
-    invalidate_template_cache("bw_user_profile_latest_packs_section", user_id, False)
+    invalidate_localized_template_cache("bw_user_profile_tags", user_id)
+    invalidate_localized_template_cache("bw_user_profile_followers_count", user_id)
+    invalidate_localized_template_cache("bw_user_profile_following_count", user_id)
+    invalidate_localized_template_cache("bw_user_profile_following_tags_count", user_id)
     cache.delete(settings.USER_STATS_CACHE_KEY.format(user_id))
 
 

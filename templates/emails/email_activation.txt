@@ -1,17 +1,17 @@
 {% extends "emails/email_base.txt" %}
 
-{% load absurl %}
+{% load absurl i18n %}
 
 {% block salutation %}{{user.username}}{% endblock %}
 
 {% block body %}
-Thank you for signing up at Freesound!
+{% translate "Thank you for creating an account!" %}
 
-In order to activate your Freesound account, please click this link:
+{% translate "To activate your account, open this link:" %}
 
 {% absurl 'accounts-activate' username hash %}
 
-The link is only valid for {{ pw_reset_timeout_days }} days.
+{% blocktranslate count days=pw_reset_timeout_days %}The link is valid for {{ days }} day.{% plural %}The link is valid for {{ days }} days.{% endblocktranslate %}
 
-If for some reason this fails, try copy-pasting the complete link into you browser. Some mail clients break up long lines, or do strange things to URLs!
+{% translate "If the link does not open, copy the full address and paste it into your browser." %}
 {% endblock %}

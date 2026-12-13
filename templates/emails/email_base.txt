@@ -1,14 +1,14 @@
-Hello there {% block salutation %}{% endblock %},
+{% load i18n %}{% translate "Hello" %} {% block salutation %}{% endblock %},
 
 {% block body %}
 {% endblock %}
 
 
-kindest,
+{% translate "Best regards," %}
 
 
- - The Freesound Mail Robot!
+ - {% translate "The site team" %}
 
-{% block ps %}PS: replies to this email address will end up in the garbage can, please see the message for further details!{% endblock %}
+{% block ps %}{% translate "This inbox does not accept replies." %}{% endblock %}
 
 {% block footer %}{% endblock %}

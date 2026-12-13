@@ -1,23 +1,18 @@
-{% load display_pack %}
-{% load cache %}
-{% cache 43200 bw_user_profile_latest_packs_section user.id is_authenticated excluded_vs_pack_ids %}
-{% with user.profile.get_latest_packs_for_profile_page as latest_packs %}
+{% load i18n %}{% load display_pack %}
 {% if latest_packs %}
     <div class="row">
-        {% for pack in latest_packs %}{% if pack.id not in excluded_vs_pack_ids %}
+        {% for pack in latest_packs %}
             <div class="col-6 col-lg-4">
                 {% display_pack pack %}
             </div>
-        {% endif %}{% endfor %}
+        {% endfor %}
     </div>
     <div class="v-spacing-top-4 text-center">
-        <a class="no-hover" href="{{ user.profile.get_user_packs_in_search_url }}"><button class="btn-primary">See all packs by {{ user.username }}</button></a>
+        <a class="no-hover" href="{{ user.profile.get_user_packs_in_search_url }}"><button class="btn-primary">{% translate "See all packs by" %} {{ user.username }}</button></a>
     </div>
 {% else %}
     <div class="text-center">
-        <h5>No packs... &#128543</h5>
-        <div class="text-grey v-spacing-top-1">Looks like {{ user.username }} has not uploaded any packs yet</div>
+        <h5>{% translate "No packs... &#128543" %}</h5>
+        <div class="text-grey v-spacing-top-1">{% translate "Looks like" %} {{ user.username }} {% translate "has not uploaded any packs yet" %}</div>
     </div>
 {% endif %}
-{% endwith %}
-{% endcache %}

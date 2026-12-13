@@ -21,10 +21,12 @@
 from functools import wraps
 from operator import itemgetter
 
+from django.utils.translation import gettext, gettext_lazy
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Case, IntegerField, Q, Value, When
 from django.http import Http404, HttpResponse, HttpResponseRedirect, JsonResponse
@@ -56,7 +58,7 @@ from utils.download_limit import (
     new_download_blocked,
     user_download_limit_reached,
 )
-from utils.downloads import download_sounds
+from utils.downloads import download_sounds, download_unavailable
 from utils.pagination import paginate
 
 PUBLIC_COLLECTIONS_SORT_OPTIONS = {
@@ -65,6 +67,12 @@ PUBLIC_COLLECTIONS_SORT_OPTIONS = {
     "sounds": {"label": "Number of sounds", "ordering": ["-num_sounds", "name"]},
 }
 PUBLIC_COLLECTIONS_DEFAULT_SORT = "recent"
+
+
+def sound_saved_message(sound, collection):
+    return gettext('Sound "%(sound)s" saved in "%(collection)s".') % {
+        "sound": sound.original_filename, "collection": collection.name,
+    }
 
 
 def load_collection_and_check_visibility(view_func):
@@ -140,6 +148,7 @@ def collections_for_user(request):
     tvars = {
         "user_collections": user_collections,
         "maintainer_collections": maintainer_collections,
+        "vs_exports_enabled": getattr(settings, "VS_EXPORT_ENABLED", False),
         "total_collections": len(user_collections) + len(maintainer_collections),
         "sort_options": PUBLIC_COLLECTIONS_SORT_OPTIONS,
         "current_sort": sort,
@@ -199,6 +208,17 @@ def collection(request, collection):
         "current_sort": sort_key,
         "current_search": search,
     }
+    if settings.ROOT_URLCONF == "deployment_urls":
+        from sounds.multitrack import vs_cards, vs_packs
+
+        tvars["has_vs"] = collection.vs_memberships.exists()
+        pack_order = {
+            "created_desc": "-collection_memberships__created",
+            "name": "name",
+        }.get(sort_key, "collection_memberships__created")
+        tvars["vs_cards"] = vs_cards(vs_packs().filter(
+            collection_memberships__collection=collection, name__icontains=search,
+        ).order_by(pack_order, "pk"))
     tvars.update(pagination)
     tvars["download_limit_reached"] = user_download_limit_reached(request)
     return render(request, "collections/collection.html", tvars)
@@ -221,17 +241,19 @@ def add_sound_to_collection(request, sound_id):
             request.POST, sound_id=sound_id, user_collections=user_collections, user_saving_sound=request.user
         )
         if form.is_valid():
-            saved_collection, featured_skipped = form.save()
-            msg_to_return = f'Sound "{sound.original_filename}" saved under collection {saved_collection.name}'
+            try:
+                saved_collection, featured_skipped = form.save()
+            except ValidationError as error:
+                return JsonResponse({"success": False, "message": " ".join(error.messages)})
+            msg_to_return = sound_saved_message(sound, saved_collection)
             if featured_skipped:
-                msg_to_return += (
-                    f" (featured limit of {settings.MAX_FEATURED_SOUNDS_PER_COLLECTION} reached"
-                    " — sound was not marked as featured)"
-                )
+                msg_to_return += " " + gettext("The sound was saved without being featured. The featured limit is %(limit)s.") % {
+                    "limit": settings.MAX_FEATURED_SOUNDS_PER_COLLECTION,
+                }
             return JsonResponse({"success": True, "message": msg_to_return})
         else:
             error_messages = [e for errors in form.errors.values() for e in errors]
-            msg_to_return = " ".join(error_messages) if error_messages else "An error occurred."
+            msg_to_return = " ".join(error_messages) if error_messages else gettext("An error occurred.")
             return JsonResponse({"success": False, "message": msg_to_return})
     else:
         form = SelectCollectionForm(
@@ -283,7 +305,7 @@ def create_collection(request):
                 return JsonResponse(
                     {
                         "success": True,
-                        "message": f'Sound "{sound.original_filename}" saved under collection {collection.name}',
+                        "message": sound_saved_message(sound, collection),
                     }
                 )
             return JsonResponse({"success": True})
@@ -305,7 +327,7 @@ def delete_collection(request, collection):
         messages.add_message(
             request,
             messages.INFO,
-            "You're not allowed to delete this collection.In order to delete a collection you must be the owner.",
+            gettext_lazy("You're not allowed to delete this collection.In order to delete a collection you must be the owner."),
         )
         return HttpResponseRedirect(collection.get_absolute_url())
 
@@ -354,8 +376,12 @@ def edit_collection(request, collection):
             request.POST, instance=collection, label_suffix="", is_owner=is_owner, is_maintainer=is_maintainer
         )
         if form.is_valid():
-            form.save(user_adding_sound=request.user)
-            return HttpResponseRedirect(collection.get_absolute_url())
+            try:
+                form.save(user_adding_sound=request.user)
+            except ValidationError as error:
+                form.add_error(None, error)
+            else:
+                return HttpResponseRedirect(collection.get_absolute_url())
     else:
         featured_sounds_str = ",".join(str(sid) for sid in collection.featured_sound_ids)
         form = FormClass(
@@ -390,10 +416,21 @@ def edit_collection(request, collection):
 @transaction.atomic()
 @load_collection_and_check_visibility
 def download_collection(request, collection):
-    sounds_list = Sound.objects.bulk_sounds_for_collection(collection.id)
+    if settings.ROOT_URLCONF == "deployment_urls" and collection.vs_memberships.exists():
+        from sounds.multitrack import collection_sounds
+
+        sounds_list = collection_sounds(collection)
+    else:
+        sounds_list = Sound.objects.bulk_sounds_for_collection(collection.id)
 
     if new_download_blocked(request, DownloadType.COLLECTION, collection.id):
         return download_limit_reached_response(request)
+    licenses_url = collection.licenses_url
+    licenses_content = collection.get_attribution(sound_qs=sounds_list)
+    try:
+        response = download_sounds(licenses_url, licenses_content, sounds_list, collection.download_filename)
+    except FileNotFoundError:
+        return download_unavailable(request)
     if count_download_and_set_sentinel(request, DownloadType.COLLECTION, collection.id):
         cd = CollectionDownload.objects.create(user=request.user, collection=collection)
         cds = []
@@ -401,9 +438,7 @@ def download_collection(request, collection):
             cds.append(CollectionDownloadSound(sound=sound, collection_download=cd, license=sound.license))
         CollectionDownloadSound.objects.bulk_create(cds)
 
-    licenses_url = collection.licenses_url
-    licenses_content = collection.get_attribution(sound_qs=sounds_list)
-    return download_sounds(licenses_url, licenses_content, sounds_list, collection.download_filename)
+    return response
 
 
 @load_collection_and_check_visibility
@@ -437,7 +472,12 @@ def collection_downloaders(request, collection):
 
 @load_collection_and_check_visibility
 def collection_licenses(request, collection):
-    attribution = collection.get_attribution()
+    if settings.ROOT_URLCONF == "deployment_urls" and collection.vs_memberships.exists():
+        from sounds.multitrack import collection_sounds
+
+        attribution = collection.get_attribution(sound_qs=collection_sounds(collection))
+    else:
+        attribution = collection.get_attribution()
     return HttpResponse(attribution, content_type="text/plain")
 
 

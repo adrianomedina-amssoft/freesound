@@ -18,6 +18,7 @@
 #     See AUTHORS file.
 #
 
+from django.utils.translation import gettext_lazy
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -44,7 +45,7 @@ def delete(request, comment_id):
             raise PermissionDenied
     comment.delete()
     comment.sound.invalidate_template_caches()
-    messages.success(request, "Comment deleted.")
+    messages.success(request, gettext_lazy("Comment deleted."))
     next = request.GET.get("next")
     page = request.GET.get("page", None)
     if page is not None:

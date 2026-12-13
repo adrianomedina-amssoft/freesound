@@ -1,10 +1,10 @@
-{% extends "simple_page.html" %}
+{% extends "simple_page.html" %}{% load i18n %}
 {% load bw_templatetags %}
 {% load static %}
 {% load util %}
 {% load filter_img %}
 
-{% block title %}Forums - {{forum.name}} - {{ thread.title }} - {% if editing %}Edit post{% else %}Post reply{% endif %}{% endblock %}
+{% block title %}{% translate "Forums -" %} {{forum.name}} - {{ thread.title }} - {% if editing %}{% translate "Edit post" %}{% else %}{% translate "Post reply" %}{% endif %}{% endblock %}
 {% block page-title-custom %}{% endblock %}
 
 {% block page-content %}
@@ -12,7 +12,7 @@
         <div class="col-12">
             <ul class="navbar-forums-hot navbar-breadcrumb">
                 <li class="nav-item">
-                    <a class="nav-link" href="{% url "forums-forums" %}">Freesound Forums</a>
+                    <a class="nav-link" href="{% url "forums-forums" %}">{% translate "Free VS Gospel Forums" %}</a>
                 </li>
                 <li class="nav-item">
                     <a class="nav-link" href="{{forum.get_absolute_url}}">{{ forum.name }}</a>
@@ -21,7 +21,7 @@
                     <a class="nav-link" href="{% url "forums-thread" forum.name_slug thread.id %}">{{ thread.title }}</a>
                 </li>
                 <li class="nav-item text-16">
-                    {% if editing %}Edit post{% else %}Post reply{% endif %}
+                    {% if editing %}{% translate "Edit post" %}{% else %}{% translate "Post reply" %}{% endif %}
                 </li>
             </ul>
         </div>
@@ -37,8 +37,8 @@
                         </div>
                         <div class="col-8">
                             <h6 class="text-16 no-margins"><a href="{% url 'account' request.user.username %}">{{ request.user.username }}</a></h6>
-                            <p class="text-grey no-margins">{{ request.user.profile.num_sounds|bw_intcomma }} sound{{ request.user.profile.num_sounds|pluralize }}</p>
-                            <p class="text-grey no-margins">{{ request.user.profile.num_posts|bw_intcomma }} post{{ request.user.profile.num_posts|pluralize }}</p>
+                            <p class="text-grey no-margins">{{ request.user.profile.num_sounds|bw_intcomma }} {% translate "sound" %}{{ request.user.profile.num_sounds|pluralize }}</p>
+                            <p class="text-grey no-margins">{{ request.user.profile.num_posts|bw_intcomma }} {% translate "post" %}{{ request.user.profile.num_posts|pluralize }}</p>
                         </div>
                     </div>
                 </div>
@@ -48,17 +48,17 @@
             </div>
             <div class="row v-spacing-top-5">
                 <div class="col-lg-7 offset-lg-3">
-                    <button class="btn-primary w-100">{% if editing %}Save post{% else %}Post reply{% endif %}</button>
+                    <button class="btn-primary w-100">{% if editing %}{% translate "Save post" %}{% else %}{% translate "Post reply" %}{% endif %}</button>
                 </div>
             </div>
             {% if latest_posts %}
                 <div class="row v-spacing-top-5">
                     <div class="col-lg-7 offset-lg-3">
-                            <span class="text-16 font-weight-bold">Previous posts in this thread:</span>
+                            <span class="text-16 font-weight-bold">{% translate "Previous posts in this thread:" %}</span>
                             <div class="latest-posts-in-thread v-spacing-top-2">
                                 {% for post in latest_posts %}
                                     <div class="v-spacing-2">
-                                        <a href="{% url "account" post.author.username %}">{{post.author.username}}</a><span class="text-grey">, {{post.created|timesince}} ago:</span>
+                                        <a href="{% url "account" post.author.username %}">{{post.author.username}}</a><span class="text-grey">, {{post.created|timesince}} {% translate "ago:" %}</span>
                                         <p>
                                             {{ post.body|replace_img|safe|linebreaks|strip_unnecessary_br }}
                                         </p>

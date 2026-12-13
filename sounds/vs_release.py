@@ -1,0 +1,132 @@
+import hashlib
+import json
+import re
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from django.core.management.base import CommandError
+
+from sounds import vs_r2
+
+
+def store_release(manifest, files, sounds, upload=True, shared_originals=False):
+    manifest = {name: value for name, value in manifest.items() if name != "base"}
+    inventory = {}
+    for name, path in sorted(files.items()):
+        if not path.is_file():
+            raise CommandError(f"Missing VS file: {name}")
+        inventory[name] = {"sha256": vs_r2.checksum(path), "size": path.stat().st_size}
+    encoded = json.dumps(inventory, sort_keys=True).encode()
+    tracks = []
+    for index, stem in enumerate(manifest["stems"], 1):
+        sound = sounds[stem["id"]]
+        original = f"originals/{index:02d}.mp3"
+        tracks.append({
+            "id": sound.pk, "source_id": sound.pk, "original": original,
+            "sha256": inventory[original]["sha256"], "md5": sound.md5, "crc": sound.crc,
+            "size": sound.filesize, "license": sound.license.deed_url,
+        })
+    prefix = "vs-staging/" + hashlib.sha256(encoded).hexdigest()
+    release = {
+        "prefix": prefix, "manifest": manifest, "tracks": tracks,
+        "cover": f"{prefix}/cover.jpg" if "cover.jpg" in inventory else "",
+    }
+    if upload:
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            originals = {track["original"]: track for track in tracks} if shared_originals else {}
+            uploads = []
+            for name, entry in inventory.items():
+                if name in originals:
+                    digest = entry["sha256"]
+                    originals[name]["key"] = f"vs-originals/{digest}.mp3"
+                    uploads.append(pool.submit(vs_r2.store_original, files[name], digest))
+                else:
+                    uploads.append(pool.submit(vs_r2.upload_file, f"{prefix}/{name}", files[name], entry["sha256"]))
+            for result in uploads:
+                result.result()
+        connection = vs_r2.client()
+        for name, body in (("release.json", json.dumps(release).encode()), ("inventory.json", encoded)):
+            connection.put_object(Bucket=vs_r2.bucket(), Key=f"{prefix}/{name}", Body=body,
+                                  ContentType="application/json")
+    return release, inventory
+
+
+def adopt_release(prefix, sounds):
+    connection = vs_r2.client()
+    release = None
+    if re.fullmatch(r"vs-releases/[0-9a-f]{64}\.json", prefix):
+        with connection.get_object(Bucket=vs_r2.bucket(), Key=prefix)["Body"] as body:
+            descriptor = body.read()
+        if hashlib.sha256(descriptor).hexdigest() != Path(prefix).stem:
+            raise CommandError("Invalid R2 release checksum.")
+        release = json.loads(descriptor)
+        prefix = release["prefix"]
+    if not re.fullmatch(r"vs-staging/[0-9a-f]{64}", prefix):
+        raise CommandError("Invalid R2 release prefix.")
+    objects = {}
+    for name in ("inventory.json",) if release else ("inventory.json", "release.json"):
+        with connection.get_object(Bucket=vs_r2.bucket(), Key=f"{prefix}/{name}")["Body"] as body:
+            objects[name] = body.read()
+    if hashlib.sha256(objects["inventory.json"]).hexdigest() != prefix.rsplit("/", 1)[1]:
+        raise CommandError("Invalid R2 inventory checksum.")
+    if release is None:
+        release = json.loads(objects["release.json"])
+    if release["prefix"] != prefix:
+        raise CommandError("The release prefix does not match.")
+    tracks = release["tracks"]
+    targets = {sound.md5: sound for sound in sounds.values()}
+    if len(targets) != len(tracks) or set(targets) != {track["md5"] for track in tracks}:
+        raise CommandError("Local pack tracks do not match the R2 originals.")
+    ids = {}
+    for track in tracks:
+        sound = targets[track["md5"]]
+        if (sound.type, sound.filesize, sound.crc, sound.license.deed_url) != (
+            "mp3", track["size"], track["crc"], track["license"]
+        ):
+            raise CommandError(f"Source or license differs for track {sound.pk}.")
+        ids[track["id"]] = sound.pk
+        track["id"] = sound.pk
+    for stem in release["manifest"]["stems"]:
+        stem["id"] = ids[stem["id"]]
+    if "track_displays" in release:
+        release["track_displays"] = {str(ids[int(pk)]): assets for pk, assets in release["track_displays"].items()}
+    return release
+
+
+def activate_release(pack, release):
+    descriptor = json.dumps({key: value for key, value in release.items() if key != "reference"}, sort_keys=True).encode()
+    reference = f"vs-releases/{hashlib.sha256(descriptor).hexdigest()}.json"
+    vs_r2.client().put_object(
+        Bucket=vs_r2.bucket(), Key=reference, Body=descriptor, ContentType="application/json",
+    )
+    release["reference"] = reference
+    pack.vs_r2_release = release
+    pack.save(update_fields=["vs_r2_release"])
+
+
+def store_track_displays(sounds):
+    tracks = {}
+    for pk, sound in sounds.items():
+        assets = {}
+        for name, location in (("wave.png", "display.wave.M.path"), ("spectrum.jpg", "display.spectral.M.path")):
+            path = Path(sound.locations(location))
+            if path.is_file():
+                digest = vs_r2.checksum(path)
+                key = f"vs-assets/{digest}/{name}"
+                vs_r2.upload_file(key, path, digest)
+                assets[name] = key
+        if assets:
+            tracks[str(pk)] = assets
+    return tracks
+
+
+def release_files(manifest, output, manifest_path, originals, archive, cover):
+    files = {"preview/manifest.json": manifest_path, "original.zip": archive}
+    for path in output.rglob("*"):
+        if path.is_file():
+            files[f"preview/{path.relative_to(output).as_posix()}"] = path
+    if cover and cover.is_file():
+        files["cover.jpg"] = cover
+    for index, stem in enumerate(manifest["stems"], 1):
+        files[f"originals/{index:02d}.mp3"] = Path(originals[stem["id"]])
+    return files

@@ -1,4 +1,6 @@
 {% extends "molecules/modal_base.html" %}
+{% load i18n %}
+
 {% load util %}
 {% load bw_templatetags %}
 {% load display_sound %}
@@ -6,18 +8,18 @@
 
 {% block id %}downloadsModal{% endblock %}
 {% block extra-class %}modal-width-80{% endblock %}
-{% block aria-label %}{% if type_sounds %}Sounds{% else %}Packs{% endif %} downloaded by user modal{% endblock %}
+{% block aria-label %}{% if type_sounds %}{% translate "Sounds" %}{% else %}{% translate "Packs" %}{% endif %} {% translate "downloaded by user modal" %}{% endblock %}
 
 {% block body %}
 <div class="col-12">
     <div class="text-center">
-        <h4 class="v-spacing-5">{% if type_sounds %}Sounds{% else %}Packs{% endif %} downloaded by <a href="{% url "account" username %}">{{ username }}</a> ({{paginator.count}})</h4>
+        <h4 class="v-spacing-5">{% if type_sounds %}{% translate "Sounds" %}{% else %}{% translate "Packs" %}{% endif %} {% translate "downloaded by" %} <a href="{% url "account" username %}">{{ username }}</a> ({{paginator.count}})</h4>
     </div>
     <div class="v-spacing-4">
         {% if paginator.count > 0 %}           
                 {% regroup download_list by created|date:"F jS, Y" as download_groups %}
                 {% for group in download_groups %}
-                    <h5 class="text-grey v-spacing-top-4">Downloaded on {{group.grouper}}</h5>
+                    <h5 class="text-grey v-spacing-top-4">{% translate "Downloaded on" %} {{group.grouper}}</h5>
                     <div class="row v-spacing-top-4">
                     {% for i in group.list %}
                         <div class="col-6 col-lg-4">
@@ -39,7 +41,7 @@
                 </div>   
         {% else %}
             <div class="text-center">
-                <div class="text-grey v-spacing-top-1">Looks like {{ username }} has not downloaded any {% if type_sounds %}sounds{% else %}packs{% endif %} yet... &#128543</div>
+                <div class="text-grey v-spacing-top-1">{% translate "Looks like" %} {{ username }} {% translate "has not downloaded any" %} {% if type_sounds %}{% translate "sounds" %}{% else %}{% translate "packs" %}{% endif %} {% translate "yet... &#128543" %}</div>
             </div>
         {% endif %}
     </div>

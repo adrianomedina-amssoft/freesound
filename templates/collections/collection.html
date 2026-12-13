@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load i18n %}
 {% load tags %}
 {% load bw_templatetags %}
 {% load filter_img %}
@@ -6,7 +6,7 @@
 {% load display_user %}
 {% load util %}
 
-{% block title %}{{collection.name}} - Collection{% endblock title %}
+{% block title %}{{collection.name}} {% translate "- Collection" %}{% endblock title %}
 
 {% block content %}
 <div class="container">
@@ -16,10 +16,10 @@
                 <div class="bw-sound-page__information word-wrap-break-word">
                     <div class="row middle">
                         <div class="col-10">
-                            <h1><span class="text-light-grey">Collection: </span>{{ collection.name }}</h1>
+                            <h1><span class="text-light-grey">{% translate "Collection:" %} </span>{{ collection.name }}</h1>
                         </div>
                     </div>
-                    <div class="middle v-spacing-top-2">{% bw_generic_stars collection.avg_rating %}<span class="text-grey h-spacing-left-1">{% if collection.num_ratings %}Collection sound's overall rating ({{ collection.num_ratings|formatnumber }}){% else %}Not enough ratings{% endif %}</span></div>
+                    <div class="middle v-spacing-top-2">{% bw_generic_stars collection.avg_rating %}<span class="text-grey h-spacing-left-1">{% if collection.num_ratings %}{% translate "Collection sound's overall rating (" %}{{ collection.num_ratings|formatnumber }}){% else %}{% translate "Not enough ratings" %}{% endif %}</span></div>
                     <div class="middle bw-sound-page__user v-spacing-top-5">
                         <div class="h-spacing-1 ellipsis">
                             {% bw_user_avatar collection.user.profile.locations.avatar.M.url collection.user.username size=40 %}
@@ -31,16 +31,16 @@
                         {% if collection.user != request.user %}
                             <div class="h-spacing-left-3">
                                 {% if is_following %}
-                                    <a class="no-hover btn-secondary" href="{% url 'unfollow-user' collection.user.username %}?next={{ next_path }}">Unfollow</a>
+                                    <a class="no-hover btn-secondary" href="{% url 'unfollow-user' collection.user.username %}?next={{ next_path }}">{% translate "Unfollow" %}</a>
                                 {% else %}
-                                    <a class="no-hover btn-inverse" href="{% url 'follow-user' collection.user.username %}?next={{ next_path }}">Follow</a>
+                                    <a class="no-hover btn-inverse" href="{% url 'follow-user' collection.user.username %}?next={{ next_path }}">{% translate "Follow" %}</a>
                                 {% endif %}
                             </div>
                         {% endif %}
                     </div>
 
                     {% if maintainers %}
-                    <div class="text-grey v-spacing-2 v-spacing-top-4">Collection maintainers:</div>
+                    <div class="text-grey v-spacing-2 v-spacing-top-4">{% translate "Collection maintainers:" %}</div>
                     <div class="row no-gutters">
                         {% for user in maintainers %}
                         <div class="col-sm-6 col-md-4 col-lg-3">
@@ -60,7 +60,7 @@
                             {% endfor %}
                         </div>
                     </div>
-                    {% if collection.num_sounds > 0 %}
+                    {% if collection.num_sounds or has_vs %}
                     <form method="get"
                           action="{{ collection.get_absolute_url }}"
                           class="v-spacing-top-5">
@@ -71,7 +71,7 @@
                                     <input id="collection-search"
                                            type="search"
                                            name="q"
-                                           placeholder="Search in collection..."
+                                           placeholder="{% translate 'Search in collection...' %}"
                                            autocomplete="off"
                                            value="{{ current_search|default:'' }}"
                                            hx-get="{{ collection.get_absolute_url }}"
@@ -85,7 +85,7 @@
                                            hx-on:keydown="if(event.key==='Enter') event.preventDefault()">
                                 </div>
                                 <div class="no-text-wrap">
-                                    <span class="text-light-grey"><b>Sort by:</b></span>
+                                    <span class="text-light-grey"><b>{% translate "Sort by:" %}</b></span>
                                     <select id="sort-select"
                                             name="s"
                                             hx-get="{{ collection.get_absolute_url }}"
@@ -103,7 +103,28 @@
                                 </div>
                             </div>
                         </div>
+                    </form>
                         <div id="sounds-section">
+                            {% if vs_cards %}
+                            <section class="v-spacing-3" data-saved-vs>
+                                <h2>VS</h2>
+                                <div class="row">
+                                {% for card in vs_cards %}
+                                    <div class="col-12 col-sm-6">
+                                        {% include "sounds/vs_card.html" %}
+                                        {% if is_owner or is_maintainer %}
+                                        <form method="post" action="{% url 'vs-interact' card.pack.pk %}">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="collection" value="{{ collection.pk }}">
+                                            <input type="hidden" name="return_to_collection" value="1">
+                                            <button class="btn-secondary" name="action" value="remove-pack">{% translate "Remove from collection" %}</button>
+                                        </form>
+                                        {% endif %}
+                                    </div>
+                                {% endfor %}
+                                </div>
+                            </section>
+                            {% endif %}
                             <div id="sounds-grid">
                                 {% if page_sounds %}
                                 <div class="row">
@@ -111,7 +132,7 @@
                                         <div class="col-6 col-sm-4">
                                             {% if sound.id in featured_sound_ids_set %}
                                             <div class="featured-highlight">
-                                                <span class="featured-badge">Featured</span>
+                                                <span class="featured-badge">{% translate "Featured" %}</span>
                                                 {% display_sound_small sound %}
                                             </div>
                                             {% else %}
@@ -120,10 +141,10 @@
                                         </div>
                                     {% endfor %}
                                 </div>
-                                {% elif current_search %}
+                                {% elif current_search and not vs_cards %}
                                 <div class="v-spacing-7 v-spacing-top-6 w-100">
-                                    <h5>No results... &#128543</h5>
-                                    <p class="text-grey v-spacing-2">Please try another query or
+                                    <h5>{% translate "No results... &#128543" %}</h5>
+                                    <p class="text-grey v-spacing-2">{% translate "Please try another query or" %}
                                         <a href="{{ collection.get_absolute_url }}?s={{ current_sort }}"
                                            hx-get="{{ collection.get_absolute_url }}"
                                            hx-include="#sort-select"
@@ -131,7 +152,7 @@
                                            hx-select="#sounds-section"
                                            hx-swap="outerHTML"
                                            hx-push-url="true"
-                                           hx-on:click="document.getElementById('collection-search').value = ''">clear the search</a>
+                                           hx-on:click="document.getElementById('collection-search').value = ''">{% translate "clear the search" %}</a>
                                     </p>
                                 </div>
                                 {% endif %}
@@ -142,17 +163,16 @@
                                 {% endwith %}
                             </div>
                         </div>
-                    </form>
 
                     {% if collection.public and collection.num_sounds > 0 %}
                     <div class="v-spacing-top-4 text-center">
-                        <a class="no-hover" href="{{ collection.get_collection_sounds_in_search_url }}"><button class="btn-primary">Browse collections sounds in the search page</button></a>
+                        <a class="no-hover" href="{{ collection.get_collection_sounds_in_search_url }}"><button class="btn-primary">{% translate "Browse collections sounds in the search page" %}</button></a>
                     </div>
                     {% endif %}
                     {% else %}
                     <div class="text-center v-spacing-top-4">
-                        <h5>No sounds... &#128543</h5>
-                        <div class="text-grey v-spacing-top-1">Looks like {{ collection.name }} has no sounds yet</div>
+                        <h5>{% translate "No sounds... &#128543" %}</h5>
+                        <div class="text-grey v-spacing-top-1">{% translate "Looks like" %} {{ collection.name }} {% translate "has no sounds yet" %}</div>
                     </div>
                     {% endif %}
                 </div>
@@ -163,20 +183,20 @@
                     <section class="bw-profile__section_stats v-spacing-top-4">
                         {% include "collections/collection_stats_section.html" %}
                     </section>
-                    {% if collection.num_sounds > 0 %}
+                    {% if collection.num_sounds > 0 or vs_cards %}
                     <div class="v-spacing-top-6">
                         {% if download_limit_reached %}
-                        <a class="no-hover btn-primary display-inline-block w-100 text-center opacity-050" href="javascript:void(0);" data-toggle="modal-default" data-modal-content-url="{% url 'download-limit-modal' %}?ajax=1" title="Daily download limit reached">Download collection</a>
+                        <a class="no-hover btn-primary display-inline-block w-100 text-center opacity-050" href="javascript:void(0);" data-toggle="modal-default" data-modal-content-url="{% url 'download-limit-modal' %}?ajax=1" title="{% translate 'Daily download limit reached' %}">{% translate "Download collection" %}</a>
                         {% else %}
-                        <a class="no-hover btn-primary display-inline-block w-100 text-center" href="{{ collection.download_url }}" title="Download collection">Download collection</a>
+                        <a class="no-hover btn-primary display-inline-block w-100 text-center" href="{{ collection.download_url }}" title="{% translate "Download collection" %}">{% translate "Download collection" %}</a>
                         {% endif %}
                     </div>
                     {% endif %}
                     {% if is_owner or is_maintainer %}
-                        <a class="no-hover btn-secondary display-inline-block w-100 text-center v-spacing-top-3" href="{{ collection.edit_url }}" title="Edit collection">Edit collection</a>
+                        <a class="no-hover btn-secondary display-inline-block w-100 text-center v-spacing-top-3" href="{{ collection.edit_url }}" title="{% translate 'Edit collection' %}">{% translate "Edit collection" %}</a>
                     {% endif %}
                     {% if request.user.is_staff %}
-                        <a class="no-hover btn-inverse display-inline-block w-100 text-center v-spacing-top-3" href="{% url 'admin:fscollections_collection_change' collection.id %}">Edit in the admin</a>
+                        <a class="no-hover btn-inverse display-inline-block w-100 text-center v-spacing-top-3" href="{% url 'admin:fscollections_collection_change' collection.id %}">{% translate "Edit in the admin" %}</a>
                     {% endif %}
                 </div>
             </div>

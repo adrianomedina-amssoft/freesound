@@ -20,6 +20,7 @@
 
 import json
 
+from django.utils.translation import gettext_lazy
 from django.contrib import admin, messages
 from django.core.cache import cache
 from django.core.management import call_command
@@ -361,19 +362,19 @@ class SoundOfTheDayAdmin(admin.ModelAdmin):
 
     def generate_new_sounds(self, request):
         call_command("create_random_sounds")
-        messages.add_message(request, messages.INFO, "New random sounds of the dat have been generated!")
+        messages.add_message(request, messages.INFO, gettext_lazy("New random sounds of the dat have been generated!"))
         return HttpResponseRedirect(reverse("admin:sounds_soundoftheday_changelist"))
 
     def clear_sound_of_the_day_cache(self, request):
         try:
             for key in cache.keys("*random_sound*"):
                 cache.delete(key)
-            messages.add_message(request, messages.INFO, "Current cache for sound of the day has been cleared!")
+            messages.add_message(request, messages.INFO, gettext_lazy("Current cache for sound of the day has been cleared!"))
         except AttributeError:
             messages.add_message(
                 request,
                 messages.WARNING,
-                "Could not empty cache for sound of the day as selected cache backend is not compatible",
+                gettext_lazy("Could not empty cache for sound of the day as selected cache backend is not compatible"),
             )
         return HttpResponseRedirect(reverse("admin:sounds_soundoftheday_changelist"))
 

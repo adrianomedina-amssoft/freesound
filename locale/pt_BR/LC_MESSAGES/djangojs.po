@@ -1,0 +1,290 @@
+msgid ""
+msgstr ""
+"Language: pt_BR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Add to collection"
+msgstr "Adicionar à coleção"
+
+msgid "Loop"
+msgstr "Repetir"
+
+msgid "Pause"
+msgstr "Pausar"
+
+msgid "Play"
+msgstr "Reproduzir"
+
+msgid "Play/Pause"
+msgstr "Reproduzir/Pausar"
+
+msgid "Ruler"
+msgstr "Régua"
+
+msgid "Spectrogram/Waveform"
+msgstr "Espectrograma/Forma de onda"
+
+msgid "Stop"
+msgstr "Parar"
+
+msgid "Loading preview…"
+msgstr "Carregando prévia…"
+
+msgid "Could not load the preview. Press Play to try again."
+msgstr "Não foi possível carregar a prévia. Aperte Reproduzir para tentar novamente."
+
+msgid "Could not start audio."
+msgstr "Não foi possível iniciar o áudio."
+
+msgid "Could not play the stereo preview."
+msgstr "Não foi possível reproduzir a prévia estéreo."
+
+msgid "This browser does not support multitrack preview."
+msgstr "A prévia multitrack não é compatível com este navegador."
+
+msgid "Stereo preview. Mute and Solo are unavailable in this browser."
+msgstr "Prévia estéreo. Mute e Solo indisponíveis neste navegador."
+
+msgid "There were errors processing the form..."
+msgstr "O formulário contém erros."
+
+msgid "Unexpected errors occurred while loading the requested content. Please try again later..."
+msgstr "Não foi possível carregar o conteúdo. Tente novamente mais tarde."
+
+msgid "Unexpected errors occurred while processing the form, please try again later..."
+msgstr "Não foi possível enviar o formulário. Tente novamente mais tarde."
+
+msgid "Attribution text copied to the clipboard"
+msgstr "Texto de atribuição copiado para a área de transferência"
+
+msgid "Bookmark this sound"
+msgstr "Favoritar este som"
+
+msgid "Find similar sounds"
+msgstr "Encontre sons semelhantes"
+
+msgid "Geotag copied in the clipboard"
+msgstr "Geotag copiada na área de transferência"
+
+msgid "Got it, we won't ask you this again."
+msgstr "Entendi, não vamos perguntar isso novamente."
+
+msgid "Loading..."
+msgstr "Carregando..."
+
+msgid "Maintainers added successfully"
+msgstr "Mantenedores adicionados com sucesso"
+
+msgid "Pack URL copied in the clipboard"
+msgstr "URL do pacote copiado na área de transferência"
+
+msgid "Rating sound..."
+msgstr "Avaliação do som..."
+
+msgid "See sound's remix group"
+msgstr "Veja o grupo de remixes do som"
+
+msgid "Some errors occurred while adding the annotation."
+msgstr "Ocorreram alguns erros ao adicionar a anotação."
+
+msgid "Some errors occurred while adding the sound to the collection."
+msgstr "Ocorreram alguns erros ao adicionar o som à coleção."
+
+msgid "Some errors occurred while bookmarking the sound."
+msgstr "Ocorreram alguns erros ao marcar o som."
+
+msgid "Some errors occurred while following tags"
+msgstr "Ocorreram alguns erros ao seguir tags"
+
+msgid "Some errors occurred while unfollowing tags"
+msgstr "Ocorreram alguns erros ao deixar de seguir tags"
+
+msgid "Something went wrong, please try again."
+msgstr "Algo deu errado, tente novamente."
+
+msgid "Sound URL copied to the clipboard"
+msgstr "URL do som copiado para a área de transferência"
+
+msgid "Sound flagged successfully!"
+msgstr "Som sinalizado com sucesso!"
+
+msgid "There were some errors handling the modal"
+msgstr "Ocorreram alguns erros ao lidar com o modal"
+
+msgid "You need to be logged in before adding sounds to collections."
+msgstr "Você precisa estar logado antes de adicionar sons às coleções."
+
+msgid "You need to be logged in before bookmarking sounds."
+msgstr "Você precisa estar logado antes de adicionar sons aos favoritos."
+
+msgid "You cannot use this username to create an account"
+msgstr "Este nome de usuário não está disponível para cadastro."
+
+msgid "If the address you've entered is correct, you should now receive an email with instructions"
+msgstr "Se o endereço informado estiver correto, você receberá um e-mail com instruções."
+
+msgid "Some errors occurred while processing the form. Please try again later."
+msgstr "Não foi possível processar o formulário. Tente novamente mais tarde."
+
+msgid "Hide embed options"
+msgstr "Ocultar opções de incorporação"
+
+msgid "Embed this map"
+msgstr "Incorporar este mapa"
+
+msgid "Copy to clipboard"
+msgstr "Copiar para a área de transferência"
+
+msgid "Show streets"
+msgstr "Mostrar ruas"
+
+msgid "Show terrain"
+msgstr "Mostrar relevo"
+
+msgid "Load map..."
+msgstr "Carregar mapa..."
+
+msgid "We are sorry, but this username does not exist..."
+msgstr "Lamentamos, mas este nome de usuário não existe..."
+
+msgid "Choose a pitch between −6 and +6 semitones."
+msgstr "Escolha um tom entre −6 e +6 semitons."
+
+msgid "Download limit reached."
+msgstr "Limite de downloads atingido."
+
+msgid "Pitch export is unavailable for this VS."
+msgstr "A exportação com ajuste de tom está indisponível para este VS."
+
+msgid "The export queue is full. Try again later."
+msgstr "A fila de exportação está cheia. Tente novamente mais tarde."
+
+msgid "Could not prepare the MP3 export. Try again."
+msgstr "Não foi possível preparar a exportação em MP3. Tente novamente."
+
+msgid "Prepare MP3 export"
+msgstr "Preparar exportação em MP3"
+
+msgid "Lower pitch"
+msgstr "Baixar tom"
+
+msgid "Raise pitch"
+msgstr "Subir tom"
+
+msgid "Original pitch"
+msgstr "Tom original"
+
+msgid "C"
+msgstr "Dó"
+
+msgid "D"
+msgstr "Ré"
+
+msgid "E"
+msgstr "Mi"
+
+msgid "F"
+msgstr "Fá"
+
+msgid "G"
+msgstr "Sol"
+
+msgid "A"
+msgstr "Lá"
+
+msgid "B"
+msgstr "Si"
+
+msgid "%(note)s major"
+msgstr "%(note)s maior"
+
+msgid "%(note)s minor"
+msgstr "%(note)s menor"
+
+msgid "Original · %(key)s"
+msgstr "Original · %(key)s"
+
+msgid "%(pitch)s semitone"
+msgstr "%(pitch)s semitom"
+
+msgid "Pitch preview unavailable in this browser."
+msgstr "A prévia com ajuste de tom está indisponível neste navegador."
+
+msgid "The preview uses the original key. The selected adjustment applies to the MP3 download."
+msgstr "A prévia usa o tom original. O ajuste selecionado vale para o download em MP3."
+
+msgid "Download MP3 (%(adjustment)s)"
+msgstr "Baixar MP3 (%(adjustment)s)"
+
+msgid "%(pitch)s semitones"
+msgstr "%(pitch)s semitons"
+
+msgid "Download originals"
+msgstr "Baixar originais"
+
+msgid "Download full VS"
+msgstr "Baixar VS completo"
+
+msgid "Queued"
+msgstr "Na fila"
+
+msgid "Preparing tracks"
+msgstr "Preparando faixas"
+
+msgid "Ready to download"
+msgstr "Pronto para baixar"
+
+msgid "MP3 export failed. Try again."
+msgstr "A exportação em MP3 falhou. Tente novamente."
+
+msgid "MP3 export expired. Try again."
+msgstr "A exportação em MP3 expirou. Tente novamente."
+
+msgid "Could not check MP3 export. Try again."
+msgstr "Não foi possível consultar a exportação em MP3. Tente novamente."
+
+msgid "Validating ZIP"
+msgstr "Validando ZIP"
+
+msgid "Preparing tracks (%(done)s of %(total)s)"
+msgstr "Preparando faixas (%(done)s de %(total)s)"
+
+msgid "Next ZIP ready to download."
+msgstr "O próximo ZIP está pronto para baixar."
+
+msgid "Waiting for the current download to finish."
+msgstr "Aguardando o download atual terminar."
+
+msgid "Could not check the download queue."
+msgstr "Não foi possível consultar a fila de downloads."
+
+msgid "Submitting export request…"
+msgstr "Enviando pedido de exportação…"
+
+msgid "Checking export status…"
+msgstr "Consultando o estado da exportação…"
+
+msgid "You have no VS export requests yet."
+msgstr "Você ainda não tem pedidos de exportação de VS."
+
+msgid "Download MP3"
+msgstr "Baixar MP3"
+
+msgid "Export storage is temporarily full. Try again later."
+msgstr "O espaço para exportações está temporariamente cheio. Tente novamente mais tarde."
+
+msgid "This cached ZIP is no longer available. Prepare the MP3 export again."
+msgstr "Este ZIP saiu do cache. Prepare a exportação MP3 novamente."
+
+msgid "Connection interrupted. Checking the export again…"
+msgstr "Conexão interrompida. Vamos consultar a exportação novamente…"
+
+msgid "Expired"
+msgstr "Expirado"
+
+msgid "Failed"
+msgstr "Falhou"
+
+msgid "Open VS"
+msgstr "Abrir VS"

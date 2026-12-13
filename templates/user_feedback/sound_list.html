@@ -1,4 +1,4 @@
-{% load bw_templatetags %}
+{% load i18n %}{% load bw_templatetags %}
 {# Experiment about a list of sounds (see SoundListExperiment); rendered by its inline_context. #}
 
 {# Sound question (yes/no) of each sound not answered yet. experiments.js places each one after its sound. #}
@@ -19,7 +19,7 @@
 
 {# Overall question, in a toast at the bottom of the page shown after some sounds are played (data-experiment-toast). #}
 {# Its content (question and inputs) is the template of the experiment. #}
-<div class="toast toast-experiment" role="region" aria-label="Feedback question" style="z-index: 1040; font-weight: normal;"
+<div class="toast toast-experiment" role="region" aria-label="{% translate 'Feedback question' %}" style="z-index: 1040; font-weight: normal;"
      data-experiment-box data-experiment-toast data-experiment-plays="{{ overall_question_plays }}" data-experiment-delay="{{ overall_question_delay_seconds }}"
      {% if overall_answer_field %}data-experiment-answer-name="{{ overall_answer_field }}"{% endif %}
      data-experiment-id="{{ experiment_id }}" data-submit-url="{% url 'user-feedback-submit' %}">
@@ -27,7 +27,7 @@
     {# Circled "i" that opens the info modal below, and close button. #}
     <div class="text-right row" style="position: absolute; top: 10px; right: 25px; color: inherit;">
         {% include "user_feedback/info_button.html" %}
-        <span data-experiment-toast-close class="h-spacing-left-1 cursor-pointer" title="Close" aria-label="Close">{% bw_icon 'close' %}</span>
+        <span data-experiment-toast-close class="h-spacing-left-1 cursor-pointer" title="{% translate "Close" %}" aria-label="{% translate "Close" %}">{% bw_icon 'close' %}</span>
     </div>
     {% include overall_question_template %}
 </div>

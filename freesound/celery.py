@@ -50,3 +50,9 @@ def get_queues_task_counts():
 
     data = sorted(data, key=lambda x: x[0])
     return data
+
+
+@app.on_after_finalize.connect
+def schedule_vs_export_cleanup(sender, **kwargs):
+    if getattr(settings, "VS_EXPORT_ENABLED", False):
+        sender.add_periodic_task(3600.0, sender.signature("sounds.vs_exports.clean_exports", queue="vs_export_queue"))

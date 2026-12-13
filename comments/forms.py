@@ -1,3 +1,4 @@
+from django.utils.translation import gettext_lazy
 #
 # Freesound is (c) MUSIC TECHNOLOGY GROUP, UNIVERSITAT POMPEU FABRA
 #
@@ -29,7 +30,7 @@ class CommentForm(forms.Form):
         widget=forms.Textarea,
         max_length=4000,
         label="",
-        help_text='You can add comments with a timestamp using the syntax #minute:second (e.g., "The sound at #1:34 is really neat").',
+        help_text=gettext_lazy('You can add comments with a timestamp using the syntax #minute:second (e.g., "The sound at #1:34 is really neat").'),
     )
 
     def __init__(self, request, *args, **kwargs):
@@ -37,7 +38,7 @@ class CommentForm(forms.Form):
         kwargs.update(dict(label_suffix=""))
         super().__init__(*args, **kwargs)
 
-        self.fields["comment"].widget.attrs["placeholder"] = "Write your comment here..."
+        self.fields["comment"].widget.attrs["placeholder"] = gettext_lazy("Write your comment here...")
         self.fields["comment"].widget.attrs["rows"] = False
         self.fields["comment"].widget.attrs["cols"] = False
 
@@ -46,7 +47,7 @@ class CommentForm(forms.Form):
 
         if is_spam(self.request, comment):
             raise forms.ValidationError(
-                "Your comment was considered spam, please edit and repost. If it keeps failing please contact the admins."
+                gettext_lazy("Your comment was considered spam, please edit and repost. If it keeps failing please contact the admins.")
             )
 
         return comment

@@ -85,6 +85,6 @@
   }
 }
 
-select {
+select:not([data-native-select]) {
   display: none; /* Make "original" select's globally invisible so they don't show up before bw-select-forum is created */
 }

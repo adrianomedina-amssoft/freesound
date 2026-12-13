@@ -277,8 +277,8 @@ const createPlayButton = (audioElement, playerSize) => {
   const playButton = createControlButton(
     playerSize === 'big' ? 'play-stroke' : 'play'
   );
-  playButton.setAttribute('title', 'Play/Pause');
-  playButton.setAttribute('aria-label', 'Play/Pause');
+  playButton.setAttribute('title', (window.gettext || (message => message))('Play/Pause'));
+  playButton.setAttribute('aria-label', (window.gettext || (message => message))('Play/Pause'));
   playButton.classList.add('bw-player__play-btn');
   playButton.addEventListener('pointerup', evt => {
     evt.stopPropagation();
@@ -316,8 +316,8 @@ const createPlayButton = (audioElement, playerSize) => {
  */
 const createStopButton = (audioElement, parentNode) => {
   const stopButton = createControlButton('stop');
-  stopButton.setAttribute('title', 'Stop');
-  stopButton.setAttribute('aria-label', 'Stop');
+  stopButton.setAttribute('title', (window.gettext || (message => message))('Stop'));
+  stopButton.setAttribute('aria-label', (window.gettext || (message => message))('Stop'));
   stopButton.addEventListener('pointerup', evt => evt.stopPropagation());
   stopButton.addEventListener('click', e => {
     audioElement.pause();
@@ -334,8 +334,8 @@ const createStopButton = (audioElement, parentNode) => {
  */
 const createLoopButton = audioElement => {
   const loopButton = createControlButton('loop');
-  loopButton.setAttribute('title', 'Loop');
-  loopButton.setAttribute('aria-label', 'Loop');
+  loopButton.setAttribute('title', (window.gettext || (message => message))('Loop'));
+  loopButton.setAttribute('aria-label', (window.gettext || (message => message))('Loop'));
   loopButton.classList.add('text-20');
   loopButton.classList.add('loop-button');
   loopButton.addEventListener('pointerup', evt => evt.stopPropagation());
@@ -451,8 +451,8 @@ const createspectrogramButton = (
   startWithSpectrum
 ) => {
   const spectrogramButton = createControlButton('spectrogram');
-  spectrogramButton.setAttribute('title', 'Spectrogram/Waveform');
-  spectrogramButton.setAttribute('aria-label', 'Spectrogram/Waveform');
+  spectrogramButton.setAttribute('title', (window.gettext || (message => message))('Spectrogram/Waveform'));
+  spectrogramButton.setAttribute('aria-label', (window.gettext || (message => message))('Spectrogram/Waveform'));
   const { spectrum, waveform } = parentNode.dataset;
   if (startWithSpectrum) {
     spectrogramButton.classList.add('text-red-important');
@@ -467,8 +467,8 @@ const createspectrogramButton = (
 
 const createRulerButton = parentNode => {
   const rulerButton = createControlButton('ruler');
-  rulerButton.setAttribute('title', 'Ruler');
-  rulerButton.setAttribute('aria-label', 'Ruler');
+  rulerButton.setAttribute('title', (window.gettext || (message => message))('Ruler'));
+  rulerButton.setAttribute('aria-label', (window.gettext || (message => message))('Ruler'));
   rulerButton.classList.add('text-20');
   rulerButton.addEventListener('pointerup', evt => evt.stopPropagation());
   rulerButton.addEventListener('click', evt => {
@@ -720,8 +720,8 @@ const createPlayerTopControls = (
 const createCollectionButton = (parentNode, playerImgNode) => {
   const collectionButtonContainer = document.createElement('div');
   const collectionButton = createControlButton('bookmark');
-  collectionButton.setAttribute('title', 'Add to collection');
-  collectionButton.setAttribute('aria-label', 'Add to collection');
+  collectionButton.setAttribute('title', (window.gettext || (message => message))('Add to collection'));
+  collectionButton.setAttribute('aria-label', (window.gettext || (message => message))('Add to collection'));
   collectionButtonContainer.classList.add('bw-player__favorite');
   collectionButtonContainer.addEventListener('pointerup', evt =>
     evt.stopPropagation()
@@ -749,8 +749,8 @@ const createSetFavoriteButton = (parentNode, playerImgNode) => {
   const favoriteButtonContainer = document.createElement('div');
   const favoriteButton = createControlButton('bookmark');
   const unfavoriteButton = createControlButton('bookmark-filled');
-  favoriteButton.setAttribute('title', 'Bookmark this sound');
-  favoriteButton.setAttribute('aria-label', 'Bookmark this sound');
+  favoriteButton.setAttribute('title', (window.gettext || (message => message))("Bookmark this sound"));
+  favoriteButton.setAttribute('aria-label', (window.gettext || (message => message))("Bookmark this sound"));
   favoriteButtonContainer.classList.add('bw-player__favorite');
 
   if (isTouchEnabledDevice()) {
@@ -794,8 +794,8 @@ const createSetFavoriteButton = (parentNode, playerImgNode) => {
 const createSimilarSoundsButton = (parentNode, playerImgNode) => {
   const similarSoundsButtonContainer = document.createElement('div');
   const similarSoundsButton = createControlButton('similar');
-  similarSoundsButton.setAttribute('title', 'Find similar sounds');
-  similarSoundsButton.setAttribute('aria-label', 'Find similar sounds');
+  similarSoundsButton.setAttribute('title', (window.gettext || (message => message))("Find similar sounds"));
+  similarSoundsButton.setAttribute('aria-label', (window.gettext || (message => message))("Find similar sounds"));
   similarSoundsButtonContainer.classList.add('bw-player__similar');
   similarSoundsButtonContainer.addEventListener('pointerup', evt =>
     evt.stopPropagation()
@@ -826,8 +826,8 @@ const createSimilarSoundsButton = (parentNode, playerImgNode) => {
 const createRemixGroupButton = (parentNode, playerImgNode) => {
   const remixGroupButtonContainer = document.createElement('div');
   const remixGroupButton = createControlButton('remix');
-  remixGroupButton.setAttribute('title', "See sound's remix group");
-  remixGroupButton.setAttribute('aria-label', "See sound's remix group");
+  remixGroupButton.setAttribute('title', (window.gettext || (message => message))("See sound's remix group"));
+  remixGroupButton.setAttribute('aria-label', (window.gettext || (message => message))("See sound's remix group"));
   remixGroupButtonContainer.classList.add('bw-player__remix');
   remixGroupButtonContainer.addEventListener('pointerup', evt =>
     evt.stopPropagation()

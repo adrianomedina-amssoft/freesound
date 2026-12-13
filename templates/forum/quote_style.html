@@ -1,3 +1,4 @@
-<blockquote><em>{{post.author}}</em> wrote:
+{% load i18n %}
+<blockquote><em>{{post.author}}</em> {% translate "wrote:" %}
 {{post.body|safe}}
 </blockquote>

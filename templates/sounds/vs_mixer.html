@@ -1,25 +1,60 @@
-{% load static bw_templatetags %}
-<section class="v-spacing-top-5" id="vs-mixer">
-    <a href="{% url 'vs-catalog' %}">Catálogo de VS</a>
-    <h2>Prévia multitrack</h2>
-    <button type="button" class="btn-primary" data-play disabled>
-        <i class="bw-icon-play" aria-hidden="true"></i> <span data-play-label>Reproduzir</span>
-    </button>
-    <label class="d-block v-spacing-top-2" for="vs-position">Posição na faixa</label>
+{% load i18n %}{% load static bw_templatetags %}
+<section class="{% if embedded %}v-spacing-top-2{% else %}v-spacing-top-5{% endif %}" id="vs-mixer">
+    {% if embedded %}
+        {% if mix_card.wave %}
+        <button type="button" class="vs-stem__wave vs-main-wave w-100" data-wave-seek aria-label="{% translate 'Advance on the main waveform' %}">
+            <img src="{{ mix_card.wave }}" data-wave="{{ mix_card.wave }}" data-spectrum="{{ mix_card.spectrum }}" alt="">
+            <span class="vs-stem__head" aria-hidden="true"></span>
+        </button>
+        {% endif %}
+        {% if mix_card.mix %}<audio data-mix-fallback preload="none" src="{{ mix_card.mix }}" hidden></audio>{% endif %}
+    {% else %}
+        <a href="{% url 'vs-catalog' %}">{% translate 'VS Catalog' %}</a>
+        <h2>{% translate "Multitrack preview" %}</h2>
+    {% endif %}
+    <div class="{% if embedded %}vs-transport{% endif %}">
+        {% if embedded %}
+        <button type="button" class="btn-secondary" data-loop aria-pressed="false" aria-label="{% translate 'Loop' %}" title="{% translate 'Loop' %}" disabled><i class="bw-icon-loop" aria-hidden="true"></i></button>
+        <button type="button" class="btn-secondary" data-stop aria-label="{% translate 'Stop' %}" title="{% translate 'Stop' %}" disabled><i class="bw-icon-stop" aria-hidden="true"></i></button>
+        {% endif %}
+        <button type="button" class="btn-primary" data-play disabled>
+            <i class="bw-icon-play" aria-hidden="true"></i> <span data-play-label>{% translate "Play" %}</span>
+        </button>
+        {% if embedded and mix_card.wave %}
+            {% if mix_card.spectrum %}
+            <button type="button" class="btn-secondary" data-spectrum-toggle aria-pressed="false" aria-label="{% translate 'Spectrogram/Waveform' %}" title="{% translate 'Spectrogram/Waveform' %}" disabled><i class="bw-icon-spectrogram" aria-hidden="true"></i></button>
+            {% endif %}
+            <button type="button" class="btn-secondary" data-ruler aria-pressed="false" aria-label="{% translate 'Ruler' %}" title="{% translate 'Ruler' %}" disabled><i class="bw-icon-ruler" aria-hidden="true"></i></button>
+            <output data-ruler-value hidden></output>
+        {% endif %}
+    </div>
+    {% if export_enabled %}
+    <div class="vs-transport vs-transport--pitch" data-vs-pitch data-original-key="{{ pack.vs_original_key }}" data-module="{% static 'vendor/signalsmith/SignalsmithStretch.mjs' %}" data-login="{{ export_login }}">
+        <div class="vs-pitch-controls" role="group" aria-label="{% translate 'Pitch adjustment' %}">
+            <button type="button" class="btn-secondary" data-pitch-step="-1" aria-label="{% translate 'Lower pitch' %}">−</button>
+            <button type="button" class="btn-secondary" data-pitch-reset title="{% translate 'Restore original pitch' %}">{% translate "Original pitch" %}</button>
+            <button type="button" class="btn-secondary" data-pitch-step="1" aria-label="{% translate 'Raise pitch' %}">+</button>
+        </div>
+        <span data-pitch-original hidden></span>
+        <span data-pitch-announcement class="sr-only" role="status"></span>
+        <span data-pitch-status role="status"></span>
+    </div>
+    {% endif %}
+    <label class="d-block v-spacing-top-2" for="vs-position">{% translate "Playback position" %}</label>
     <input id="vs-position" class="w-100" type="range" min="0" max="1" value="0" step="0.1" disabled>
     <p data-time>0:00</p>
     <p data-status role="status"></p>
     <ul class="list-unstyled vs-stems">
         {% for stem in multitrack.stems %}
-        <li class="vs-stem">
+        <li class="vs-stem" id="vs-stem-{{ stem.id }}">
             <span class="vs-stem__label">{% include "sounds/vs_stem_icon.html" %} {{ stem.label }}</span>
-            <button type="button" class="vs-stem__wave" data-wave-seek aria-label="Avançar na forma de onda de {{ stem.label }}">
+            <button type="button" class="vs-stem__wave" data-wave-seek aria-label="{% blocktranslate with instrument=stem.label %}Seek in the waveform for {{ instrument }}{% endblocktranslate %}">
                 {% if stem.wave %}<img src="{{ stem.wave }}" loading="lazy" alt="">{% endif %}
                 <span class="vs-stem__head" aria-hidden="true"></span>
             </button>
-            <span>
-                <button type="button" class="btn-secondary" data-mute="{{ stem.id }}" aria-label="Mute {{ stem.label }}" aria-pressed="false" disabled>Mute</button>
-                <button type="button" class="btn-secondary" data-solo="{{ stem.id }}" aria-label="Solo {{ stem.label }}" aria-pressed="false" disabled>Solo</button>
+            <span class="vs-stem__controls">
+                <button type="button" class="btn-secondary" data-mute="{{ stem.id }}" aria-label="{% blocktranslate with instrument=stem.label %}Mute {{ instrument }}{% endblocktranslate %}" aria-pressed="false" disabled>{% translate "Mute" %}</button>
+                <button type="button" class="btn-secondary" data-solo="{{ stem.id }}" aria-label="{% blocktranslate with instrument=stem.label %}Solo {{ instrument }}{% endblocktranslate %}" aria-pressed="false" disabled>{% translate "Solo" %}</button>
             </span>
         </li>
         {% endfor %}

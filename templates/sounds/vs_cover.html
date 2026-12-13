@@ -1,0 +1,7 @@
+<span class="vs-artwork" aria-hidden="true">
+    {% if card.cover or card.spectrum %}
+        <img src="{{ card.cover|default:card.spectrum }}" alt="" width="640" height="640">
+    {% else %}
+        <i class="bw-icon-stack"></i>
+    {% endif %}
+</span>

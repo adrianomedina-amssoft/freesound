@@ -1,3 +1,4 @@
+from django.utils.translation import gettext_lazy
 #
 # Freesound is (c) MUSIC TECHNOLOGY GROUP, UNIVERSITAT POMPEU FABRA
 #
@@ -27,11 +28,11 @@ from utils.spam import is_spam
 class PostReplyForm(forms.Form):
     body = HtmlCleaningCharField(
         widget=forms.Textarea(attrs={"cols": 100, "rows": 30}),
-        label="Message",
+        label=gettext_lazy("Message"),
         help_text=HtmlCleaningCharField.make_help_text(),
     )
     subscribe = forms.BooleanField(
-        label="Send me an email notification when new posts are added in this thread.", required=False, initial=True
+        label=gettext_lazy("Send me an email notification when new posts are added in this thread."), required=False, initial=True
     )
 
     def __init__(self, request, quote, *args, **kwargs):
@@ -41,7 +42,7 @@ class PostReplyForm(forms.Form):
         super().__init__(*args, **kwargs)
 
         # Customize some placeholders and classes, remove labels and help texts
-        self.fields["body"].widget.attrs["placeholder"] = "Write the first message of your thread"
+        self.fields["body"].widget.attrs["placeholder"] = gettext_lazy("Write the first message of your thread")
         self.fields["body"].widget.attrs["autofocus"] = "autofocus"
         self.fields["body"].widget.attrs["rows"] = False
         self.fields["body"].widget.attrs["cols"] = False
@@ -52,11 +53,11 @@ class PostReplyForm(forms.Form):
         body = self.cleaned_data["body"]
 
         if self.quote and body.strip() == self.quote:
-            raise forms.ValidationError("You should type something...")
+            raise forms.ValidationError(gettext_lazy("You should type something..."))
 
         if is_spam(self.request, body):
             raise forms.ValidationError(
-                "Your post was considered spam, please edit and repost. If it keeps failing please contact the admins."
+                gettext_lazy("Your post was considered spam, please edit and repost. If it keeps failing please contact the admins.")
             )
 
         return body
@@ -66,11 +67,11 @@ class NewThreadForm(forms.Form):
     title = forms.CharField(max_length=250, widget=forms.TextInput(attrs={"size": 100}))
     body = HtmlCleaningCharField(
         widget=forms.Textarea(attrs={"cols": 100, "rows": 30}),
-        label="Message",
+        label=gettext_lazy("Message"),
         help_text=HtmlCleaningCharField.make_help_text(),
     )
     subscribe = forms.BooleanField(
-        label="Send me an email notification when new posts are added in this thread.", required=False, initial=True
+        label=gettext_lazy("Send me an email notification when new posts are added in this thread."), required=False, initial=True
     )
 
     def __init__(self, *args, **kwargs):
@@ -78,9 +79,9 @@ class NewThreadForm(forms.Form):
         super().__init__(*args, **kwargs)
 
         # Customize some placeholders and classes, remove labels and help texts
-        self.fields["title"].widget.attrs["placeholder"] = "Write your new thread title"
+        self.fields["title"].widget.attrs["placeholder"] = gettext_lazy("Write your new thread title")
         self.fields["title"].widget.attrs["autofocus"] = "autofocus"
-        self.fields["body"].widget.attrs["placeholder"] = "Write the first message of your thread"
+        self.fields["body"].widget.attrs["placeholder"] = gettext_lazy("Write the first message of your thread")
         self.fields["body"].widget.attrs["rows"] = False
         self.fields["body"].widget.attrs["cols"] = False
         self.fields["body"].widget.attrs["class"] = "unsecure-image-check"

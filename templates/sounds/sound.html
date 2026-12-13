@@ -1,4 +1,5 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load i18n %}
+{% load license_i18n %}
 
 {% load static %}
 {% load cache %}
@@ -45,18 +46,18 @@
         <div class="navbar-space-filler v-spacing-7 padding-bottom-7 v-spacing-top-5">
             {% if is_explicit %}
                 <div class="explicit-sound-blocker">
-                    <h4>Content warning</h4>
-                    <p>This sound may be inappropriate for some users
-                        <br>You can turn these warnings off in your <a href="{% url 'accounts-edit' %}">user settings</a> page
+                    <h4>{% translate "Content warning" %}</h4>
+                    <p>{% translate "This sound may be inappropriate for some users" %}
+                        <br>{% translate "You can turn these warnings off in your" %} <a href="{% url 'accounts-edit' %}">{% translate "user settings" %}</a> {% translate "page" %}
                     </p>
-                    <button class="btn-primary">Show anyway</button>
+                    <button class="btn-primary">{% translate "Show anyway" %}</button>
                 </div>
             {% endif %}
             <div class="row no-gutters {% if is_explicit %}blur{% endif %}">
                 <div class="col-md-8">
                     {% display_sound_big_no_info_no_bookmark sound %}
                     <div class="bw-sound-page__information v-spacing-top-5 word-wrap-break-word">
-                        {% cache 3600 bw_sound_page sound.id %}
+                        {% get_current_language as LANGUAGE_CODE %}{% cache 3600 bw_sound_page sound.id LANGUAGE_CODE %}
                         <div class="row middle">
                             <div class="col-10 overflow-hidden">
                                 <h1><a class="bw-link--black" href="{% url 'sound' sound.user.username sound.id %}">{{sound.original_filename}}</a></h1>
@@ -70,18 +71,18 @@
                                     {% endif %}
                                     {% if sound.ready_for_similarity %}
                                     <span class="h-spacing-left-1"></span>
-                                    <button title="Find similar sounds" aria-label="Find similar sounds" class="btn-neutral" data-toggle="similar-sounds-modal" data-modal-activation-param="similar" data-modal-content-url="{% url 'sound-similar' sound.user.username sound.id %}?ajax=1">
+                                    <button title="{% translate 'Find similar sounds' %}" aria-label="{% translate 'Find similar sounds' %}" class="btn-neutral" data-toggle="similar-sounds-modal" data-modal-activation-param="similar" data-modal-content-url="{% url 'sound-similar' sound.user.username sound.id %}?ajax=1">
                                         {% bw_icon 'similar' %}
                                     </button>
                                     {% endif %}
                                     {% if enable_collections %}
                                     <span class="h-spacing-left-1"></span>
-                                    <button title="Add this sound to a collection" aria-label="Add this sound to a collection" class="btn-neutral" data-toggle="collection-modal" data-modal-content-url="{% url 'add-sound-to-collection' sound.id %}?ajax=1">
+                                    <button title="{% translate 'Add this sound to a collection' %}" aria-label="{% translate 'Add this sound to a collection' %}" class="btn-neutral" data-toggle="collection-modal" data-modal-content-url="{% url 'add-sound-to-collection' sound.id %}?ajax=1">
                                         {% bw_icon 'bookmark' %}
                                     </button>
                                     {% else %}
                                     <span class="h-spacing-left-1"></span>
-                                    <button title="Bookmark this sound" aria-label="Bookmark this sound" class="btn-neutral" data-toggle="bookmark-modal" data-modal-url="{% url 'bookmarks-add-form-for-sound' sound.id %}" data-add-bookmark-url="{% url 'add-bookmark' sound.id %}">
+                                    <button title="{% translate "Bookmark this sound" %}" aria-label="{% translate "Bookmark this sound" %}" class="btn-neutral" data-toggle="bookmark-modal" data-modal-url="{% url 'bookmarks-add-form-for-sound' sound.id %}" data-add-bookmark-url="{% url 'add-bookmark' sound.id %}">
                                         {% bw_icon 'bookmark' %}
                                     </button>
                                     {% endif %}
@@ -102,9 +103,9 @@
                             {% if sound.user != request.user %}
                                 <div class="h-spacing-left-3">
                                     {% if is_following %}
-                                        <a class="no-hover btn-secondary" href="{% url 'unfollow-user' sound.user.username %}?next={{ next_path }}">Unfollow</a>
+                                        <a class="no-hover btn-secondary" href="{% url 'unfollow-user' sound.user.username %}?next={{ next_path }}">{% translate "Unfollow" %}</a>
                                     {% else %}
-                                        <a class="no-hover btn-inverse" href="{% url 'follow-user' sound.user.username %}?next={{ next_path }}">Follow</a>
+                                        <a class="no-hover btn-inverse" href="{% url 'follow-user' sound.user.username %}?next={{ next_path }}">{% translate "Follow" %}</a>
                                     {% endif %}
                                 </div>
                             {% endif %}
@@ -114,7 +115,7 @@
                             {% if cat_names.0 is not None %} 
                                 <div class="ellipsis">
                                     {% bw_icon 'tree' %}
-                                    {% if sound.bst_category is None %}<span title="This category was added automatically by an algorithm">{% bw_icon 'robot' %}</span>{% endif %}
+                                    {% if sound.bst_category is None %}<span title="{% translate 'This category was added automatically by an algorithm' %}">{% bw_icon 'robot' %}</span>{% endif %}
                                     <a href="{{ sound.get_top_level_category_search_url }}" title="Category: {{ cat_names.0}}">{{ cat_names.0 }}</a>{% if cat_names.1 %} > <a href="{{ sound.get_second_level_category_search_url }}" title="Subcategory: {{ cat_names.1}}">{{ cat_names.1}}</a>{% endif %}
                                 </div>
                             {% endif %}
@@ -139,7 +140,7 @@
                         {% endcache %}
                         {# Box sits OUTSIDE the cache on purpose: it is a per-user/request decision and must not be baked into the shared sound-keyed cache. Empty string when the experiment should not show. #}
                         {% feedback_experiment "category_validation" sound=sound %}
-                        {% cache 3600 bw_sound_page_details sound.id %}
+                        {% get_current_language as LANGUAGE_CODE %}{% cache 3600 bw_sound_page_details sound.id LANGUAGE_CODE %}
                         <div class="v-spacing-top-1">
                             <div id="soundDescriptionSection">
                                 {{ sound.description|replace_img|safe|linebreaks|strip_unnecessary_br }}
@@ -150,8 +151,8 @@
                                 </div>
                             {% endif %}
                             <div class="v-spacing-top-3">
-                                <a href="javascript:void(0);" title="Flag this sound as illegal, offensive or other..." class="text-light-grey" data-toggle="flag-sound-modal" data-modal-activation-param="flag" data-modal-content-url="{% url 'sound-flag' sound.user.username sound.id %}?ajax=1">
-                                    {% bw_icon 'flag' %} Sound illegal or offensive? Flag it!
+                                <a href="javascript:void(0);" title="{% translate 'Flag this sound as illegal, offensive or other...' %}" class="text-light-grey" data-toggle="flag-sound-modal" data-modal-activation-param="flag" data-modal-content-url="{% url 'sound-flag' sound.user.username sound.id %}?ajax=1">
+                                    {% bw_icon 'flag' %} {% translate "Sound illegal or offensive? Flag it!" %}
                                 </a>
                             </div>
                             <div class="v-spacing-top-3">
@@ -162,34 +163,34 @@
                             <div class="divider-light v-spacing-top-4"></div>
                             <div class="v-spacing-top-4 row">
                                 <div class="col-2 text-center text-17">
-                                    <p class="text-grey no-margins">Type</p>
+                                    <p class="text-grey no-margins">{% translate "Type" %}</p>
                                     <p class="no-margins">{{sound.get_type_display}} (.{{sound.type}})</p>
                                 </div>
                                 <div class="col-2 text-center text-17">
-                                    <p class="text-grey no-margins">Duration</p>
+                                    <p class="text-grey no-margins">{% translate "Duration" %}</p>
                                     <p class="no-margins">{{sound.duration|duration}}</p>
                                 </div>
                                 <div class="col-2 text-center text-17">
-                                    <p class="text-grey no-margins">File size</p>
+                                    <p class="text-grey no-margins">{% translate "File size" %}</p>
                                     <p class="no-margins">{{sound.filesize|filesizeformat}}</p>
                                 </div>
                                     <div class="col-2 text-center text-17">
-                                        <p class="text-grey no-margins">Sample rate</p>
+                                        <p class="text-grey no-margins">{% translate "Sample rate" %}</p>
                                         <p class="no-margins">{{sound.samplerate|samplerate_with_units}}</p>
                                     </div>
                                 {% if sound.bitdepth %}
                                     <div class="col-2 text-center text-17">
-                                        <p class="text-grey no-margins">Bit depth</p>
-                                        <p class="no-margins">{{sound.bitdepth}} bit</p>
+                                        <p class="text-grey no-margins">{% translate "Bit depth" %}</p>
+                                        <p class="no-margins">{{sound.bitdepth}} {% translate "bit" %}</p>
                                     </div>
                                 {% else %}
                                     <div class="col-2 text-center text-17">
-                                        <p class="text-grey no-margins">Bitrate</p>
-                                        <p class="no-margins">{{sound.bitrate}} kbps</p>
+                                        <p class="text-grey no-margins">{% translate "Bitrate" %}</p>
+                                        <p class="no-margins">{{sound.bitrate}} {% translate "kbps" %}</p>
                                     </div>
                                 {% endif %}
                                 <div class="col-2 text-center text-17">
-                                    <p class="text-grey no-margins">Channels</p>
+                                    <p class="text-grey no-margins">{% translate "Channels" %}</p>
                                     <p class="no-margins">{{sound.get_channels_display}}</p>
                                 </div>
                             </div>
@@ -198,7 +199,7 @@
                     </div>
                     <div class="v-spacing-top-6">
                         <div>
-                            <h6 class="text-26 no-margins ">Comments</h6>
+                            <h6 class="text-26 no-margins ">{% translate "Comments" %}</h6>
                             <a name="comments"></a>
                             {% if request.user.is_authenticated %}
                                 <form method="POST" action=".#comments" class="bw-form disable-on-submit">{% csrf_token %}
@@ -207,14 +208,14 @@
                                             {{form.as_p}}
                                         </div>
                                         <div class="col-md-3">
-                                            <button id="sound_comment_submit" class="v-spacing-top-5 btn-inverse text-14">Post comment</button>
+                                            <button id="sound_comment_submit" class="v-spacing-top-5 btn-inverse text-14">{% translate "Post comment" %}</button>
                                         </div>
                                     </div>
                                 </form>
                             {% else %}
                                 {% if not request.user.is_authenticated and page.object_list %}
                                     <div class="v-spacing-top-4">
-                                        Please <a href="{% url 'login' %}?next={% url 'sound' sound.user.username sound.id %}">log in</a> to comment
+                                        {% translate "Please" %} <a href="{% url 'login' %}?next={% url 'sound' sound.user.username sound.id %}">{% translate "log in" %}</a> {% translate "to comment" %}
                                     </div>
                                 {% endif %}
                             {% endif %}
@@ -227,7 +228,7 @@
                                                 <div class="text-right v-spacing-top-1">
                                                     {% flag_user "SC" comment.user.username comment.id text="" user_sounds=comment.user.profile.num_sounds %}
                                                     {% if perms.comments.delete_comment or sound.user == request.user or comment.user == request.user %}
-                                                        <a class="cursor-pointer" data-toggle="confirmation-modal" data-modal-confirmation-title="Are you sure you want to delete this comment?" data-modal-confirmation-url="{% url 'comment-delete' comment.id %}?next={{request.path}}&page={{current_page}}" title="Delete comment">{% bw_icon 'trash' %} Delete</a>
+                                                        <a class="cursor-pointer" data-toggle="confirmation-modal" data-modal-confirmation-title="{% translate 'Are you sure you want to delete this comment?' %}" data-modal-confirmation-url="{% url 'comment-delete' comment.id %}?next={{request.path}}&page={{current_page}}" title="{% translate "Delete comment" %}">{% bw_icon 'trash' %} {% translate "Delete" %}</a>
                                                     {% endif %}
                                                 </div>
                                             </div>
@@ -243,10 +244,10 @@
                                     </div>
 
                                 {% else %}
-                                    <div class="text-grey">This sound has not been commented on yet, be the first to comment!</div>
+                                    <div class="text-grey">{% translate "This sound has not been commented on yet, be the first to comment!" %}</div>
                                     {% if not request.user.is_authenticated %}
                                         <div class="v-spacing-top-1">
-                                            Please <a href="{% url 'login' %}?next={% url 'sound' sound.user.username sound.id %}">log in</a> to comment
+                                            {% translate "Please" %} <a href="{% url 'login' %}?next={% url 'sound' sound.user.username sound.id %}">{% translate "log in" %}</a> {% translate "to comment" %}
                                         </div>
                                     {% endif %}
                                 {% endif %}
@@ -259,30 +260,30 @@
                     <div class="divider-light v-spacing-top-4 v-spacing-4 d-md-none"></div>
                     <div class="bw-sound__sidebar">
                         {% if display_random_link %}
-                            <a class="no-hover btn-blue display-inline-block w-100 text-center v-spacing-4" href="{% url 'sounds-random' %}">Get another random sound!</a>
+                            <a class="no-hover btn-blue display-inline-block w-100 text-center v-spacing-4" href="{% url 'sounds-random' %}">{% translate "Get another random sound!" %}</a>
                         {% endif %}
-                        {% cache 3600 bw_sound_page_sidebar sound.id %}
+                        {% get_current_language as LANGUAGE_CODE %}{% cache 3600 bw_sound_page_sidebar sound.id LANGUAGE_CODE %}
                         <div>
                             <ol>
                                 <li class="v-spacing-3"> {% bw_icon 'download' 'text-light-grey' %}
-                                    <a class="text-19 bw-link--black" title="This sound has been downloaded {{ sound.num_downloads|bw_intcomma }} time{{ sound.num_downloads|pluralize }}" href="javascript:void(0);" data-toggle="modal-default" data-modal-content-url="{% url 'sound-downloaders' sound.user.username sound.id %}?ajax=1" data-modal-activation-param="downloaders">{{ sound.num_downloads|formatnumber }} download{{ sound.num_downloads|pluralize }}</a>
+                                    <a class="text-19 bw-link--black" title="This sound has been downloaded {{ sound.num_downloads|bw_intcomma }} time{{ sound.num_downloads|pluralize }}" href="javascript:void(0);" data-toggle="modal-default" data-modal-content-url="{% url 'sound-downloaders' sound.user.username sound.id %}?ajax=1" data-modal-activation-param="downloaders">{{ sound.num_downloads|formatnumber }} {% translate "download" %}{{ sound.num_downloads|pluralize }}</a>
                                 </li>
                                 <li class="v-spacing-3">{% bw_icon 'comments' 'text-light-grey' %}
-                                    <a class="text-19 bw-link--black" title="This sound has received {{ sound.num_comments|bw_intcomma }} comment{{ sound.num_comments|pluralize }}" href="#comments">{{ sound.num_comments|formatnumber }} comment{{ sound.num_comments|pluralize }}</a>
+                                    <a class="text-19 bw-link--black" title="This sound has received {{ sound.num_comments|bw_intcomma }} comment{{ sound.num_comments|pluralize }}" href="#comments">{{ sound.num_comments|formatnumber }} {% translate "comment" %}{{ sound.num_comments|pluralize }}</a>
                                 </li>
                             </ol>
                         </div>
                         <div class="v-spacing-top-5 middle">
-                            {% bw_icon sound.license_bw_icon_name 'text-light-grey text-30' %} <a title="Go to the full license text" href="{{ sound.license.deed_url }}" target="_blank" class="bw-link--black text-20 h-spacing-left-2 padding-right-4">{{ sound.license.name_with_version }}</a>
+                            {% bw_icon sound.license_bw_icon_name 'text-light-grey text-30' %} <a title="{% translate 'Go to the full license text' %}" href="{{ sound.license.deed_url }}" target="_blank" class="bw-link--black text-20 h-spacing-left-2 padding-right-4">{{ sound.license.name_with_version }}</a>
                         </div>
                         <div class="text-grey {% if sound.user == request.user %}v-spacing-4{% endif %} v-spacing-top-1">
-                            {{ sound.license.get_short_summary|safe }} <a href="javascript:void(0);" data-toggle="modal-default" data-modal-content-url="{% url 'sound-attribution' sound.user.username sound.id %}?ajax=1" data-modal-activation-param="attribution" class="bw-link--black">Get attribution text...</a>
+                            {{ sound.license|license_preview|safe }} <a href="javascript:void(0);" data-toggle="modal-default" data-modal-content-url="{% url 'sound-attribution' sound.user.username sound.id %}?ajax=1" data-modal-activation-param="attribution" class="bw-link--black">{% translate "Get attribution text..." %}</a>
                         </div>
                         {% endcache %}
 
                         {% if request.user.is_authenticated and sound.user != request.user %}
                             <div class="v-spacing-top-5">
-                                <p class="text-center text-26 font-weight-bold">Your rating:</p>
+                                <p class="text-center text-26 font-weight-bold">{% translate "Your rating:" %}</p>
                                 <div class="center text-20">
                                     {% bw_sound_stars sound allow_rating=True use_request_user_rating=True show_added_rating_on_save=True %}
                                 </div>
@@ -293,22 +294,22 @@
                             {% if sound.moderation_state == 'OK' and sound.processing_state == 'OK' %}
                                 {% if request.user.is_authenticated %}
                                     {% if download_limit_reached %}
-                                    <a class="no-hover btn-primary display-inline-block w-100 text-center opacity-050" href="javascript:void(0);" data-toggle="modal-default" data-modal-content-url="{% url 'download-limit-modal' %}?ajax=1">Download sound</a>
+                                    <a class="no-hover btn-primary display-inline-block w-100 text-center opacity-050" href="javascript:void(0);" data-toggle="modal-default" data-modal-content-url="{% url 'download-limit-modal' %}?ajax=1">{% translate "Download sound" %}</a>
                                     {% else %}
-                                    <a class="no-hover btn-primary display-inline-block w-100 text-center sound-download-button" href="{% url 'sound-download' sound.user.username sound.id %}{{ sound.friendly_filename }}" data-show-after-download-modal-url="{% url "after-download-modal" %}">Download sound</a>
+                                    <a class="no-hover btn-primary display-inline-block w-100 text-center sound-download-button" href="{% url 'sound-download' sound.user.username sound.id %}{{ sound.friendly_filename }}" data-show-after-download-modal-url="{% url "after-download-modal" %}">{% translate "Download sound" %}</a>
                                     {% endif %}
                                 {% else %}
-                                    <a class="no-hover btn-primary display-inline-block w-100 text-center" href="{% url 'sound-download' sound.user.username sound.id %}{{ sound.friendly_filename }}">Login to download</a>
+                                    <a class="no-hover btn-primary display-inline-block w-100 text-center" href="{% url 'sound-download' sound.user.username sound.id %}{{ sound.friendly_filename }}">{% translate "Login to download" %}</a>
                                 {% endif %}
                             {% else %}
-                                <div class="v-spacing-top-3 text-center">Download unavailable, sound not yet processed or moderated</div>
+                                <div class="v-spacing-top-3 text-center">{% translate "Download unavailable, sound not yet processed or moderated" %}</div>
                             {% endif %}
 
                             {% if perms.sound.can_edit or sound.user == request.user %}
                                 {% if sound.processing_state == 'OK' %}
-                                    <a class="no-hover btn-secondary display-inline-block w-100 text-center v-spacing-top-3" href="{% url 'sound-edit' sound.user.username sound.id %}">Edit sound description</a>
+                                    <a class="no-hover btn-secondary display-inline-block w-100 text-center v-spacing-top-3" href="{% url 'sound-edit' sound.user.username sound.id %}">{% translate "Edit sound description" %}</a>
                                 {% else %}
-                                    <div class="v-spacing-top-3 text-grey text-center">{% include 'sounds/sound_state_processing_indicator.html' %} (cannot edit)</div>
+                                    <div class="v-spacing-top-3 text-grey text-center">{% include 'sounds/sound_state_processing_indicator.html' %} {% translate "(cannot edit)" %}</div>
                                 {% endif %}
                             {% endif %}
 
@@ -317,43 +318,43 @@
                             {% endif %}
 
                             {% if request.user.is_staff %}
-                                <a class="no-hover btn-inverse display-inline-block w-100 text-center v-spacing-top-3" href="{% url 'admin:sounds_sound_change' sound.id %}">Edit in the admin</a>
+                                <a class="no-hover btn-inverse display-inline-block w-100 text-center v-spacing-top-3" href="{% url 'admin:sounds_sound_change' sound.id %}">{% translate "Edit in the admin" %}</a>
                             {% endif %}
 
                             {% if perms.tickets.can_moderate or sound.user == request.user %}
                                 {% if sound.ticket %}
-                                    <a class="no-hover btn-inverse display-inline-block w-100 text-center v-spacing-top-3" href="{% url 'tickets-ticket' sound.ticket.key %}">Go to moderation ticket</a>
+                                    <a class="no-hover btn-inverse display-inline-block w-100 text-center v-spacing-top-3" href="{% url 'tickets-ticket' sound.ticket.key %}">{% translate "Go to moderation ticket" %}</a>
                                 {% else %}
-                                    <div class="v-spacing-top-3 text-grey text-center">No moderation ticket for this sound</div>
+                                    <div class="v-spacing-top-3 text-grey text-center">{% translate "No moderation ticket for this sound" %}</div>
                                 {% endif %}
                             {% endif %}
 
                         </div>
                         <div>
                             <ol class="center">
-                                <li aria-label="Share in Facebook"><a class="no-hover" href="https://www.facebook.com/sharer/sharer.php?u={% absurl 'short-sound-link' sound.id %}" target="_blank"><div class="cleanIcon">{% bw_icon 'facebook' 'text-30' %}</div></a></li>
-                                <li aria-label="Share in Twitter" class="h-spacing-left-2"><a class="no-hover" href="https://twitter.com/share?url={% absurl 'short-sound-link' sound.id %}" target="_blank"><div class="cleanIcon">{% bw_icon 'twitter' 'text-30' %}</div></a></li>
-                                <li aria-label="Share URL" class="h-spacing-left-2"><a id="toggle-share-link" class="cursor-pointer no-hover"><div class="cleanIcon">{% bw_icon 'share2' 'bw-icon__inside_circle' %}</div></a></li>
-                                <li aria-label="Embed this sound" class="h-spacing-left-2"><a id="toggle-embed-code" class="cursor-pointer no-hover"><div class="cleanIcon">{% bw_icon 'embed-stroke' 'text-30' %}</div></a></li>
+                                <li aria-label="{% translate 'Share in Facebook' %}"><a class="no-hover" href="https://www.facebook.com/sharer/sharer.php?u={% absurl 'short-sound-link' sound.id %}" target="_blank"><div class="cleanIcon">{% bw_icon 'facebook' 'text-30' %}</div></a></li>
+                                <li aria-label="{% translate 'Share in Twitter' %}" class="h-spacing-left-2"><a class="no-hover" href="https://twitter.com/share?url={% absurl 'short-sound-link' sound.id %}" target="_blank"><div class="cleanIcon">{% bw_icon 'twitter' 'text-30' %}</div></a></li>
+                                <li aria-label="{% translate 'Share URL' %}" class="h-spacing-left-2"><a id="toggle-share-link" class="cursor-pointer no-hover"><div class="cleanIcon">{% bw_icon 'share2' 'bw-icon__inside_circle' %}</div></a></li>
+                                <li aria-label="{% translate 'Embed this sound' %}" class="h-spacing-left-2"><a id="toggle-embed-code" class="cursor-pointer no-hover"><div class="cleanIcon">{% bw_icon 'embed-stroke' 'text-30' %}</div></a></li>
                             </ol>
                         </div>
 
                         <div id="share-link" class="v-spacing-top-5" data-static-file-url="{{ sound.locations.preview.HQ.mp3.url|url2absurl }}" data-sound-page-url="{% absurl 'short-sound-link' sound.id %}">
-                             <span class="text-grey">Share url: </span><br><input class="w-100" type="text" readonly />
+                             <span class="text-grey">{% translate "Share url:" %} </span><br><input class="w-100" type="text" readonly />
                         </div>
 
                         <div id="embed-links" class="v-spacing-top-5 bw-form">
                             <div class="v-spacing-1">
                                 <div>920 x 245</div>
-                                <img id="large-embed-image" class="cursor-pointer" src="{% static 'bw-frontend/public/embeds/images/widgets/embed_large_scaled_active_color.png' %}" alt="Embed example, large size"/>
+                                <img id="large-embed-image" class="cursor-pointer" src="{% static 'bw-frontend/public/embeds/images/widgets/embed_large_scaled_active_color.png' %}" alt="{% translate 'Embed example, large size' %}"/>
                             </div>
                             <div class="v-spacing-1">
                                 <div>481 x 86</div>
-                                <img id="medium-embed-image" class="cursor-pointer" src="{% static 'bw-frontend/public/embeds/images/widgets/embed_medium_scaled_active_color.png' %}" alt="Embed example, medium size"/>
+                                <img id="medium-embed-image" class="cursor-pointer" src="{% static 'bw-frontend/public/embeds/images/widgets/embed_medium_scaled_active_color.png' %}" alt="{% translate 'Embed example, medium size' %}"/>
                             </div>
                             <div class="v-spacing-1">
                                 <div>375 x 30</div>
-                                <img id="small-embed-image" class="cursor-pointer" src="{% static 'bw-frontend/public/embeds/images/widgets/embed_small_scaled_active_color.png' %}" alt="Embed example, small size"/>
+                                <img id="small-embed-image" class="cursor-pointer" src="{% static 'bw-frontend/public/embeds/images/widgets/embed_small_scaled_active_color.png' %}" alt="{% translate 'Embed example, small size' %}"/>
                             </div>
                             <textarea
                                     id="embed-code"
@@ -362,7 +363,7 @@
                                     data-size-small="{{sizes.small.0}},{{sizes.small.1}}"
                                     data-iframe-url-template="{% absurl 'embed-simple-sound-iframe' sound.id 'SIZE' %}"
                                     style="min-height: 130px;"
-                                    placeholder="The embed code will appear here"
+                                    placeholder="{% translate 'The embed code will appear here' %}"
                                     class="w-100 v-spacing-top-2">
                             </textarea>
 

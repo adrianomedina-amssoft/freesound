@@ -1,3 +1,4 @@
+{% load i18n %}
 {% load util %}
 {% load bw_templatetags %}
 <div class="right text-light-grey col-auto" style="max-height: 22px;overflow: hidden;padding-right:0px!important;padding-left:0px!important;">                  
@@ -14,7 +15,7 @@
     </div>
     {% endif %}
     {% if pack.has_geotags %}
-    <div class="h-spacing-left-1" title="This pack has geotags">
+    <div class="h-spacing-left-1" title="{% translate 'This pack has geotags' %}">
         <a href="javascript:void(0)" data-toggle="modal-default" data-modal-content-url="{% url 'pack-geotags' pack.user.username pack.id %}?ajax=1" class="bw-link--grey-light">
             <span class="bw-icon-pin"></span>
         </a>

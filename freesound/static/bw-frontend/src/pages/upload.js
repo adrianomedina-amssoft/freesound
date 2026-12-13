@@ -61,7 +61,13 @@ var onFileInputChange = function onFileInputChange(event) {
   event.preventDefault();
   dropArea.style.display = 'none'; // hide red borders shown while dragging
   var receivedFiles = event.target.files || event.dataTransfer.files;
+  const formatError = uploadForm.dataset.mp3FormatError;
+  let rejectedFormat = false;
   for (var i = 0; i < receivedFiles.length; i++) {
+    if (formatError && !/\.mp3$/i.test(receivedFiles[i].name)) {
+      rejectedFormat = true;
+      continue;
+    }
     soundsQueue.push(receivedFiles[i]);
   }
   soundsQueue = soundsQueue.reduce(removeDuplicates, []);
@@ -73,17 +79,11 @@ var onFileInputChange = function onFileInputChange(event) {
     (soundsQueue.reduce((acc, curr) => acc + curr.size, 0) * 100) /
     maxUploadSize;
   setSizeBarValue(percent_size);
-  resetForm(
-    num > 0
-      ? 'Upload limit of ' +
-          maxUploadSizeInMB +
-          ' MB exceeded. ' +
-          num +
-          ' file' +
-          (num > 1 ? 's' : '') +
-          ' discarded.'
-      : ' '
-  );
+  const sizeError = num > 0
+    ? 'Upload limit of ' + maxUploadSizeInMB + ' MB exceeded. ' +
+      num + ' file' + (num > 1 ? 's' : '') + ' discarded.'
+    : '';
+  resetForm([rejectedFormat ? formatError : '', sizeError].filter(Boolean).join(' ') || ' ');
 };
 
 var addErrorListElement = function addErrorListElement() {
@@ -123,7 +123,7 @@ var resetForm = function resetForm(error) {
   progressContainer.innerHTML = '';
   progressContainer.style.display = 'none';
   // reset buttons look
-  uploadButton.disabled = false;
+  uploadButton.disabled = !soundsQueue.length;
   addFilesButton.disabled = false;
   abortButton.style.display = 'none';
   showListOfSounds();
@@ -199,9 +199,11 @@ var submitForm = function submitForm(event) {
 var uploadForm = document.getElementById('upload-form');
 uploadForm.onsubmit = submitForm;
 var fileInput = document.getElementById('id_files');
+if (uploadForm.dataset.mp3FormatError) fileInput.accept = '.mp3';
 var fileList = document.getElementById('file-list');
 var addFilesButton = document.getElementById('add-files-btn');
 var uploadButton = document.getElementById('html_upload_button');
+uploadButton.disabled = true;
 var progressContainer = document.getElementById('progress-container');
 var dragTip = document.getElementById('drag-tip');
 var dropArea = document.getElementById('drop-area');

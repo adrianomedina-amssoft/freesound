@@ -21,6 +21,7 @@
 
 import datetime
 
+from django.utils.translation import gettext_lazy
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
@@ -794,7 +795,7 @@ def whitelist_user(request, user_id):
     try:
         user = User.objects.get(id=user_id)
     except (User.DoesNotExist, AttributeError):
-        messages.add_message(request, messages.ERROR, """The user you are trying to whitelist does not exist""")
+        messages.add_message(request, messages.ERROR, gettext_lazy("""The user you are trying to whitelist does not exist"""))
         return HttpResponseRedirect(reverse("tickets-moderation-home"))
 
     whitelist_user_task.delay(annotation_sender_id=request.user.id, user_id=user_id)

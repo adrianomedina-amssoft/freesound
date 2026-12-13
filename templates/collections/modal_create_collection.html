@@ -1,18 +1,18 @@
-{% extends "molecules/modal_base.html" %}
+{% extends "molecules/modal_base.html" %}{% load i18n %}
 {% load static %}
 {% load bw_templatetags %}
 
 {% block id %}createCollectionModal{% endblock %}
 {% block extra-class %}{% if request.user.is_authenticated %}modal-width-60{% endif %}{% endblock %}
-{% block aria-label %}Create collection modal{% endblock %}
+{% block aria-label %}{% translate "Create collection modal" %}{% endblock %}
 
 {% block body %}
 <div class="col-12">
     <div class="text-center">
-        <h4 class="v-spacing-5">Create collection</h4>
+        <h4 class="v-spacing-5">{% translate "Create collection" %}</h4>
         {% if sound %}
             <div class="v-spacing-3 text-grey">
-                {% bw_icon 'bookmark-filled' %} The sound <span class="text-black">{{ sound.original_filename }}</span> will be added to the new collection{% if mark_as_featured %} and marked as featured{% endif %}.
+                {% bw_icon 'bookmark-filled' %} {% translate "The sound" %} <span class="text-black">{{ sound.original_filename }}</span> {% translate "will be added to the new collection" %}{% if mark_as_featured %} {% translate "and marked as featured" %}{% endif %}.
             </div>
         {% endif %}
         <form method="post" action="{% url 'create-collection' %}?ajax=1{% if sound_id %}&sound_id={{ sound_id }}{% endif %}{% if mark_as_featured %}&mark_as_featured=1{% endif %}" class="bw-form disable-on-submit">{% csrf_token %}
@@ -34,7 +34,7 @@
                     {{ form.public }}
                 </div>
             </div>
-            <button class="btn-primary v-spacing-top-3">Create collection</button>
+            <button class="btn-primary v-spacing-top-3">{% translate "Create collection" %}</button>
         </form>
     </div>
     <div class="v-spacing-4">

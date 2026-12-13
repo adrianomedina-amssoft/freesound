@@ -12,6 +12,11 @@ import {
 import { combineIdsLists, serializedIdListToIntList } from '../utils/data';
 import { makePostRequest } from '../utils/postRequest';
 
+const showCollectionMessage = responseText => {
+  const message = document.createElement('span');
+  message.textContent = JSON.parse(responseText).message;
+  showToast(message.innerHTML);
+};
 
 const addSoundToLastCollectionWithoutModal = (addSoundToCollectionUrl) => {
   makePostRequest(
@@ -20,16 +25,15 @@ const addSoundToLastCollectionWithoutModal = (addSoundToCollectionUrl) => {
     (responseText) => {
       // Sound added to collection successfully. Show feedback
       try {
-        console.log(responseText);
-        showToast(JSON.parse(responseText).message);
+        showCollectionMessage(responseText);
       } catch (error) {
         // If not logged in, the url will respond with a redirect and JSON parsing will fail
-        showToast('You need to be logged in before adding sounds to collections.');
+        showToast((window.gettext || (message => message))("You need to be logged in before adding sounds to collections."));
       }
     },
     () => {
       // Unexpected errors happened while processing request: show error in toast
-      showToast('Some errors occurred while adding the sound to the collection.');
+      showToast((window.gettext || (message => message))("Some errors occurred while adding the sound to the collection."));
     }
   );
 }
@@ -59,10 +63,10 @@ const initCollectionFormModal = () => {
         undefined,
         undefined,
         req => {
-          showToast(JSON.parse(req.responseText).message);
+          showCollectionMessage(req.responseText);
         },
         () => {
-          showToast('There were errors processing the form...');
+          showToast((window.gettext || (message => message))("There were errors processing the form..."));
         },
         true,
         true,
@@ -92,10 +96,10 @@ const bindCollectionModals = container => {
           },
           undefined,
           req => {
-            showToast(JSON.parse(req.responseText).message);
+            showCollectionMessage(req.responseText);
           },
           () => {
-            showToast('There were errors processing the form...');
+            showToast((window.gettext || (message => message))("There were errors processing the form..."));
           },
           true,
           true,
@@ -170,8 +174,8 @@ const handleAddMaintainersModal = (
       });
     },
     undefined,
-    showToast('Maintainers added successfully'),
-    showToast('There were some errors handling the modal'),
+    showToast((window.gettext || (message => message))("Maintainers added successfully")),
+    showToast((window.gettext || (message => message))("There were some errors handling the modal")),
     true,
     true,
     undefined,

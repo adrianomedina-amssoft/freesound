@@ -8,9 +8,11 @@ import {
 import { addRecaptchaScriptTagToMainHead } from '../utils/recaptchaDynamicReload';
 import { initializeStuffInContainer } from '../utils/initHelper';
 
+const translate = window.gettext || (message => message);
+
 const checkUsernameAvailability = (username, baseURL, callback) => {
   const req = new XMLHttpRequest();
-  req.open('GET', baseURL + '?username=' + username, true);
+  req.open('GET', baseURL + '?' + new URLSearchParams({ username }), true);
   req.onload = () => {
     if (req.status >= 200 && req.status < 300) {
       const data = JSON.parse(req.responseText);
@@ -36,14 +38,14 @@ const customProblemsLoggingInSubmit = event => {
   req.onload = () => {
     if (req.status >= 200 && req.status < 300) {
       showToast(
-        "If the address you've entered is correct, you should now receive an email with instructions"
+        translate("If the address you've entered is correct, you should now receive an email with instructions")
       );
     }
   };
   req.onerror = () => {
     // Unexpected errors happened while processing request: show error in toast
     showToast(
-      'Some errors occurred while processing the form. Please try again later.'
+      translate('Some errors occurred while processing the form. Please try again later.')
     );
   };
 
@@ -55,9 +57,10 @@ const customProblemsLoggingInSubmit = event => {
   return false;
 };
 
-const initRegistrationForm = registrationForm => {
+const initRegistrationForm = modal => {
+  const registrationForm = modal.querySelector('#registerModalForm');
   // Initialize UI elements
-  initializeStuffInContainer(registrationForm, false, false);
+  initializeStuffInContainer(modal, false, false);
 
   // Bind click actions on links to move to other login modals
   initLoginAndRegistrationModalLinks('registerModal');
@@ -66,39 +69,37 @@ const initRegistrationForm = registrationForm => {
   addRecaptchaScriptTagToMainHead(registrationForm);
 
   // Add "next" parameter to the form action so users are redirected to the same page when registration finishes
-  const pathWithParameters = window.location.pathname + window.location.search;
-  registrationForm.action =
-    registrationForm.action + '&next=' + encodeURI(pathWithParameters);
+  const { pathname, search, hash } = window.location;
+  const action = new URL(registrationForm.getAttribute('action'), window.location.href);
+  action.searchParams.set('next', pathname + search + hash);
+  registrationForm.action = action.href;
 
-  // Add event handler to check username availability on focusout
-  const usernameInputElement = registrationForm.querySelector(
-    'input[name="username"]'
-  );
-  usernameInputElement.addEventListener('focusout', () => {
-    checkUsernameAvailability(
-      usernameInputElement.value,
-      registrationForm.dataset.checkUsernameUrl,
-      isAvailable => {
-        const previousElementIsErrorlist =
-          usernameInputElement.previousElementSibling.classList.contains(
-            'errorlist'
-          );
-        if (isAvailable === true) {
-          // Check if there is an "invalid username" message shown and remove it if username is now valid
-          if (previousElementIsErrorlist) {
-            usernameInputElement.previousElementSibling.remove();
-          }
-        } else {
-          // Check if there is an "invalid username" message shown, and add one if it is not there
-          if (!previousElementIsErrorlist) {
-            usernameInputElement.insertAdjacentHTML(
-              'beforebegin',
-              '<ul class="errorlist"><li>You cannot use this username to create an account</li></ul>'
-            );
-          }
-        }
+  const input = registrationForm.querySelector('input[name="username"]');
+  let availabilityError;
+  input.addEventListener('input', () => {
+    availabilityError?.remove();
+    availabilityError = null;
+  });
+  input.addEventListener('focusout', () => {
+    const username = input.value.trim();
+    if (!username) return;
+    checkUsernameAvailability(username, registrationForm.dataset.checkUsernameUrl, isAvailable => {
+      if (!input.isConnected || input.value.trim() !== username) return;
+      const serverError = document.getElementById(input.id + '_error');
+      if (isAvailable) {
+        availabilityError?.remove();
+        availabilityError = null;
+        serverError?.remove();
+      } else if (!availabilityError && !serverError) {
+        availabilityError = document.createElement('ul');
+        availabilityError.className = 'errorlist';
+        availabilityError.setAttribute('role', 'status');
+        const item = document.createElement('li');
+        item.textContent = translate('You cannot use this username to create an account');
+        availabilityError.append(item);
+        (input.closest('p') || input).before(availabilityError);
       }
-    );
+    });
   });
 };
 

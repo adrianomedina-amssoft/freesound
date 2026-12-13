@@ -1,13 +1,32 @@
 import json
+import math
+import re
+import unicodedata
 from pathlib import Path
+from urllib.parse import urlencode
 
 from django.conf import settings
-from django.http import Http404, HttpResponse, HttpResponseRedirect
+from django.contrib import messages
+from django.contrib.sites.models import Site
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
+from django.core.paginator import Paginator
+from django.db import transaction
+from django.db.models import Avg, Q
+from django.http import Http404, HttpResponse, HttpResponsePermanentRedirect, HttpResponseRedirect
 from django.shortcuts import render
 from django.urls import reverse
-from django.views.decorators.http import require_safe
+from django.utils.text import slugify
+from django.utils import timezone
+from django.utils.translation import gettext
+from django.views.decorators.http import require_POST, require_safe
 
-from sounds.models import Pack, Sound
+from comments.forms import CommentForm
+from follow import follow_utils
+from fscollections.models import Collection
+from sounds.models import CollectionPack, Pack, PackComment, PackRating, Sound
+from sounds import vs_r2
+from utils.download_limit import user_download_limit_reached
 
 
 def preview_root():
@@ -16,19 +35,44 @@ def preview_root():
 
 def manifest_for(pack):
     path = preview_root() / str(pack.pk) / "manifest.json"
-    if not path.is_file() or pack.is_deleted:
+    if pack.is_deleted:
         return None
-    manifest = json.loads(path.read_text(encoding="utf-8"))
-    ids = {stem["id"] for stem in manifest["stems"]}
-    if ids != set(Sound.public.filter(pack=pack).values_list("id", flat=True)):
+    try:
+        manifest = (pack.vs_r2_release["manifest"].copy() if pack.vs_r2_release
+                    else json.loads(path.read_text(encoding="utf-8")))
+    except (OSError, UnicodeError, ValueError):
+        return None
+    if not isinstance(manifest, dict) or not isinstance(manifest.get("version"), str):
+        return None
+    if not re.fullmatch(r"[0-9a-f]{32}", manifest["version"]):
+        return None
+    for key in ("duration", "seconds", "gain"):
+        value = manifest.get(key)
+        if type(value) not in (float, int) or not 0 < value <= 2**31 or not math.isfinite(value):
+            return None
+    chunks = manifest.get("chunks")
+    stems = manifest.get("stems")
+    if type(chunks) is not int or chunks != math.ceil(manifest["duration"] / manifest["seconds"]):
+        return None
+    if not isinstance(stems, list) or not stems or any(
+        not isinstance(stem, dict) or type(stem.get("id")) is not int or not isinstance(stem.get("label"), str)
+        for stem in stems
+    ):
+        return None
+    ids = {stem["id"] for stem in stems}
+    if len(ids) != len(stems) or ids != set(Sound.public.filter(pack=pack).values_list("id", flat=True)):
         return None
     manifest["base"] = reverse("vs-catalog-legacy") + f"preview/{pack.pk}/{manifest['version']}/"
     return manifest
 
 
 def vs_packs():
-    ids = [int(p.parent.name) for p in preview_root().glob("*/manifest.json") if p.parent.name.isdecimal()]
-    return Pack.objects.filter(pk__in=ids, is_deleted=False).select_related("user")
+    ids = [
+        int(path.parent.name)
+        for path in preview_root().glob("*/manifest.json")
+        if re.fullmatch(r"[0-9]{1,10}", path.parent.name)
+    ]
+    return Pack.objects.filter(Q(pk__in=ids) | ~Q(vs_r2_release={}), is_deleted=False).select_related("user")
 
 
 def vs_cards(packs):
@@ -36,26 +80,240 @@ def vs_cards(packs):
     for pack in packs:
         if manifest := manifest_for(pack):
             version = manifest["version"]
-            ready = (preview_root() / str(pack.pk) / version / "mix.mp3").is_file()
+            release = pack.vs_r2_release
+            ready = bool(release) or (preview_root() / str(pack.pk) / version / "mix.mp3").is_file()
+            has_cover = (bool(release["cover"]) if release
+                         else (preview_root() / str(pack.pk) / "cover.jpg").is_file())
             cards.append({
                 "pack": pack,
+                "detail_url": detail_url(pack),
+                "manifest": manifest,
+                "cover": reverse("vs-mix-display", args=[pack.pk, version, "cover.jpg"])
+                         if has_cover else "",
+                "title": pack.name.partition(" — ")[0],
+                "artist": pack.name.partition(" — ")[2],
                 "mix": reverse("vs-mix", args=[pack.pk, version]) if ready else "",
                 "seconds": manifest["duration"],
                 "wave": reverse("vs-mix-display", args=[pack.pk, version, "wave.png"])
-                        if (preview_root() / str(pack.pk) / version / "wave.png").is_file() else "",
+                        if release or (preview_root() / str(pack.pk) / version / "wave.png").is_file() else "",
                 "spectrum": reverse("vs-mix-display", args=[pack.pk, version, "spectrum.jpg"])
-                            if (preview_root() / str(pack.pk) / version / "spectrum.jpg").is_file() else "",
+                            if release or (preview_root() / str(pack.pk) / version / "spectrum.jpg").is_file() else "",
                 "duration": f'{int(manifest["duration"]) // 60}:{int(manifest["duration"]) % 60:02d}',
             })
     return cards
 
 
+def detail_url(pack, anchor=""):
+    slug = slugify(pack.name.replace("_", "-"))[:100].rstrip("-") or "vs"
+    if slug == "interact":
+        slug = "interact-vs"
+    return reverse("vs-detail", args=[pack.pk, slug]) + anchor
+
+
+def archive_track_names(pack, manifest, sounds, extension=None):
+    def part(value, default, length):
+        clean = re.sub(r'[.<>:"/\\|?*\x00-\x1f]', "-", unicodedata.normalize("NFC", value))
+        return clean[:length].strip(" .") or default
+
+    title = part(pack.name.partition(" — ")[0], "VS", 40)
+    publisher = part(pack.user.username, "publisher", 30)
+    names = {}
+    used = set()
+    for stem in manifest["stems"]:
+        sound = sounds[stem["id"]]
+        label = part(stem["label"], "Track", 40)
+        suffix = f" - {title} - {publisher}.{extension or sound.type}"
+        name = label + suffix
+        index = 2
+        while name.casefold() in used:
+            name = f"{label} ({index}){suffix}"
+            index += 1
+        names[sound.pk] = name
+        used.add(name.casefold())
+    return names
+
+
+def collection_pack_track_ids(collection):
+    return {
+        stem["id"]
+        for pack in Pack.objects.filter(collection_memberships__collection=collection, is_deleted=False)
+        if (manifest := manifest_for(pack))
+        for stem in manifest["stems"]
+    }
+
+
+def collection_sounds(collection):
+    direct = Sound.objects.sounds_for_collection(collection.pk).order_by().values("pk")
+    return Sound.public.filter(
+        Q(pk__in=direct) | Q(pk__in=collection_pack_track_ids(collection))
+    ).select_related("user", "license").order_by("pk")
+
+
+def user_collections(user):
+    return Collection.objects.filter(Q(user=user) | Q(maintainers=user)).distinct()
+
+
+def pack_details(request, card):
+    pack = card["pack"]
+    manifest = card["manifest"]
+    sounds = Sound.public.filter(pack=pack).in_bulk()
+    if sounds.keys() != {stem["id"] for stem in manifest["stems"]}:
+        raise Http404
+    for stem in manifest["stems"]:
+        sound = sounds.get(stem["id"])
+        stem["wave"] = sound.locations("display.wave.M.url") if sound else ""
+        if "wave.png" in pack.vs_r2_release.get("track_displays", {}).get(str(stem["id"]), {}):
+            stem["wave"] = reverse("vs-track-display", args=[pack.pk, manifest["version"], stem["id"], "wave.png"])
+        label = stem["label"].casefold()
+        stem["icon"] = (
+            "strings" if label.startswith(("guitarra", "violão", "baixo")) else
+            "keys" if label.startswith(("teclado", "órgão")) else
+            "drums" if label.startswith(("bateria", "percussão")) else
+            "click" if label == "clique" else "guide" if label == "guia" else "wave"
+        )
+    formats = sorted({sound.type.upper() for sound in sounds.values()})
+    rates = sorted({f"{sound.samplerate / 1000:g} kHz" for sound in sounds.values() if sound.samplerate})
+    bitrates = sorted({f"{sound.bitrate} kbps" for sound in sounds.values() if sound.bitrate})
+    channels = sorted({sound.channels for sound in sounds.values() if sound.channels})
+    user = request.user
+    export_enabled = getattr(settings, "VS_EXPORT_ENABLED", False)
+    active_export_url = ""
+    ready_export_url = ""
+    if export_enabled and user.is_authenticated:
+        from sounds.vs_exports import active_exports
+
+        active_export = active_exports(timezone.now()).filter(pack=pack, vsexportrequest__user=user).first()
+        if active_export:
+            active_export_url = reverse("vs-export-status", args=[pack.pk, active_export.pk])
+        else:
+            from sounds.models import VSExport
+
+            ready = VSExport.objects.filter(pack=pack, state="ready", vsexportrequest__user=user)
+            selected = request.GET.get("tom", "")
+            if re.fullmatch(r"[-+]?[1-6]", selected):
+                ready = ready.filter(semitones=int(selected))
+            ready_export = ready.order_by("-updated", "-pk").first()
+            if ready_export:
+                ready_export_url = reverse("vs-export-status", args=[pack.pk, ready_export.pk])
+    collections = user_collections(user) if user.is_authenticated else Collection.objects.none()
+    comments = Paginator(pack.vs_comments.select_related("user"), 15).get_page(request.GET.get("comments"))
+    return {
+        "pack": pack, "multitrack": manifest, "mix_card": card,
+        "export_enabled": export_enabled, "active_export_url": active_export_url, "ready_export_url": ready_export_url,
+        "export_login": reverse("login") + "?" + urlencode({"next": card["detail_url"] + "?tom=0#download"}),
+        "detail_url": card["detail_url"], "comments": comments, "can_moderate": user == pack.user or user.has_perm("comments.delete_comment"),
+        "comment_form": CommentForm(request), "ratings": pack.vs_ratings.count(),
+        "average": pack.vs_ratings.aggregate(average=Avg("rating"))["average"],
+        "user_rating": pack.vs_ratings.filter(user=user).values_list("rating", flat=True).first() if user.is_authenticated else None,
+        "collections": collections, "saved_collection_ids": set(pack.collection_memberships.filter(collection__in=collections).values_list("collection_id", flat=True)),
+        "formats": ", ".join(formats), "sample_rates": ", ".join(rates), "bitrates": ", ".join(bitrates),
+        "channels": ", ".join(map(str, channels)), "original_bytes": sum(sound.filesize for sound in sounds.values()),
+        "download_limit_reached": user_download_limit_reached(request) if user.is_authenticated else False,
+        "is_following": user.is_authenticated and follow_utils.is_user_following_user(user, pack.user),
+    }
+
+
 @require_safe
 def catalog(request):
     query = request.GET.get("q", "").strip()[:120]
-    return render(request, "sounds/vs_catalog.html", {
-        "cards": vs_cards(vs_packs().filter(name__icontains=query)), "query": query,
-    })
+    selected = request.GET.get("vs")
+    if selected is not None:
+        if not selected.isascii() or not selected.isdecimal() or len(selected) > 10:
+            raise Http404
+        cards = vs_cards(vs_packs().filter(pk=int(selected)))
+        if not cards:
+            raise Http404
+        target = cards[0]["detail_url"]
+        if "comments" in request.GET:
+            target += "?" + urlencode({"comments": request.GET["comments"]})
+        return HttpResponseRedirect(target)
+    cards = vs_cards(vs_packs().filter(name__icontains=query).order_by("-created", "-pk"))
+    return render(request, "sounds/vs_catalog.html", {"cards": cards, "query": query})
+
+
+@require_safe
+def detail(request, pack_id, slug=None):
+    cards = vs_cards(Pack.objects.filter(pk=pack_id, is_deleted=False).select_related("user"))
+    if not cards:
+        raise Http404
+    card = cards[0]
+    canonical_path = card["detail_url"]
+    if request.path != canonical_path:
+        query = request.GET.urlencode()
+        target = canonical_path + (f"?{query}" if query else "")
+        redirect = HttpResponsePermanentRedirect if slug is None else HttpResponseRedirect
+        return redirect(target)
+    context = pack_details(request, card)
+    context["canonical_url"] = f"{request.scheme}://{Site.objects.get_current().domain}{canonical_path}"
+    return render(request, "sounds/vs_detail.html", context)
+
+
+@login_required
+@require_POST
+@transaction.atomic
+def interact(request, pack_id):
+    pack = Pack.objects.filter(pk=pack_id, is_deleted=False).first()
+    if not pack or not manifest_for(pack):
+        raise Http404
+    user = request.user
+    action = request.POST.get("action")
+    anchor = "#interacoes"
+    if action == "comment":
+        form = CommentForm(request, request.POST)
+        if form.is_valid():
+            PackComment.objects.create(pack=pack, user=user, comment=form.cleaned_data["comment"])
+            messages.success(request, gettext("Comment posted."))
+        else:
+            messages.error(request, " ".join(form.errors.get("comment", [])))
+        anchor = "#comentarios"
+    elif action == "delete-comment":
+        selected = request.POST.get("comment", "")
+        if not selected.isascii() or not selected.isdecimal() or len(selected) > 10:
+            raise Http404
+        comment = pack.vs_comments.filter(pk=int(selected)).first()
+        if not comment:
+            raise Http404
+        if user not in (comment.user, pack.user) and not user.has_perm("comments.delete_comment"):
+            raise PermissionDenied
+        comment.delete()
+        anchor = "#comentarios"
+    elif action == "rating":
+        value = request.POST.get("rating")
+        if pack.user_id == user.pk:
+            raise PermissionDenied
+        if value not in {"1", "2", "3", "4", "5"}:
+            raise Http404
+        PackRating.objects.update_or_create(pack=pack, user=user, defaults={"rating": int(value)})
+        messages.success(request, gettext("Rating saved."))
+    elif action in {"save-pack", "remove-pack"}:
+        selected = request.POST.get("collection", "")
+        if selected == "-1" and action == "save-pack":
+            collection, _ = Collection.objects.get_or_create(
+                user=user, is_default_collection=True, defaults={"name": "My bookmarks"},
+            )
+            collection = Collection.objects.select_for_update().get(pk=collection.pk)
+        elif selected.isascii() and selected.isdecimal() and len(selected) <= 10:
+            collection = Collection.objects.select_for_update().filter(pk=int(selected)).first()
+        else:
+            raise Http404
+        if not collection or not collection.user_is_owner_or_maintainer(user):
+            raise PermissionDenied
+        if action == "remove-pack":
+            CollectionPack.objects.filter(collection=collection, pack=pack).delete()
+            messages.success(request, gettext("VS removed from the collection."))
+            if request.POST.get("return_to_collection") == "1":
+                return HttpResponseRedirect(collection.get_absolute_url())
+        elif not CollectionPack.objects.filter(collection=collection, pack=pack).exists():
+            existing = set(collection_sounds(collection).values_list("pk", flat=True))
+            included = set(Sound.public.filter(pack=pack).values_list("pk", flat=True))
+            if len(existing | included) > settings.MAX_SOUNDS_PER_COLLECTION:
+                messages.error(request, gettext("The VS exceeds the collection track limit."))
+            else:
+                CollectionPack.objects.create(collection=collection, pack=pack, user=user)
+                messages.success(request, gettext("VS saved to the collection."))
+    else:
+        raise Http404
+    return HttpResponseRedirect(detail_url(pack, anchor))
 
 
 @require_safe
@@ -66,14 +324,22 @@ def legacy_catalog(request):
 
 @require_safe
 def mix(request, pack_id, version, display="mix.mp3"):
-    content_types = {"mix.mp3": "audio/mpeg", "wave.png": "image/png", "spectrum.jpg": "image/jpeg"}
+    content_types = {"mix.mp3": "audio/mpeg", "wave.png": "image/png", "spectrum.jpg": "image/jpeg",
+                     "cover.jpg": "image/jpeg"}
     if display not in content_types:
         raise Http404
     pack = Pack.objects.filter(pk=pack_id, is_deleted=False).first()
     manifest = manifest_for(pack) if pack else None
     if not manifest or version != manifest["version"]:
         raise Http404
-    relative = f"{pack_id}/{version}/{display}"
+    if prefix := vs_r2.prefix_for(pack, version):
+        key = pack.vs_r2_release.get("assets", {}).get(display, f"{prefix}/preview/{display}")
+        if display == "cover.jpg":
+            key = pack.vs_r2_release["cover"] if pack.vs_r2_release else f"{prefix}/cover.jpg"
+            if not key:
+                raise Http404
+        return vs_r2.object_response(request, key, content_types[display])
+    relative = f"{pack_id}/cover.jpg" if display == "cover.jpg" else f"{pack_id}/{version}/{display}"
     if not (preview_root() / relative).is_file():
         raise Http404
     response = HttpResponse(content_type=content_types[display])
@@ -90,6 +356,10 @@ def preview(request, pack_id, version, sound_id, chunk):
         raise Http404
     if sound_id not in {stem["id"] for stem in manifest["stems"]}:
         raise Http404
+    if prefix := vs_r2.prefix_for(pack, version):
+        if pack.vs_r2_release:
+            sound_id = next(track["source_id"] for track in pack.vs_r2_release["tracks"] if track["id"] == sound_id)
+        return vs_r2.object_response(request, f"{prefix}/preview/{sound_id}/{chunk}.flac", "audio/flac")
     relative = f"{pack_id}/{version}/{sound_id}/{chunk}.flac"
     if not (preview_root() / relative).is_file():
         raise Http404
@@ -97,3 +367,15 @@ def preview(request, pack_id, version, sound_id, chunk):
     response["X-Accel-Redirect"] = f"/secret/multitrack/{relative}"
     response["Cache-Control"] = "no-store"
     return response
+
+
+@require_safe
+def track_display(request, pack_id, version, sound_id, display):
+    pack = Pack.objects.filter(pk=pack_id, is_deleted=False).first()
+    manifest = manifest_for(pack) if pack else None
+    if not manifest or manifest["version"] != version or sound_id not in {s["id"] for s in manifest["stems"]}:
+        raise Http404
+    key = pack.vs_r2_release.get("track_displays", {}).get(str(sound_id), {}).get(display)
+    if not key:
+        raise Http404
+    return vs_r2.object_response(request, key, "image/png" if display == "wave.png" else "image/jpeg")

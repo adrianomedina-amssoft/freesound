@@ -35,7 +35,7 @@ const saveAnnotation = (addAnnotationUrl, text, user_id) => {
     () => {
       // Unexpected errors happened while processing request: close modal and show error in toast
       dismissModal(`moderationAnnotationsModal`);
-      showToast('Some errors occurred while adding the annotation.');
+      showToast((window.gettext || (message => message))("Some errors occurred while adding the annotation."));
     }
   );
 };

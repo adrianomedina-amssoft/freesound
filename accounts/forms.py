@@ -21,7 +21,10 @@
 import logging
 
 from django import forms
+from django.utils.translation import gettext_lazy
 from django.conf import settings
+from django.utils.translation import gettext
+from django.utils.html import format_html
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm, PasswordResetForm, SetPasswordForm
 from django.contrib.auth.models import User
@@ -36,12 +39,12 @@ from django.urls import reverse
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 from django.utils.safestring import mark_safe
-from django_recaptcha.fields import ReCaptchaField
+from utils.recaptcha import LocalizedCaptchaField
 from multiupload_plus.fields import MultiFileField
 
 from accounts.models import AIPreference, DeletedUser, EmailPreferenceType, OldUsername, Profile
 from utils.encryption import sign_with_timestamp, unsign_with_timestamp
-from utils.forms import HtmlCleaningCharField, HtmlCleaningCharFieldWithCenterTag, filename_has_valid_extension
+from utils.forms import HtmlCleaningCharField, HtmlCleaningCharFieldWithCenterTag, filename_has_valid_extension, is_mp3_audio
 from utils.spam import is_spam
 from utils.username import get_deleteduser_by_username, get_oldusername_by_username, get_user_by_username
 
@@ -50,6 +53,10 @@ web_logger = logging.getLogger("web")
 
 def validate_file_extension(file_):
     filename = str(file_)
+    if settings.ALLOWED_AUDIOFILE_EXTENSIONS == ["mp3"]:
+        if filename_has_valid_extension(filename) and is_mp3_audio(file_):
+            return
+        raise forms.ValidationError(gettext_lazy("Upload a valid MP3 file. Convert other formats to MP3 before uploading."))
     content_type = file_.content_type
     if filename_has_valid_extension(filename):
         ext = filename.rsplit(".", 1)[-1].lower()
@@ -58,7 +65,7 @@ def validate_file_extension(file_):
             # (use 'application/octet-stream' instead of 'audio/flac'). For this reason we also allow
             # this mime type for flac files.
             if not content_type.startswith("audio") and not content_type == "application/octet-stream":
-                raise forms.ValidationError("Uploaded file format not supported or not an audio file.")
+                raise forms.ValidationError(gettext_lazy("Uploaded file format not supported or not an audio file."))
         elif ext == "ogg":
             # Firefox seems to set wrong mime type for ogg files to video/ogg instead of audio/ogg.
             # Also safari seems to use 'application/octet-stream'.
@@ -68,22 +75,22 @@ def validate_file_extension(file_):
                 and not content_type == "video/ogg"
                 and not content_type == "application/octet-stream"
             ):
-                raise forms.ValidationError("Uploaded file format not supported or not an audio file.")
+                raise forms.ValidationError(gettext_lazy("Uploaded file format not supported or not an audio file."))
         elif ext == "wv":
             # All major browsers seem to use 'application/octet-stream' for wv (wavpack) files.
             if not content_type == "application/octet-stream":
-                raise forms.ValidationError("Uploaded file format not supported or not an audio file.")
+                raise forms.ValidationError(gettext_lazy("Uploaded file format not supported or not an audio file."))
         else:
             if not content_type.startswith("audio"):
-                raise forms.ValidationError("Uploaded file format not supported or not an audio file.")
+                raise forms.ValidationError(gettext_lazy("Uploaded file format not supported or not an audio file."))
     else:
-        raise forms.ValidationError("Uploaded file format not supported or not an audio file.")
+        raise forms.ValidationError(gettext_lazy("Uploaded file format not supported or not an audio file."))
 
 
 def validate_csvfile_extension(csv_file):
     csv_filename = str(csv_file)
     if not ("." in csv_filename and csv_filename.rsplit(".", 1)[-1].lower() in settings.ALLOWED_CSVFILE_EXTENSIONS):
-        raise forms.ValidationError("Invalid file extension.")
+        raise forms.ValidationError(gettext_lazy("Invalid file extension."))
 
 
 class BulkDescribeForm(forms.Form):
@@ -94,30 +101,37 @@ class UploadFileForm(forms.Form):
     files = MultiFileField(min_num=1, validators=[validate_file_extension], label="", required=False)
 
 
+def terms_consent_text():
+    return format_html(
+        gettext("I accept the {terms} and the {privacy}."),
+        terms=format_html('<a href="/help/tos_web/" target="_blank" class="bw-link--grey">{}</a>', gettext("terms of use")),
+        privacy=format_html('<a href="/help/privacy/" target="_blank" class="bw-link--grey">{}</a>', gettext("privacy policy")),
+    )
+
+
 class TermsOfServiceForm(forms.Form):
     accepted_tos = forms.BooleanField(
         label="",
-        help_text='Check this box to accept the <a href="/help/tos_web/" target="_blank" class="bw-link--grey">terms of use</a> '
-        'and the <a href="/help/privacy/" target="_blank" class="bw-link--grey">privacy policy</a> of Freesound (required)',
         required=True,
         error_messages={
-            "required": "You must accept the terms of use and the privacy policy in order to continue using Freesound."
+            "required": gettext_lazy("You must accept the terms of use and the privacy policy to continue.")
         },
     )
     accepted_license_change = forms.BooleanField(
-        label="", help_text="Check this box to upgrade your Creative Commons 3.0 licenses to 4.0", required=False
+        label="", help_text=gettext_lazy("Check this box to upgrade your Creative Commons 3.0 licenses to 4.0"), required=False
     )
     next = forms.CharField(widget=forms.HiddenInput(), required=False)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["accepted_tos"].help_text = terms_consent_text()
         self.fields["accepted_tos"].widget.attrs["class"] = "bw-checkbox"
         self.fields["accepted_license_change"].widget.attrs["class"] = "bw-checkbox"
 
 
 class AvatarForm(forms.Form):
     file = forms.FileField(required=False, label="")
-    remove = forms.BooleanField(help_text="Remove avatar", label="", required=False)
+    remove = forms.BooleanField(help_text=gettext_lazy("Remove avatar"), label="", required=False)
 
     def clean(self):
         cleaned_data = self.cleaned_data
@@ -125,9 +139,9 @@ class AvatarForm(forms.Form):
         remove_cleaned = cleaned_data.get("remove", False)
 
         if remove_cleaned and file_cleaned:
-            raise forms.ValidationError("Either remove or select a new avatar, you can't do both at the same time.")
+            raise forms.ValidationError(gettext_lazy("Either remove or select a new avatar, you can't do both at the same time."))
         elif not remove_cleaned and not file_cleaned:
-            raise forms.ValidationError("You forgot to select a file.")
+            raise forms.ValidationError(gettext_lazy("You forgot to select a file."))
 
         return cleaned_data
 
@@ -143,6 +157,11 @@ class FileChoiceForm(forms.Form):
 
 def get_user_by_email(email):
     return User.objects.get(email__iexact=email)
+
+
+USERNAME_INVALID = gettext_lazy(
+    "The username field must contain only letters, digits, underscores, dots, dashes and plus signs."
+)
 
 
 class UsernameField(forms.CharField):
@@ -163,14 +182,13 @@ class UsernameField(forms.CharField):
         else:
             validators = []
         super().__init__(
-            label="Username",
+            label=gettext_lazy("Username"),
             min_length=3,
             max_length=30,
             validators=validators,
-            help_text="30 characters or fewer. Can contain: letters, digits, underscores, dots, dashes and plus signs.",
+            help_text=gettext_lazy("30 characters or fewer. Can contain: letters, digits, underscores, dots, dashes and plus signs."),
             error_messages={
-                "invalid": "The username field must contain only letters, digits, underscores, dots, dashes and "
-                "plus signs."
+                "invalid": USERNAME_INVALID,
             },
             required=required,
         )
@@ -213,14 +231,11 @@ class RegistrationForm(forms.Form):
     email2 = forms.EmailField(label="", max_length=254)
     password1 = forms.CharField(label="", widget=forms.PasswordInput)
     accepted_tos = forms.BooleanField(
-        label=mark_safe(
-            'Check this box to accept our <a href="/help/tos_web/" target="_blank" class="bw-link--grey">terms of '
-            'use</a> and the <a href="/help/privacy/" target="_blank" class="bw-link--grey">privacy policy</a>'
-        ),
+        label="",
         required=True,
-        error_messages={"required": "You must accept the terms of use in order to register to Freesound"},
+        error_messages={"required": gettext_lazy("You must accept the terms of use and the privacy policy to continue.")},
     )
-    recaptcha = ReCaptchaField(label="")  # Note that this field needs to be the last to appear last in the form
+    recaptcha = LocalizedCaptchaField(label="")
 
     def __init__(self, *args, **kwargs):
         kwargs.update(dict(auto_id="id_%s_registration"))
@@ -230,11 +245,12 @@ class RegistrationForm(forms.Form):
         # Customize some placeholders and classes, remove labels and help texts
         self.fields["username"].label = ""
         self.fields["username"].help_text = ""
-        self.fields["username"].widget.attrs["placeholder"] = "Username (30 characters maximum)"
-        self.fields["email1"].widget.attrs["placeholder"] = "Email"
-        self.fields["email2"].widget.attrs["placeholder"] = "Email confirmation"
-        self.fields["password1"].widget.attrs["placeholder"] = "Password"
+        self.fields["username"].widget.attrs["placeholder"] = gettext_lazy("Username (30 characters maximum)")
+        self.fields["email1"].widget.attrs["placeholder"] = gettext_lazy("Email")
+        self.fields["email2"].widget.attrs["placeholder"] = gettext_lazy("Email confirmation")
+        self.fields["password1"].widget.attrs["placeholder"] = gettext_lazy("Password")
         self.fields["accepted_tos"].widget.attrs["class"] = "bw-checkbox"
+        self.fields["accepted_tos"].label = terms_consent_text()
 
     def clean(self):
         # In the case that clean_email1 fails, the check for clean_email2 will report as "the email addresses are not the same"
@@ -249,20 +265,20 @@ class RegistrationForm(forms.Form):
         username = self.cleaned_data["username"]
         if not username_taken_by_other_user(username):
             return username
-        raise forms.ValidationError("You cannot use this username to create an account")
+        raise forms.ValidationError(gettext_lazy("You cannot use this username to create an account"))
 
     def clean_email2(self):
         email1 = self.cleaned_data.get("email1", "")
         email2 = self.cleaned_data["email2"]
         if email1 != email2:
-            raise forms.ValidationError("Please confirm that your email address is the same in both fields")
+            raise forms.ValidationError(gettext_lazy("Please confirm that your email address is the same in both fields"))
 
     def clean_email1(self):
         email1 = self.cleaned_data["email1"]
         try:
             get_user_by_email(email1)
             web_logger.info("User trying to register with an already existing email (%s)", email1)
-            raise forms.ValidationError("You cannot use this email address to create an account")
+            raise forms.ValidationError(gettext_lazy("You cannot use this email address to create an account"))
         except User.DoesNotExist:
             pass
         return email1
@@ -286,7 +302,7 @@ class RegistrationForm(forms.Form):
 
 
 class ReactivationForm(forms.Form):
-    user = forms.CharField(label="The username or email you signed up with", max_length=254)
+    user = forms.CharField(label=gettext_lazy("The username or email you signed up with"), max_length=254)
 
 
 class ProblemsLoggingInForm(forms.Form):
@@ -294,7 +310,7 @@ class ProblemsLoggingInForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["username_or_email"].widget.attrs["placeholder"] = "Your email or username"
+        self.fields["username_or_email"].widget.attrs["placeholder"] = gettext("Your email or username")
 
 
 class FsAuthenticationForm(AuthenticationForm):
@@ -306,18 +322,19 @@ class FsAuthenticationForm(AuthenticationForm):
                     'You are trying to log in with an inactive account, please <a href="%s">activate '
                     "your account</a> first." % reverse("accounts-resend-activation")
                 ),
-                "invalid_login": "Please enter a correct username/email and password. "
-                "Note that passwords are case-sensitive.",
+                "invalid_login": gettext(
+                    "Please enter a correct username/email and password. Note that passwords are case-sensitive."
+                ),
             }
         )
         self.fields["username"].label = None
-        self.fields["username"].widget.attrs["placeholder"] = "Enter your email or username"
+        self.fields["username"].widget.attrs["placeholder"] = gettext("Enter your email or username")
         self.fields["password"].label = None
-        self.fields["password"].widget.attrs["placeholder"] = "Enter your password"
+        self.fields["password"].widget.attrs["placeholder"] = gettext("Enter your password")
 
 
 class UsernameReminderForm(forms.Form):
-    user = forms.EmailField(label="The email address you signed up with", max_length=254)
+    user = forms.EmailField(label=gettext_lazy("The email address you signed up with"), max_length=254)
 
 
 class ProfileForm(forms.ModelForm):
@@ -328,14 +345,14 @@ class ProfileForm(forms.ModelForm):
         help_text=HtmlCleaningCharFieldWithCenterTag.make_help_text(),
     )
     signature = HtmlCleaningCharField(
-        label="Forum signature",
+        label=gettext_lazy("Forum signature"),
         help_text=HtmlCleaningCharField.make_help_text(),
         widget=forms.Textarea(attrs=dict(rows=10, cols=70)),
         required=False,
         max_length=256,
     )
     sound_signature = HtmlCleaningCharField(
-        label="Sound signature",
+        label=gettext_lazy("Sound signature"),
         widget=forms.Textarea(attrs=dict(rows=10, cols=70)),
         help_text="""Your sound signature is added to the end of each of your sound
             descriptions. If you change the sound signature it will be automatically updated on all of your sounds.
@@ -346,18 +363,18 @@ class ProfileForm(forms.ModelForm):
         max_length=256,
     )
     is_adult = forms.BooleanField(
-        label="I'm an adult, I don't want to see inappropriate content warnings", required=False
+        label=gettext_lazy("I'm an adult, I don't want to see inappropriate content warnings"), required=False
     )
     not_shown_in_online_users_list = forms.BooleanField(
-        help_text='Hide from "users currently online" list in the People page', label="", required=False
+        help_text=gettext_lazy('Hide from "users currently online" list in the People page'), label="", required=False
     )
     allow_simultaneous_playback = forms.BooleanField(
-        label="Allow simultaneous audio playback",
+        label=gettext_lazy("Allow simultaneous audio playback"),
         required=False,
         widget=forms.CheckboxInput(attrs={"class": "bw-checkbox"}),
     )
     prefer_spectrograms = forms.BooleanField(
-        label="Show spectrograms in sound players by default",
+        label=gettext_lazy("Show spectrograms in sound players by default"),
         required=False,
         widget=forms.CheckboxInput(attrs={"class": "bw-checkbox"}),
     )
@@ -372,6 +389,8 @@ class ProfileForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
 
         self.n_times_changed_username = OldUsername.objects.filter(user_id=self.request.user.id).count()
+        if settings.ROOT_URLCONF == "deployment_urls":
+            self.fields.pop("ui_theme_preference")
         if self.n_times_changed_username < 1:
             help_text = (
                 "You can only change your username %i times.<br><b>Warning</b>: once you "
@@ -393,21 +412,21 @@ class ProfileForm(forms.ModelForm):
         self.fields["username"].help_text += " " + help_text
 
         # Customize some placeholders and classes, remove labels and help texts
-        self.fields["username"].widget.attrs["placeholder"] = "Write your name here (30 characters maximum)"
-        self.fields["home_page"].widget.attrs["placeholder"] = "Write a URL to show on your profile"
+        self.fields["username"].widget.attrs["placeholder"] = gettext_lazy("Write your name here (30 characters maximum)")
+        self.fields["home_page"].widget.attrs["placeholder"] = gettext_lazy("Write a URL to show on your profile")
         self.fields["about"].widget.attrs["placeholder"] = (
-            "Write something about yourself. "
+            gettext_lazy("Write something about yourself. "
             "Note that this text will only appear in the profiles "
-            "of users who upload sounds."
+            "of users who upload sounds.")
         )
         self.fields["about"].widget.attrs["rows"] = False
         self.fields["about"].widget.attrs["cols"] = False
         self.fields["about"].widget.attrs["class"] = "unsecure-image-check"
-        self.fields["signature"].widget.attrs["placeholder"] = "Write a signature for your forum messages"
+        self.fields["signature"].widget.attrs["placeholder"] = gettext_lazy("Write a signature for your forum messages")
         self.fields["signature"].widget.attrs["rows"] = False
         self.fields["signature"].widget.attrs["cols"] = False
         self.fields["signature"].widget.attrs["class"] = "unsecure-image-check"
-        self.fields["sound_signature"].widget.attrs["placeholder"] = "Write a signature for your sound descriptions"
+        self.fields["sound_signature"].widget.attrs["placeholder"] = gettext_lazy("Write a signature for your sound descriptions")
         self.fields["sound_signature"].widget.attrs["rows"] = False
         self.fields["sound_signature"].widget.attrs["cols"] = False
         self.fields["sound_signature"].widget.attrs["class"] = "unsecure-image-check"
@@ -434,7 +453,7 @@ class ProfileForm(forms.ModelForm):
         else:
             validator = RegexValidator(
                 regex=r"^[\w.+-]+$",
-                message="The username field must contain only letters, digits, underscores, dots, dashes and plus signs.",
+                message=USERNAME_INVALID,
                 code="invalid",
             )
             if validator(username):
@@ -446,28 +465,28 @@ class ProfileForm(forms.ModelForm):
         # the number of times the username was previously changed
         if not username_taken_by_other_user(username):
             return username
-        raise forms.ValidationError("This username is already taken or has been in used in the past by another user")
+        raise forms.ValidationError(gettext_lazy("This username is already taken or has been in used in the past by another user"))
 
     def clean_about(self):
         about = self.cleaned_data["about"]
         if about and is_spam(self.request, about):
-            raise forms.ValidationError("Your 'about' text was considered spam, please edit and resubmit")
+            raise forms.ValidationError(gettext_lazy("Your 'about' text was considered spam, please edit and resubmit"))
         return about
 
     def clean_signature(self):
         signature = self.cleaned_data["signature"]
         if signature and is_spam(self.request, signature):
-            raise forms.ValidationError("Your signature was considered spam, please edit and resubmit")
+            raise forms.ValidationError(gettext_lazy("Your signature was considered spam, please edit and resubmit"))
         return signature
 
     def clean_sound_signature(self):
         sound_signature = self.cleaned_data["sound_signature"]
 
         if len(sound_signature) > 256:
-            raise forms.ValidationError("Your sound signature must not exceed 256 chars, please edit and resubmit")
+            raise forms.ValidationError(gettext_lazy("Your sound signature must not exceed 256 chars, please edit and resubmit"))
 
         if sound_signature and is_spam(self.request, sound_signature):
-            raise forms.ValidationError("Your sound signature was considered spam, please edit and resubmit")
+            raise forms.ValidationError(gettext_lazy("Your sound signature was considered spam, please edit and resubmit"))
 
         return sound_signature
 
@@ -511,8 +530,8 @@ class AIPreferenceForm(forms.Form):
 
 
 class EmailResetForm(forms.Form):
-    email = forms.EmailField(label="New email address", max_length=254)
-    password = forms.CharField(label="Your password", widget=forms.PasswordInput)
+    email = forms.EmailField(label=gettext_lazy("New email address"), max_length=254)
+    password = forms.CharField(label=gettext_lazy("Your password"), widget=forms.PasswordInput)
 
     def __init__(self, *args, **kwargs):
         # Using init function to pass user variable so later we can perform check_password in clean_password function
@@ -521,7 +540,7 @@ class EmailResetForm(forms.Form):
 
     def clean_password(self):
         if not self.user.check_password(self.cleaned_data["password"]):
-            raise forms.ValidationError("Incorrect password.")
+            raise forms.ValidationError(gettext_lazy("Incorrect password."))
         return self.cleaned_data["password"]
 
 
@@ -534,12 +553,12 @@ DELETE_CHOICES = [
 class DeleteUserForm(forms.Form):
     encrypted_link = forms.CharField(widget=forms.HiddenInput())
     delete_sounds = forms.ChoiceField(label=None, choices=DELETE_CHOICES, widget=forms.RadioSelect())
-    password = forms.CharField(label="Confirm your password", widget=forms.PasswordInput)
+    password = forms.CharField(label=gettext_lazy("Confirm your password"), widget=forms.PasswordInput)
 
     def clean_password(self):
         user = User.objects.get(id=self.user_id)
         if not user.check_password(self.cleaned_data["password"]):
-            raise forms.ValidationError("Incorrect password.")
+            raise forms.ValidationError(gettext_lazy("Incorrect password."))
         return None
 
     def clean(self):
@@ -549,7 +568,7 @@ class DeleteUserForm(forms.Form):
         try:
             user_id = unsign_with_timestamp(str(self.user_id), data, max_age=20)
         except SignatureExpired:
-            raise forms.ValidationError("Sorry, you waited too long, ... try again?")
+            raise forms.ValidationError(gettext_lazy("Sorry, you waited too long, ... try again?"))
         except BadSignature:
             raise PermissionDenied
         user_id = int(user_id)
@@ -598,7 +617,7 @@ class FsPasswordResetForm(forms.Form):
     for updates in this code in case we also have to apply them.
     """
 
-    username_or_email = forms.CharField(label="Email or Username", max_length=254)
+    username_or_email = forms.CharField(label=gettext_lazy("Email or Username"), max_length=254)
 
     def get_users(self, username_or_email):
         """Given an email, return matching user(s) who should receive a reset.
@@ -648,6 +667,7 @@ class FsPasswordResetForm(forms.Form):
                 "email": user.email,
                 "domain": domain,
                 "site_name": site_name,
+                "subject_prefix": settings.EMAIL_SUBJECT_PREFIX,
                 "uid": urlsafe_base64_encode(force_bytes(user.pk)),
                 "user": user,
                 "token": token_generator.make_token(user),
@@ -673,10 +693,10 @@ class FsSetPasswordForm(SetPasswordForm):
         # Customize some placeholders and classes, remove labels and help texts
         self.fields["new_password1"].label = None
         self.fields["new_password1"].help_text = ""
-        self.fields["new_password1"].widget.attrs["placeholder"] = "New password"
+        self.fields["new_password1"].widget.attrs["placeholder"] = gettext_lazy("New password")
         self.fields["new_password2"].label = None
         self.fields["new_password2"].help_text = ""
-        self.fields["new_password2"].widget.attrs["placeholder"] = "New password confirmation"
+        self.fields["new_password2"].widget.attrs["placeholder"] = gettext_lazy("New password confirmation")
 
 
 class FsPasswordChangeForm(PasswordChangeForm):

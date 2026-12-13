@@ -964,7 +964,7 @@ class PasswordReset(TestCase):
         self.client.post(reverse("problems-logging-in"), {"username_or_email": "testuser@freesound.org"})
 
         self.assertEqual(len(mail.outbox), 1)
-        self.assertEqual(mail.outbox[0].subject, "[freesound] Password reset")
+        self.assertEqual(mail.outbox[0].subject, f"{settings.EMAIL_SUBJECT_PREFIX} Password reset")
 
     @override_settings(SITE_ID=2)
     def test_reset_view_with_username(self):
@@ -974,7 +974,7 @@ class PasswordReset(TestCase):
         self.client.post(reverse("problems-logging-in"), {"username_or_email": "testuser"})
 
         self.assertEqual(len(mail.outbox), 1)
-        self.assertEqual(mail.outbox[0].subject, "[freesound] Password reset")
+        self.assertEqual(mail.outbox[0].subject, f"{settings.EMAIL_SUBJECT_PREFIX} Password reset")
 
 
 class EmailResetTestCase(TestCase):

@@ -1,9 +1,9 @@
-{% extends "simple_page.html" %}
+{% extends "simple_page.html" %}{% load i18n %}
 {% load bw_templatetags %}
 {% load display_forum_objects %}
 
-{% block title %}Forums search{% endblock %}
-{% block page-title %}Freesound Forums Search{% endblock %}
+{% block title %}{% translate "Forums search" %}{% endblock %}
+{% block page-title %}{% translate "Free VS Gospel Forums Search" %}{% endblock %}
 
 {% block page-content %}
     <div class="divider-light v-spacing-top-4 v-spacing-2"></div>
@@ -11,7 +11,7 @@
         <div class="col-md-6">
             <ul class="navbar-forums-hot navbar-breadcrumb">
                 <li class="nav-item">
-                      <a class="nav-link" href="{% url "forums-forums" %}">Freesound Forums</a>
+                      <a class="nav-link" href="{% url "forums-forums" %}">{% translate "Free VS Gospel Forums" %}</a>
                 </li>
                 {% if current_forum %}
                     <li class="nav-item">
@@ -19,8 +19,8 @@
                     </li>
                 {% endif %}
                 <li class="nav-item text-16">
-                    Search {% if username_filter %} <a class="h-spacing-left-4 no-hover btn-inverse bw-search__active-filters-button" href="{{ remove_username_filter_url }}" title="Remove this filter" aria-label="Remove this filter">
-                        user:{{ username_filter }}<span class="h-spacing-left-1">{% bw_icon 'close' %} </span>
+                    {% translate "Search" %} {% if username_filter %} <a class="h-spacing-left-4 no-hover btn-inverse bw-search__active-filters-button" href="{{ remove_username_filter_url }}" title="{% translate 'Remove this filter' %}" aria-label="{% translate 'Remove this filter' %}">
+                        {% translate "user:" %}{{ username_filter }}<span class="h-spacing-left-1">{% bw_icon 'close' %} </span>
                     </a> {% endif %}
                 </li>
             </ul>
@@ -30,14 +30,14 @@
                 <input type="hidden" name="advanced_search"  value="0"/>
                 <input type="hidden" name="forum" value="{% if current_forum %}{{current_forum.name_slug}}{% else %}{% endif %}"/>
                 <div class="input-wrapper w-100">
-                    <i class="bw-icon-search input-icon"></i><input name="q" type="search" placeholder="{% if current_forum %}Search in this forum...{% else %}Search in all forums...{% endif %}" autocomplete="off" value="{{ search_query }}">
+                    <i class="bw-icon-search input-icon"></i><input name="q" type="search" placeholder="{% if current_forum %}{% translate "Search in this forum..." %}{% else %}{% translate "Search in all forums..." %}{% endif %}" autocomplete="off" value="{{ search_query }}">
                 </div>
             </form>
             <div class="text-grey">
                 {% if paginator %}
-                    {{ paginator.count|bw_intcomma }} post{{ paginator.count|pluralize }}
+                    {% blocktranslate with formatted=paginator.count|bw_intcomma count count=paginator.count %}{{ formatted }} post{% plural %}{{ formatted }} posts{% endblocktranslate %}
                 {% else %}
-                    0 posts
+                    {% translate "0 posts" %}
                 {% endif %}
             </div>
         </div>
@@ -48,7 +48,7 @@
         <div class="v-spacing-3 v-spacing-top-4">
             <div class="v-spacing-6 v-spacing-top-4">
                 <p class="v-spacing-4">{{ error_text }}</p>
-                <p><button onclick="window.history.back();" class="btn-primary">Go back</button></p>
+                <p><button onclick="window.history.back();" class="btn-primary">{% translate "Go back" %}</button></p>
             </div>
         </div>
     {% else %}
