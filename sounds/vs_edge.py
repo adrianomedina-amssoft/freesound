@@ -31,7 +31,10 @@ def enabled(user=None):
 def slot(account):
     url = os.environ["FREEVS_EDGE_ORIGIN"].rstrip("/") + f"/status/{account}"
     try:
-        request = Request(url, headers={"Authorization": "Bearer " + os.environ["FREEVS_EDGE_SECRET"]})
+        request = Request(url, headers={
+            "Authorization": "Bearer " + os.environ["FREEVS_EDGE_SECRET"],
+            "User-Agent": "FreeVSGospel-Django/1.0",
+        })
         with urlopen(request, timeout=4) as response:
             return HttpResponse(response.read(), content_type="application/json",
                                 headers={"Cache-Control": "private, no-store"})
