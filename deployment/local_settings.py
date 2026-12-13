@@ -1,7 +1,7 @@
 import os
 
-ALLOWED_HOSTS = ["vs.amssoft.com.br", "localhost"]
-CSRF_TRUSTED_ORIGINS = ["https://vs.amssoft.com.br"]
+ALLOWED_HOSTS = ["freevs.com.br", "localhost"]
+CSRF_TRUSTED_ORIGINS = ["https://freevs.com.br"]
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True

@@ -19,7 +19,7 @@ with transaction.atomic():
         if not cursor.fetchone():
             call_command("loaddata", "licenses", "user_groups", "email_preference_type")
             cursor.execute("INSERT INTO amssoft_freesound_bootstrap VALUES (1)")
-    Site.objects.update_or_create(id=1, defaults={"domain":"vs.amssoft.com.br","name":"Free VS Gospel"})
+    Site.objects.update_or_create(id=1, defaults={"domain":"freevs.com.br","name":"Free VS Gospel"})
     users = get_user_model()
     if not users.objects.filter(username="freesound-admin").exists():
         users.objects.create_superuser("freesound-admin", "admin@amssoft.com.br", os.environ["ADMIN_PASSWORD"])
