@@ -65,7 +65,7 @@ def build_mix(sounds, manifest, directory, originals=None):
     try:
         subprocess.run(command + [
             "-filter_complex", ";".join(filters), "-map", "[mix]",
-            "-c:a", "libmp3lame", "-b:a", "128k", str(temporary),
+            "-c:a", "libmp3lame", "-b:a", "64k", str(temporary),
         ], check=True)
         temporary.replace(directory / "mix.mp3")
     finally:
