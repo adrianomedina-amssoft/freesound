@@ -21,7 +21,11 @@
 
 import json
 import os
+from io import BytesIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest import mock
+from zipfile import ZipFile
 
 from bs4 import BeautifulSoup
 from django.conf import settings
@@ -367,11 +371,18 @@ class SoundPackDownloadTestCase(TestCase):
     fixtures = ["licenses"]
 
     def setUp(self):
-        user, packs, sounds = create_user_and_sounds(num_sounds=1, num_packs=1)
+        directory = Path(self.enterContext(TemporaryDirectory()))
+        self.enterContext(override_settings(SOUNDS_PATH=str(directory / "sounds")))
+        self.enterContext(mock.patch("sounds.multitrack.preview_root", return_value=directory / "multitrack"))
+        user, packs, sounds = create_user_and_sounds(num_sounds=1, num_packs=1, type="mp3")
         self.sound = sounds[0]
         self.sound.moderation_state = "OK"
         self.sound.processing_state = "OK"
         self.sound.save()
+        self.original_bytes = b"ID3 synthetic payload for ZIP tests"
+        source = Path(self.sound.locations("path"))
+        source.parent.mkdir(parents=True)
+        source.write_bytes(self.original_bytes)
         self.pack = packs[0]
         self.user = user
         self.factory = RequestFactory()
@@ -514,6 +525,25 @@ class SoundPackDownloadTestCase(TestCase):
             # Check num_pack_downloads in user profile has been updated
             self.user.profile.refresh_from_db()
             self.assertEqual(self.user.profile.num_pack_downloads, 0)
+
+    @override_settings(BUILD_DOWNLOAD_ZIP_IN_DJANGO=True, ALLOWED_AUDIOFILE_EXTENSIONS=["mp3"])
+    def test_download_pack_returns_valid_mp3_zip(self):
+        self.client.force_login(self.user)
+        response = self.client.get(reverse("pack-download", args=[self.user.username, self.pack.pk]))
+        self.assertEqual(response.status_code, 200)
+        with ZipFile(BytesIO(b"".join(response.streaming_content))) as archive:
+            self.assertIsNone(archive.testzip())
+            self.assertIn("_readme_and_license.txt", archive.namelist())
+            self.assertEqual(archive.read(self.sound.friendly_filename()), self.original_bytes)
+
+    @override_settings(ALLOWED_AUDIOFILE_EXTENSIONS=["mp3"])
+    def test_download_pack_rejects_wav_in_mp3_only_mode(self):
+        self.sound.type = "wav"
+        self.sound.save(update_fields=["type"])
+        self.client.force_login(self.user)
+        response = self.client.get(reverse("pack-download", args=[self.user.username, self.pack.pk]))
+        self.assertEqual(response.status_code, 503)
+        self.assertFalse(PackDownload.objects.filter(pack=self.pack).exists())
 
     def test_download_pack_oldusername(self):
         # Test if download pack works if username changed

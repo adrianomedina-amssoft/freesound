@@ -10,7 +10,7 @@ from urllib.request import Request, urlopen
 from django.contrib.auth import get_user_model
 from django.core.cache import caches
 from django.db import transaction
-from django.http import HttpResponse, JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
@@ -75,7 +75,7 @@ def control(request):
         payload = json.loads(request.body)
         code = payload["id"]
         action = payload["action"]
-        if not re.fullmatch(r"[A-Za-z0-9_-]{32}", code):
+        if not re.fullmatch(r"[A-Za-z0-9_-]{32}", code) or action not in ("redeem", "started", "resume"):
             raise ValueError
     except (TypeError, KeyError, ValueError):
         return HttpResponse(status=400)
@@ -87,34 +87,46 @@ def control(request):
         cache.set(f"edge-receipt:{code}", grant, 86400)
         return JsonResponse(grant, headers={"Cache-Control": "private, no-store"})
     grant = cache.get(f"edge-receipt:{code}")
-    if not grant or action not in {"started", "resume"}:
+    if not grant:
         return HttpResponse(status=404)
     user = get_user_model().objects.select_for_update().filter(pk=grant["account"], is_active=True).first()
     pack = Pack.objects.filter(pk=grant["pack"], is_deleted=False).first()
     if not user or not pack:
         return HttpResponse(status=404)
-    if cache.get(f"edge-started:{code}"):
-        return HttpResponse(status=204)
+    started = cache.get(f"edge-started:{code}")
+    if action == "resume" and not started:
+        return HttpResponse(status=404)
     export = None
     if grant["export"]:
+        from sounds.vs_exports import current_state, source_snapshot
+
         export = VSExport.objects.select_for_update().filter(pk=grant["export"], pack=pack, state="ready",
                                                             r2_key=grant["key"]).first()
         if not export or not VSExportRequest.objects.filter(user=user, export=export).exists():
             return HttpResponse(status=404)
-        if action == "started":
-            export.last_downloaded_at = timezone.now()
-            export.cache_expires_at = export.last_downloaded_at + timedelta(days=90)
-            export.save(update_fields=["last_downloaded_at", "cache_expires_at"])
+        try:
+            snapshot_key, *_ = source_snapshot(pack, export.semitones)
+        except Http404:
+            return HttpResponse(status=404)
+        if current_state(export, timezone.now()) != "ready" or export.key != snapshot_key:
+            return HttpResponse(status=404)
     else:
         from sounds.multitrack import manifest_for
         release = pack.vs_r2_release
         if not release or not manifest_for(pack) or grant["key"] != release.get("archive", f'{release["prefix"]}/original.zip'):
             return HttpResponse(status=404)
-    if action == "resume":
+    if started:
         return HttpResponse(status=204)
     request.user = user
-    from sounds.vs_download_queue import mark_started
+    from sounds.vs_download_queue import mark_started, valid_items
 
+    first = next(valid_items(user), None)
+    if first and (first.pack_id, first.export_id) != (pack.pk, grant["export"]):
+        return HttpResponse(status=409)
+    if export:
+        export.last_downloaded_at = timezone.now()
+        export.cache_expires_at = export.last_downloaded_at + timedelta(days=90)
+        export.save(update_fields=["last_downloaded_at", "cache_expires_at"])
     mark_started(user, pack, export, original_key=grant["key"])
     if count_download_and_set_sentinel(request, DownloadType.PACK, pack.pk):
         download = PackDownload.objects.create(pack=pack, user=user)

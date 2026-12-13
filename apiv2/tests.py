@@ -352,7 +352,7 @@ class TestDownloadViews(TestCase):
 
         sendfile.assert_called_once()
 
-    @override_settings(USE_CDN_FOR_DOWNLOADS=True, USE_CDN_FOR_API_DOWNLOADS=True)
+    @override_settings(USE_CDN_FOR_DOWNLOADS=True, USE_CDN_FOR_API_DOWNLOADS=True, BUILD_DOWNLOAD_ZIP_IN_DJANGO=False)
     def test_download_pack_creates_pack_download_api_objects(self):
         pack = self.packs[0]
         self.assertEqual(PackDownloadAPI.objects.count(), 0)
