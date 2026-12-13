@@ -11,6 +11,7 @@ from django.core.management.base import CommandError
 from django.utils.translation import override
 
 from sounds.multitrack import archive_track_names
+from utils.vs_audio import CONTENT_TYPES
 
 
 def validate_original_archive(path, names, credits, sounds):
@@ -30,7 +31,7 @@ def validate_original_archive(path, names, credits, sounds):
 
 
 def original_archive(pack, manifest, sounds):
-    names = archive_track_names(pack, manifest, sounds, extension="mp3")
+    names = archive_track_names(pack, manifest, sounds)
     with override("en"):
         credits = pack.get_attribution(sound_qs=list(sounds.values()), archive_names=names)
     entries = [(pk, name, sounds[pk].filesize, sounds[pk].crc) for pk, name in names.items()]
@@ -39,8 +40,8 @@ def original_archive(pack, manifest, sounds):
 
 
 def build_original_archive(pack, manifest, sounds, originals=None, destination=None):
-    if any(sound.type != "mp3" for sound in sounds.values()):
-        raise CommandError("A VS original archive requires MP3 tracks.")
+    if any(sound.type not in CONTENT_TYPES for sound in sounds.values()):
+        raise CommandError("The VS contains an unsupported original audio format.")
     target, names, credits = original_archive(pack, manifest, sounds)
     if destination is not None:
         target = destination

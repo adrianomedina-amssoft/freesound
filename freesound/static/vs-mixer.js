@@ -280,7 +280,7 @@
     const signedShift = (n) => n < 0 ? '−' + Math.abs(n) : format(n);
     const semitones = (n) => (Math.abs(n) === 1 ? tr("%(pitch)s semitone") : tr("%(pitch)s semitones"))
       .replace('%(pitch)s', signedShift(n));
-    const name = (n) => tr("Download MP3 (%(adjustment)s)")
+    const name = (n) => tr("Download ZIP (%(adjustment)s)")
       .replace('%(adjustment)s', key ? keyName(n) + ' · ' + semitones(n) : semitones(n));
     const originalHref = original?.getAttribute('href');
     let job;
@@ -345,7 +345,7 @@
               download.hidden = true;
               download.removeAttribute('href');
               requestButton.disabled = false;
-              exportStatus.textContent = tr("Could not check MP3 export. Try again.");
+              exportStatus.textContent = tr("Could not check VS export. Try again.");
               rememberJob(null);
               refresh();
               return;
@@ -356,7 +356,7 @@
           job = prepared;
           let label = { queued: tr("Queued"), processing: tr("Preparing tracks"), ready: tr("Ready to download"),
             cache_full: tr("Export storage is temporarily full. Try again later."),
-            failed: tr("MP3 export failed. Try again."), expired: tr("MP3 export expired. Try again.") }[job.state];
+            failed: tr("VS export failed. Try again."), expired: tr("VS export expired. Try again.") }[job.state];
           if (job.state === 'processing' && job.tracks_total) {
             label = job.tracks_done === job.tracks_total ? tr("Validating ZIP")
               : tr("Preparing tracks (%(done)s of %(total)s)").replace('%(done)s', job.tracks_done).replace('%(total)s', job.tracks_total);
@@ -390,7 +390,7 @@
           await poll(data.status_url, data);
           if (data.state === 'ready' && data.download_url) download.click();
         } catch (error) {
-          exportStatus.textContent = error.message || tr("MP3 export failed. Try again.");
+          exportStatus.textContent = error.message || tr("VS export failed. Try again.");
           requestButton.disabled = false;
         }
       });

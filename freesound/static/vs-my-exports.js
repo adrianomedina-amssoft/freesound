@@ -66,7 +66,7 @@
             link.href = job.download_url;
             link.dataset.exportDownload = '';
             link.dataset.pack = job.pack;
-            link.textContent = tr("Download MP3");
+            link.textContent = tr("Download ZIP");
             row.append(link);
           } else if ((priority[job.state] ?? 2) === 2) {
             const retry = document.createElement('a');
@@ -84,7 +84,7 @@
         timer = setTimeout(refresh, active ? 4000 : 30000);
       }
     } catch {
-      message.textContent = tr("Could not check MP3 export. Try again.");
+      message.textContent = tr("Could not check VS export. Try again.");
       timer = setTimeout(refresh, 10000);
     } finally {
       loading = false;

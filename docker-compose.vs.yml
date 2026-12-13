@@ -11,6 +11,7 @@ x-app: &app
     FREEVS_R2_ACCESS_KEY_ID: ${FREEVS_R2_ACCESS_KEY_ID:-}
     FREEVS_R2_SECRET_ACCESS_KEY: ${FREEVS_R2_SECRET_ACCESS_KEY:-}
     FREEVS_R2_ENABLED: ${FREEVS_R2_ENABLED:-0}
+    FREEVS_R2_IMPORT_ENABLED: ${FREEVS_R2_IMPORT_ENABLED:-0}
     FREEVS_EDGE_ORIGIN: ${FREEVS_EDGE_ORIGIN:-}
     FREEVS_EDGE_SECRET: ${FREEVS_EDGE_SECRET:-}
     FREEVS_EDGE_CANARY_USER: ${FREEVS_EDGE_CANARY_USER:-}
@@ -129,7 +130,7 @@ services:
     command: ["bash", "-c", "while true; do python manage.py post_dirty_sounds_to_search_engine; sleep 60; done"]
   proxy:
     labels:
-      amssoft.proxy-config: "4"
+      amssoft.proxy-config: "6"
     image: nginx:stable-alpine
     restart: unless-stopped
     depends_on: [web]

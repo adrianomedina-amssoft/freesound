@@ -32,6 +32,7 @@ import re
 import zlib
 from collections import Counter
 from urllib.parse import quote
+from uuid import uuid4
 
 import yaml
 from django.apps import apps
@@ -2850,6 +2851,30 @@ class VSExportRequest(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["user", "export"], name="unique_vs_export_request")]
+
+
+class VSImport(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid4, editable=False)
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    filename = models.CharField(max_length=180)
+    size = models.PositiveBigIntegerField()
+    source = models.CharField(max_length=5)
+    remote_id = models.TextField(blank=True)
+    state = models.CharField(max_length=12, default="uploading", db_index=True)
+    error = models.CharField(max_length=40, blank=True)
+    tracks = models.JSONField(default=list)
+    notes = models.TextField(blank=True)
+    dispatched = models.PositiveSmallIntegerField(default=0)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    cleaned = models.BooleanField(default=False)
+    expires = models.DateTimeField()
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(
+            fields=["user"], condition=Q(state__in=["uploading", "queued", "processing"]),
+            name="unique_active_vs_import",
+        )]
 
 
 class VSDownloadQueueItem(models.Model):

@@ -27,6 +27,7 @@ import subprocess
 
 import numpy
 import pysndfile
+from django.conf import settings
 from PIL import Image, ImageDraw
 
 from utils.audioprocessing import get_sound_type
@@ -582,7 +583,12 @@ def convert_to_ogg(input_filename, output_filename, quality=1):
     if not os.path.exists(input_filename):
         raise AudioProcessingException(f"file {input_filename} does not exist")
 
-    command = ["oggenc", "-q", str(quality), input_filename, "-o", output_filename]
+    if settings.configured and settings.ROOT_URLCONF == "deployment_urls":
+        bitrate = "64k" if quality <= 1 else "96k"
+        command = ["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", input_filename,
+                   "-c:a", "libopus", "-b:a", bitrate, output_filename]
+    else:
+        command = ["oggenc", "-q", str(quality), input_filename, "-o", output_filename]
 
     process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     (stdout, _) = process.communicate()

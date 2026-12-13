@@ -16,7 +16,7 @@ test("completing a second transfer preserves the first receipt and does not reco
   run(3, "release", "a", "one");
   run(4, "reserve", "b", "two");
   run(5, "start", "b", "two", { etag: '"b"' });
-  run(6, "complete", "b", "two");
+  run(6, "finish", "b", "two", { offset: 0, length: 100, size: 100, closed: true });
   assert.deepEqual(run(7, "reserve", "b", "three", { resume: true }), { error: 404 });
   assert.deepEqual(run(7, "reserve", "a", "three", { resume: true, etag: '"changed"' }), { error: 404 });
   assert.deepEqual(run(7, "reserve", "a", "three", { resume: true, etag: '"a"' }), { ok: true });
@@ -49,4 +49,19 @@ test("existing receipts survive migration and expired ones are pruned", () => {
   run(501, "reserve", "new", "two");
   run(502, "start", "new", "two");
   assert.equal(map.get("receipts").old, undefined);
+});
+
+test("a transfer stays resumable until its byte ranges cover the whole ZIP", () => {
+  const { map, run } = fixture();
+  run(1, "reserve", "a", "one");
+  run(2, "start", "a", "one");
+  run(3, "finish", "a", "one", { offset: 80, length: 20, size: 100, closed: true });
+  assert.deepEqual(run(4, "reserve", "a", "two", { resume: true, offset: 0 }), { ok: true });
+  run(5, "start", "a", "two");
+  run(6, "finish", "a", "two", { offset: 0, length: 30, size: 100, closed: false });
+  assert.deepEqual(run(7, "reserve", "a", "three", { resume: true, offset: 30 }), { ok: true });
+  run(8, "start", "a", "three");
+  run(9, "finish", "a", "three", { offset: 30, length: 50, size: 100, closed: true });
+  assert.deepEqual(run(10, "reserve", "a", "four", { resume: true, offset: 30 }), { error: 404 });
+  assert.deepEqual(map.get("quota").starts, [2]);
 });

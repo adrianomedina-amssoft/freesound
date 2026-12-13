@@ -40,9 +40,13 @@
     <div class="row no-gutters v-spacing-4">
         {% if uploads_enabled %}
 
+        {% if vs_archive_enabled %}
+        {% include "accounts/vs_import.html" %}
+        {% endif %}
         <div class="col-md-6">
-            <form method="POST" enctype="multipart/form-data" class="html_upload_form" id="upload-form" data-max-file-size="{{ max_file_size }}" data-max-file-size-mb="{{ max_file_size_in_MB }}" data-upload-url="{% url 'accounts-upload' %}"{% if mp3_only %} data-mp3-format-error="{% translate 'Upload a valid MP3 file. Convert other formats to MP3 before uploading.' %}"{% endif %}>{% csrf_token %}
+            <form method="POST" enctype="multipart/form-data" class="html_upload_form" id="upload-form" data-max-file-size="{{ max_file_size }}" data-max-file-size-mb="{{ max_file_size_in_MB }}" data-upload-url="{% url 'accounts-upload' %}" data-accepted-extensions="{{ all_file_extensions|join:',' }}" data-format-error="{% translate 'Uploaded file format not supported or not an audio file.' %}">{% csrf_token %}
                 {{ form.as_p }}
+                {% if max_audio_bytes %}<p class="text-grey">{% translate "Up to 200 MB per audio file." %}</p>{% endif %}
                 
                 <div id="drag-tip">
                     <h1 class="text-light-grey">{% translate "Drag files here..." %}</h1>
@@ -93,4 +97,5 @@
 
 {% block extrabody %}
 <script src="{% static 'bw-frontend/dist/pages/upload.js' %}"></script>
+{% if vs_archive_enabled %}<script src="{% static 'vs-import.js' %}" defer></script>{% endif %}
 {% endblock %}

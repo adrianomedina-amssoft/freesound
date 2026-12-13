@@ -7,6 +7,8 @@ from pathlib import Path
 from django.core.management.base import CommandError
 
 from sounds import vs_r2
+from utils.audioprocessing import get_sound_type
+from utils.vs_audio import CONTENT_TYPES, mix_filename, segment_extension
 
 
 def store_release(manifest, files, sounds, upload=True, shared_originals=False):
@@ -20,7 +22,7 @@ def store_release(manifest, files, sounds, upload=True, shared_originals=False):
     tracks = []
     for index, stem in enumerate(manifest["stems"], 1):
         sound = sounds[stem["id"]]
-        original = f"originals/{index:02d}.mp3"
+        original = f"originals/{index:02d}.{sound.type}"
         tracks.append({
             "id": sound.pk, "source_id": sound.pk, "original": original,
             "sha256": inventory[original]["sha256"], "md5": sound.md5, "crc": sound.crc,
@@ -38,7 +40,7 @@ def store_release(manifest, files, sounds, upload=True, shared_originals=False):
             for name, entry in inventory.items():
                 if name in originals:
                     digest = entry["sha256"]
-                    originals[name]["key"] = f"vs-originals/{digest}.mp3"
+                    originals[name]["key"] = f"vs-originals/{digest}{Path(name).suffix}"
                     uploads.append(pool.submit(vs_r2.store_original, files[name], digest))
                 else:
                     uploads.append(pool.submit(vs_r2.upload_file, f"{prefix}/{name}", files[name], entry["sha256"]))
@@ -82,7 +84,7 @@ def adopt_release(prefix, sounds):
     for track in tracks:
         sound = targets[track["md5"]]
         if (sound.type, sound.filesize, sound.crc, sound.license.deed_url) != (
-            "mp3", track["size"], track["crc"], track["license"]
+            Path(track["original"]).suffix.removeprefix("."), track["size"], track["crc"], track["license"]
         ):
             raise CommandError(f"Source or license differs for track {sound.pk}.")
         ids[track["id"]] = sound.pk
@@ -115,7 +117,7 @@ def verify_release_objects(release, inventory):
     include("original.zip", release.get("archive"))
     if release["cover"]:
         include("cover.jpg", release["cover"])
-    for name in ("mix.mp3", "wave.png", "spectrum.jpg"):
+    for name in (mix_filename(manifest), "wave.png", "spectrum.jpg"):
         include(f"preview/{name}", release.get("assets", {}).get(name))
     for assets in release.get("track_displays", {}).values():
         for name, key in assets.items():
@@ -125,12 +127,15 @@ def verify_release_objects(release, inventory):
         entry = inventory.get(source)
         if not entry or (entry["sha256"], entry["size"]) != (track["sha256"], track["size"]):
             raise CommandError("An original track differs from the R2 inventory.")
-        original_key = f"vs-originals/{entry['sha256']}.mp3"
+        extension = Path(source).suffix
+        if extension.removeprefix(".") not in CONTENT_TYPES:
+            raise CommandError("Unsupported R2 original format.")
+        original_key = f"vs-originals/{entry['sha256']}{extension}"
         if track.get("key", original_key) != original_key:
             raise CommandError("Invalid key for an R2 original track.")
         expected[track.get("key", f"{prefix}/{source}")] = entry
         for chunk in range(manifest["chunks"]):
-            include(f'preview/{track["source_id"]}/{chunk}.flac')
+            include(f'preview/{track["source_id"]}/{chunk}.{segment_extension(manifest)}')
 
     def verify(key, entry):
         remote = vs_r2.object_metadata(key)
@@ -179,5 +184,6 @@ def release_files(manifest, output, manifest_path, originals, archive, cover):
     if cover and cover.is_file():
         files["cover.jpg"] = cover
     for index, stem in enumerate(manifest["stems"], 1):
-        files[f"originals/{index:02d}.mp3"] = Path(originals[stem["id"]])
+        original = Path(originals[stem["id"]])
+        files[f"originals/{index:02d}.{get_sound_type(str(original))}"] = original
     return files

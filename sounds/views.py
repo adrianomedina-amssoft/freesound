@@ -99,6 +99,7 @@ from utils.sound_upload import (
 )
 from utils.text import remove_control_chars, replace_hyperlinks_with_placeholder
 from utils.username import get_parameter_user_or_404, redirect_if_old_username
+from utils.vs_audio import CONTENT_TYPES
 
 web_logger = logging.getLogger("web")
 sounds_logger = logging.getLogger("sounds")
@@ -387,7 +388,9 @@ def sound_download(request, username, sound_id):
         from django.utils.http import content_disposition_header
 
         disposition = content_disposition_header(True, sound.friendly_filename())
-        remote_response = vs_r2.object_response(request, key, "audio/mpeg", disposition=disposition)
+        remote_response = vs_r2.object_response(
+            request, key, CONTENT_TYPES.get(sound.type, "application/octet-stream"), disposition=disposition,
+        )
         if remote_response.status_code >= 400:
             return remote_response
         remote_response["Content-Disposition"] = disposition

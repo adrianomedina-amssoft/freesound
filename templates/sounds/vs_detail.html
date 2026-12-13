@@ -64,7 +64,7 @@
             <form data-vs-export data-active-export="{{ active_export_url }}" data-ready-export="{{ ready_export_url }}" action="{% url 'vs-export-create' pack.pk %}" method="post" hidden>
                 {% csrf_token %}
                 <input name="semitones" type="hidden">
-                <button class="btn-primary" type="submit" data-export-request>{% translate "Prepare MP3 export" %}</button>
+                <button class="btn-primary" type="submit" data-export-request>{% translate "Prepare VS export" %}</button>
                 <p data-export-status role="status"></p>
                 <a data-export-download hidden></a>
             </form>

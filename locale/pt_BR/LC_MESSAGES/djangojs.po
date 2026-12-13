@@ -160,10 +160,10 @@ msgstr "A exportação com ajuste de tom está indisponível para este VS."
 msgid "The export queue is full. Try again later."
 msgstr "A fila de exportação está cheia. Tente novamente mais tarde."
 
-msgid "Could not prepare the MP3 export. Try again."
+msgid "Could not prepare the VS export. Try again."
 msgstr "Não foi possível preparar a exportação em MP3. Tente novamente."
 
-msgid "Prepare MP3 export"
+msgid "Prepare VS export"
 msgstr "Preparar exportação em MP3"
 
 msgid "Lower pitch"
@@ -214,8 +214,8 @@ msgstr "A prévia com ajuste de tom está indisponível neste navegador."
 msgid "The preview uses the original key. The selected adjustment applies to the MP3 download."
 msgstr "A prévia usa o tom original. O ajuste selecionado vale para o download em MP3."
 
-msgid "Download MP3 (%(adjustment)s)"
-msgstr "Baixar MP3 (%(adjustment)s)"
+msgid "Download ZIP (%(adjustment)s)"
+msgstr "Baixar ZIP (%(adjustment)s)"
 
 msgid "%(pitch)s semitones"
 msgstr "%(pitch)s semitons"
@@ -235,13 +235,13 @@ msgstr "Preparando faixas"
 msgid "Ready to download"
 msgstr "Pronto para baixar"
 
-msgid "MP3 export failed. Try again."
+msgid "VS export failed. Try again."
 msgstr "A exportação em MP3 falhou. Tente novamente."
 
-msgid "MP3 export expired. Try again."
+msgid "VS export expired. Try again."
 msgstr "A exportação em MP3 expirou. Tente novamente."
 
-msgid "Could not check MP3 export. Try again."
+msgid "Could not check VS export. Try again."
 msgstr "Não foi possível consultar a exportação em MP3. Tente novamente."
 
 msgid "Validating ZIP"
@@ -268,13 +268,13 @@ msgstr "Consultando o estado da exportação…"
 msgid "You have no VS export requests yet."
 msgstr "Você ainda não tem pedidos de exportação de VS."
 
-msgid "Download MP3"
-msgstr "Baixar MP3"
+msgid "Download ZIP"
+msgstr "Baixar ZIP"
 
 msgid "Export storage is temporarily full. Try again later."
 msgstr "O espaço para exportações está temporariamente cheio. Tente novamente mais tarde."
 
-msgid "This cached ZIP is no longer available. Prepare the MP3 export again."
+msgid "This cached ZIP is no longer available. Prepare the VS export again."
 msgstr "Este ZIP saiu do cache. Prepare a exportação MP3 novamente."
 
 msgid "Connection interrupted. Checking the export again…"

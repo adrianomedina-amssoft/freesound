@@ -44,7 +44,10 @@ from multiupload_plus.fields import MultiFileField
 
 from accounts.models import AIPreference, DeletedUser, EmailPreferenceType, OldUsername, Profile
 from utils.encryption import sign_with_timestamp, unsign_with_timestamp
-from utils.forms import HtmlCleaningCharField, HtmlCleaningCharFieldWithCenterTag, filename_has_valid_extension, is_mp3_audio
+from utils.forms import (
+    HtmlCleaningCharField, HtmlCleaningCharFieldWithCenterTag, filename_has_valid_extension,
+    is_mp3_audio, is_vs_audio, validates_vs_audio,
+)
 from utils.spam import is_spam
 from utils.username import get_deleteduser_by_username, get_oldusername_by_username, get_user_by_username
 
@@ -53,6 +56,14 @@ web_logger = logging.getLogger("web")
 
 def validate_file_extension(file_):
     filename = str(file_)
+    if validates_vs_audio():
+        from utils.vs_audio import MAX_AUDIO_UPLOAD
+
+        if file_.size > MAX_AUDIO_UPLOAD:
+            raise forms.ValidationError(gettext_lazy("Up to 200 MB per audio file."))
+        if is_vs_audio(file_):
+            return
+        raise forms.ValidationError(gettext_lazy("Uploaded file format not supported or not an audio file."))
     if settings.ALLOWED_AUDIOFILE_EXTENSIONS == ["mp3"]:
         if filename_has_valid_extension(filename) and is_mp3_audio(file_):
             return

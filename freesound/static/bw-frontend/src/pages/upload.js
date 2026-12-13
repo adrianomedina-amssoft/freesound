@@ -61,10 +61,11 @@ var onFileInputChange = function onFileInputChange(event) {
   event.preventDefault();
   dropArea.style.display = 'none'; // hide red borders shown while dragging
   var receivedFiles = event.target.files || event.dataTransfer.files;
-  const formatError = uploadForm.dataset.mp3FormatError;
+  const formatError = uploadForm.dataset.formatError;
   let rejectedFormat = false;
   for (var i = 0; i < receivedFiles.length; i++) {
-    if (formatError && !/\.mp3$/i.test(receivedFiles[i].name)) {
+    const name = receivedFiles[i].name;
+    if (formatError && (!name.includes('.') || !acceptedExtensions.includes(name.split('.').pop().toLowerCase()))) {
       rejectedFormat = true;
       continue;
     }
@@ -199,7 +200,8 @@ var submitForm = function submitForm(event) {
 var uploadForm = document.getElementById('upload-form');
 uploadForm.onsubmit = submitForm;
 var fileInput = document.getElementById('id_files');
-if (uploadForm.dataset.mp3FormatError) fileInput.accept = '.mp3';
+const acceptedExtensions = uploadForm.dataset.acceptedExtensions.split(',');
+fileInput.accept = acceptedExtensions.map(extension => `.${extension}`).join(',');
 var fileList = document.getElementById('file-list');
 var addFilesButton = document.getElementById('add-files-btn');
 var uploadButton = document.getElementById('html_upload_button');

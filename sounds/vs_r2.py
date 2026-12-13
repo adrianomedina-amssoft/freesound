@@ -16,9 +16,16 @@ from botocore.exceptions import BotoCoreError, ClientError
 from django.http import FileResponse, Http404, HttpResponse
 from django.utils.http import http_date
 
+from utils.audioprocessing import get_sound_type
+from utils.vs_audio import CONTENT_TYPES
+
 
 def enabled():
     return os.environ.get("FREEVS_R2_ENABLED") == "1"
+
+
+def stage_uploads():
+    return enabled() and os.environ.get("FREEVS_R2_STAGE_UPLOADS") != "0"
 
 
 def prefix_for(pack, version):
@@ -97,8 +104,11 @@ def upload_file(key, path, digest=None):
 
 def store_original(path, digest=None):
     path = Path(path)
+    audio_type = get_sound_type(str(path))
+    if audio_type not in CONTENT_TYPES:
+        raise ValueError("Unsupported VS audio format.")
     digest = digest or checksum(path)
-    key = f"vs-originals/{digest}.mp3"
+    key = f"vs-originals/{digest}.{audio_type}"
     upload_file(key, path, digest)
     return key
 
@@ -115,7 +125,7 @@ def original_paths(pack, sounds, directory=None):
             pk = track["id"]
             if pk not in sounds or not matches_source(track, sounds[pk]):
                 continue
-            path = Path(scratch) / f"{pk}.mp3"
+            path = Path(scratch) / f"{pk}.{sounds[pk].type}"
             key = track.get("key") or f'{release["prefix"]}/{track["original"]}'
             client().download_file(bucket(), key, str(path))
             if checksum(path) != track["sha256"]:

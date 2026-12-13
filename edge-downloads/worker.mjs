@@ -103,14 +103,21 @@ export default {
     const result = previous ? null : await control(env, "redeem", id);
     if (result && !result.ok) return new Response(null, { status: result.status });
     const grant = previous || { ...await result.json(), until: Date.now() + DAY };
-    const meta = await env.MEDIA.head(grant.key);
+    let meta;
+    try {
+      meta = await streamStep(env.MEDIA.head(grant.key));
+    } catch {
+      return new Response(null, { status: 503, headers: { "Cache-Control": "private, no-store" } });
+    }
     if (!meta) return new Response(null, { status: 404 });
     const range = rangeFor(request, meta);
     if (range === false) return new Response(null, { status: 416, headers: { "Content-Range": "bytes */" + meta.size } });
-    if (previous && (!range || range.offset === 0)) return new Response(null, { status: 409 });
+    if (previous && !range) return new Response(null, { status: 409 });
     const account = env.ACCOUNTS.getByName(String(grant.account));
     const token = crypto.randomUUID();
-    const reservation = await account.transition("reserve", id, token, { resume: Boolean(previous), etag: meta.httpEtag });
+    const reservation = await account.transition("reserve", id, token, {
+      resume: Boolean(previous), etag: meta.httpEtag, offset: range?.offset,
+    });
     if (reservation.retry) {
       return Response.json({ availableAt: new Date(reservation.retry).toISOString() }, {
         status: 429, headers: { "Retry-After": String(Math.max(1, Math.ceil((reservation.retry - Date.now()) / 1000))),
@@ -123,6 +130,7 @@ export default {
       const object = await streamStep(env.MEDIA.get(grant.key, range ? { range } : {}));
       if (!object) throw new Error("Object missing");
       reader = object.body.getReader();
+      if (object.httpEtag !== meta.httpEtag) throw new Error("Object changed during download preparation");
       first = await streamStep(reader.read());
       if (first.done) throw new Error("Empty download");
       if (!(await account.transition("renew", id, token)).ok) throw new Error("Lease expired");
@@ -143,7 +151,8 @@ export default {
     const { readable, writable } = new FixedLengthStream(size);
     const writer = writable.getWriter();
     ctx.waitUntil((async () => {
-      let completed = false;
+      let closed = false;
+      let sent = 0;
       let renewAt = Date.now() + 30_000;
       try {
         for (let chunk = first; !chunk.done; chunk = await streamStep(reader.read())) {
@@ -155,15 +164,18 @@ export default {
               renewAt = Date.now() + 30_000;
             }
             await streamStep(writer.write(part));
+            sent += part.length;
           }
         }
         await streamStep(writer.close());
-        completed = !range || range.offset + range.length === meta.size;
+        closed = true;
       } catch (error) {
         await writer.abort(error).catch(() => {});
         await reader.cancel().catch(() => {});
       } finally {
-        await account.transition(completed ? "complete" : "release", id, token);
+        await account.transition("finish", id, token, {
+          offset: range?.offset ?? 0, length: sent, size: meta.size, closed,
+        });
       }
     })());
     const headers = {

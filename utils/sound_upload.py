@@ -24,6 +24,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import shutil
 from collections import defaultdict
 from typing import TYPE_CHECKING
@@ -41,7 +42,7 @@ from utils.audioprocessing import get_sound_type
 from utils.cache import invalidate_user_template_caches
 from utils.cdn import create_cdn_symlink
 from utils.filesystem import md5file, remove_directory, remove_directory_if_empty
-from utils.forms import filename_has_valid_extension, is_mp3_audio
+from utils.forms import filename_has_valid_extension, is_mp3_audio, is_vs_audio, validates_vs_audio
 from utils.mirror_files import (
     copy_sound_to_mirror_locations,
     remove_empty_user_directory_from_mirror_locations,
@@ -70,12 +71,22 @@ class CantMoveException(Exception):
     detail = None
 
 
-def _remove_user_uploads_folder_if_empty(user):
+def remove_empty_import_folder(audio_file_path, uploads_dir):
+    folder = os.path.dirname(audio_file_path)
+    if os.path.dirname(folder) == uploads_dir and re.fullmatch(r"VS-[0-9a-f]{32}", os.path.basename(folder)):
+        try:
+            os.rmdir(folder)
+        except OSError:
+            pass
+
+
+def _remove_user_uploads_folder_if_empty(user, audio_file_path):
     """
     Check if the user uploads folder is empty and removes it.
     Removes user uploads folder in the "local" disk and in mirrored disks too.
     """
     user_uploads_dir = user.profile.locations()["uploads_dir"]
+    remove_empty_import_folder(audio_file_path, user_uploads_dir)
     remove_directory_if_empty(user_uploads_dir)
     remove_empty_user_directory_from_mirror_locations(user_uploads_dir)
 
@@ -116,7 +127,8 @@ def get_processing_before_describe_sound_folder(audio_file_path):
     Get the path to the folder where the sound files generated during processing-before-describe
     should be stored.
     """
-    user_id = os.path.basename(os.path.dirname(audio_file_path))
+    relative = os.path.relpath(audio_file_path, settings.UPLOADS_PATH).split(os.sep)
+    user_id = relative[0] if len(relative) > 1 and relative[0].isdigit() else os.path.basename(os.path.dirname(audio_file_path))
     hash = str(hashlib.md5(audio_file_path.encode()).hexdigest())
     return os.path.join(settings.PROCESSING_BEFORE_DESCRIPTION_DIR, user_id, hash)
 
@@ -166,6 +178,8 @@ def create_sound(
     sound.user = user
     sound.original_filename = sound_fields["name"]
     sound.original_path = sound_fields["dest_path"]
+    if validates_vs_audio() and not is_vs_audio(sound.original_path):
+        raise NoAudioException()
     if settings.ALLOWED_AUDIOFILE_EXTENSIONS == ["mp3"] and (
         not filename_has_valid_extension(sound.original_path) or not is_mp3_audio(sound.original_path)
     ):
@@ -200,13 +214,13 @@ def create_sound(
             # Remove file (including mirror locations)
             os.remove(sound.original_path)
             remove_uploaded_file_from_mirror_locations(sound.original_path)
-            _remove_user_uploads_folder_if_empty(sound.user)
+            _remove_user_uploads_folder_if_empty(sound.user, sound.original_path)
 
             raise AlreadyExistsException(msg)
 
     from sounds import vs_r2
 
-    if sound_fields.get("pack") and vs_r2.enabled() and sound.type == "mp3":
+    if sound_fields.get("pack") and vs_r2.stage_uploads() and (validates_vs_audio() or sound.type == "mp3"):
         vs_r2.store_original(sound.original_path)
 
     # 2 save
@@ -227,7 +241,7 @@ def create_sound(
             # NOTE: we first need to remove the file from the mirror locations as we do not perform
             # a 'move' operation there.
             remove_uploaded_file_from_mirror_locations(sound.original_path)
-            _remove_user_uploads_folder_if_empty(sound.user)
+            _remove_user_uploads_folder_if_empty(sound.user, sound.original_path)
 
         except OSError:
             raise CantMoveException(f"Failed to move file from {sound.original_path} to {new_original_path}")
@@ -468,6 +482,10 @@ def validate_input_csv_file(csv_header, csv_lines, sounds_base_dir, username=Non
                             line_errors["audio_filename"] = (
                                 "Audio file does not exist. This should be the name of "
                                 "one of the audio files you previously uploaded."
+                            )
+                        elif validates_vs_audio() and not is_vs_audio(src_path):
+                            line_errors["audio_filename"] = gettext(
+                                "Uploaded file format not supported or not an audio file."
                             )
                         elif settings.ALLOWED_AUDIOFILE_EXTENSIONS == ["mp3"] and not is_mp3_audio(src_path):
                             line_errors["audio_filename"] = gettext(

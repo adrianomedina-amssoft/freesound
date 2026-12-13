@@ -154,19 +154,20 @@ const clearPlayerUpdateInterval = parentNode => {
  * @returns {HTMLAudioElement}
  */
 export const createAudioElement = parentNode => {
-  const { mp3, ogg } = parentNode.dataset;
+  const { mp3, ogg, preferOgg } = parentNode.dataset;
   const audioElement = document.createElement('audio');
   audioElement.setAttribute('controls', true);
   audioElement.setAttribute('preload', 'none');
   audioElement.setAttribute('controlslist', 'nodownload');
-  const mp3Source = document.createElement('source');
-  mp3Source.setAttribute('src', mp3);
-  mp3Source.setAttribute('type', 'audio/mpeg');
-  const oggSource = document.createElement('source');
-  oggSource.setAttribute('src', ogg);
-  oggSource.setAttribute('type', 'audio/ogg');
-  audioElement.appendChild(mp3Source);
-  if (ogg) audioElement.appendChild(oggSource);
+  const sources = [[mp3, 'audio/mpeg'], [ogg, 'audio/ogg']];
+  if (preferOgg === 'true') sources.reverse();
+  for (const [url, type] of sources) {
+    if (!url) continue;
+    const source = document.createElement('source');
+    source.setAttribute('src', url);
+    source.setAttribute('type', type);
+    audioElement.appendChild(source);
+  }
 
   audioElement.addEventListener('play', () => {
     usePlayingStatus(audioElement, parentNode);

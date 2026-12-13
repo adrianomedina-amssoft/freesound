@@ -8,6 +8,7 @@ from sounds.models import Pack, Sound
 from sounds.multitrack import manifest_for, preview_root
 from sounds.vs_original import original_archive, validate_original_archive
 from sounds.vs_release import activate_release, adopt_release, release_files, store_release, store_track_displays
+from utils.vs_audio import mix_filename
 
 
 class Command(BaseCommand):
@@ -48,7 +49,7 @@ class Command(BaseCommand):
         archive, names, credits = original_archive(pack, manifest, sounds)
         originals = {pk: Path(sound.locations("path")) for pk, sound in sounds.items()}
         active = preview / manifest["version"]
-        if not active.is_dir() or not (active / "mix.mp3").is_file():
+        if not active.is_dir() or not (active / mix_filename(manifest)).is_file():
             raise CommandError("The active preview directory is incomplete.")
         if not archive.is_file():
             raise CommandError("The local original ZIP is missing.")

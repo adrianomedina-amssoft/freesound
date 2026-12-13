@@ -20,7 +20,9 @@
 import base64
 import hashlib
 import json
+import wave
 from datetime import timedelta
+from io import BytesIO
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
@@ -220,10 +222,12 @@ class TestAPISoundWrites(TestCase):
         self.assertCountEqual(sound.tags.values_list("name", flat=True), ["bird", "forest", "wind"])
 
     @mock.patch("apiv2.views.utils.sound_upload.create_sound", return_value=SimpleNamespace(id=123))
-    @mock.patch("apiv2.views.generate_tree", return_value=({}, {1: SimpleNamespace(name="bird.wav")}))
+    @mock.patch("apiv2.views.generate_tree")
     def test_describe_calls_create_sound_with_oauth(self, generate_tree, create_sound):
+        path = str(Path(self.user.profile.locations()["uploads_dir"]) / "VS-test" / "bird.wav")
+        generate_tree.return_value = ({}, {1: SimpleNamespace(name="bird.wav", full_path=path)})
         data = {
-            "upload_filename": "bird.wav",
+            "upload_filename": "VS-test/bird.wav",
             "name": "Bird recording",
             "description": "Birds in the forest",
             "license": "Creative Commons 0",
@@ -236,10 +240,13 @@ class TestAPISoundWrites(TestCase):
 
         self.assertEqual(create_sound.call_args.args[1]["tags"], {"bird", "forest", "wind"})
         self.assertEqual(create_sound.call_args.args[1]["name"], "Bird recording")
+        self.assertEqual(create_sound.call_args.args[1]["dest_path"], path)
 
     @mock.patch("apiv2.views.utils.sound_upload.create_sound", return_value=SimpleNamespace(id=123))
-    @mock.patch("apiv2.views.generate_tree", return_value=({}, {1: SimpleNamespace(name="bird.wav")}))
+    @mock.patch("apiv2.views.generate_tree")
     def test_describe_defaults_name_to_upload_filename(self, generate_tree, create_sound):
+        path = str(Path(self.user.profile.locations()["uploads_dir"]) / "bird.wav")
+        generate_tree.return_value = ({}, {1: SimpleNamespace(name="bird.wav", full_path=path)})
         response = self.client.post(
             reverse("apiv2-uploads-describe"),
             {
@@ -256,10 +263,14 @@ class TestAPISoundWrites(TestCase):
     @mock.patch("apiv2.views.utils.sound_upload.create_sound", return_value=SimpleNamespace(id=123))
     @mock.patch("apiv2.views.handle_uploaded_file")
     def test_upload_calls_create_sound_with_oauth(self, handle_uploaded_file, create_sound):
+        audio = BytesIO()
+        with wave.open(audio, "wb") as wav:
+            wav.setparams((1, 2, 8000, 0, "NONE", "not compressed"))
+            wav.writeframes(b"\0" * 1600)
         response = self.client.post(
             reverse("apiv2-uploads-upload"),
             {
-                "audiofile": SimpleUploadedFile("bird.wav", b"audio content"),
+                "audiofile": SimpleUploadedFile("bird.wav", audio.getvalue()),
                 "name": "Bird recording",
                 "description": "Birds in the forest",
                 "license": "Creative Commons 0",

@@ -29,7 +29,7 @@ from bookmarks.models import Bookmark, BookmarkCategory
 from comments.models import Comment
 from fscollections.models import Collection
 from sounds.models import Pack, Sound
-from utils.forms import filename_has_valid_extension, is_mp3_audio
+from utils.forms import filename_has_valid_extension, is_mp3_audio, is_vs_audio, validates_vs_audio
 from django.utils.translation import gettext
 from utils.tags import clean_and_split_tags, validate_normalized_tags
 
@@ -896,9 +896,7 @@ class EditSoundDescriptionSerializer(serializers.Serializer):
 
 
 class UploadAndDescribeAudioFileSerializer(serializers.Serializer):
-    audiofile = serializers.FileField(
-        max_length=100, allow_empty_file=False, help_text="Required. Must be in .wav, .aif, .flac, .ogg or .mp3 format."
-    )
+    audiofile = serializers.FileField(max_length=100, allow_empty_file=False)
     name = serializers.CharField(
         max_length=512,
         required=False,
@@ -938,6 +936,13 @@ class UploadAndDescribeAudioFileSerializer(serializers.Serializer):
         required=False,
     )
 
+    def get_fields(self):
+        fields = super().get_fields()
+        fields["audiofile"].help_text = gettext("Accepted audio formats: %(formats)s.") % {
+            "formats": ", ".join(f".{extension}" for extension in settings.ALLOWED_AUDIOFILE_EXTENSIONS),
+        }
+        return fields
+
     def is_providing_description(self, attrs):
         if (
             "name" in attrs
@@ -951,6 +956,14 @@ class UploadAndDescribeAudioFileSerializer(serializers.Serializer):
         return False
 
     def validate_audiofile(self, value):
+        if validates_vs_audio():
+            from utils.vs_audio import MAX_AUDIO_UPLOAD
+
+            if value.size > MAX_AUDIO_UPLOAD:
+                raise serializers.ValidationError(gettext("Up to 200 MB per audio file."))
+            if is_vs_audio(value):
+                return value
+            raise serializers.ValidationError(gettext("Uploaded file format not supported or not an audio file."))
         if settings.ALLOWED_AUDIOFILE_EXTENSIONS == ["mp3"]:
             if filename_has_valid_extension(str(value)) and is_mp3_audio(value):
                 return value

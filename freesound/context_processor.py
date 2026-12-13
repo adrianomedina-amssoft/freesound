@@ -33,6 +33,7 @@ def context_extra(request):
     # Add extra "global" context that we can use in templates
     tvars = {
         "request": request,
+        "prefer_ogg_preview": settings.ROOT_URLCONF == "deployment_urls",
     }
 
     # Determine if extra context needs to be computed (this will allways be true expect for most of api calls and embeds)

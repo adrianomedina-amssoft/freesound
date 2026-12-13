@@ -7,6 +7,8 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
@@ -16,12 +18,32 @@ from sounds import vs_r2
 from sounds.models import Pack, VSExport, VSExportRequest
 from sounds.vs_exports import clean_exports, reserve_cache_space
 from sounds.vs_release import verify_release_objects
+from utils.test_helpers import create_user_and_sounds
 
 
 class R2MediaTests(SimpleTestCase):
     def setUp(self):
         self.factory = RequestFactory()
         self.metadata = {"ContentLength": 100, "ETag": '"current"'}
+
+    @patch("accounts.views.copy_uploaded_file_to_mirror_locations")
+    @patch("accounts.views.tasks.process_before_description.delay")
+    @patch("sounds.vs_r2.store_original")
+    @override_settings(ALLOWED_AUDIOFILE_EXTENSIONS=["mp3"])
+    def test_upload_stays_on_local_disk_until_catalog_publication(self, store, process, mirror):
+        from accounts.views import handle_uploaded_file
+
+        with TemporaryDirectory() as directory, override_settings(UPLOADS_PATH=directory):
+            path = Path(directory) / "42" / "test.mp3"
+            for enabled in ("0", "1"):
+                store.reset_mock()
+                with self.subTest(stage_uploads=enabled), patch.dict(
+                    os.environ, {"FREEVS_R2_ENABLED": "1", "FREEVS_R2_STAGE_UPLOADS": enabled}
+                ):
+                    self.assertTrue(handle_uploaded_file(42, SimpleUploadedFile("test.mp3", b"test audio")))
+                    self.assertEqual(path.read_bytes(), b"test audio")
+                    self.assertEqual(store.call_count, int(enabled))
+                    process.assert_called_with(audio_file_path=str(path))
 
     @patch.dict(os.environ, {"FREEVS_R2_BUCKET": "catalog", "FREEVS_R2_ACCELERATE": "1"})
     @patch("sounds.vs_r2.client")
@@ -78,6 +100,44 @@ class R2MediaTests(SimpleTestCase):
         }
         with self.assertRaisesRegex(CommandError, "preview/5/0.flac"):
             verify_release_objects(release, inventory)
+
+
+@override_settings(ROOT_URLCONF="deployment_urls")
+class R2PreviewRefreshTests(TestCase):
+    fixtures = ["licenses"]
+
+    def setUp(self):
+        _, packs, sounds = create_user_and_sounds(
+            num_sounds=1, num_packs=1, type="mp3", processing_state="OK", moderation_state="OK",
+        )
+        self.pack = packs[0]
+        self.sound = sounds[0]
+        self.pack.vs_r2_release = {
+            "prefix": "release",
+            "manifest": {
+                "version": "a" * 32, "duration": 8, "seconds": 8, "gain": 1, "chunks": 1,
+                "stems": [{"id": self.sound.pk, "label": "Baixo"}],
+            },
+            "tracks": [{
+                "id": self.sound.pk, "md5": self.sound.md5, "crc": self.sound.crc, "size": self.sound.filesize,
+            }],
+        }
+        self.pack.save(update_fields=["vs_r2_release"])
+
+    @patch("sounds.vs_r2.original_paths", side_effect=FileNotFoundError)
+    @patch("sounds.management.commands.build_vs_preview.Command.build_remote")
+    def test_displays_only_does_not_open_originals(self, build_remote, original_paths):
+        call_command("build_vs_preview", self.pack.pk, displays_only=True)
+        original_paths.assert_not_called()
+        build_remote.assert_called_once()
+
+    @patch("sounds.vs_r2.original_paths", side_effect=FileNotFoundError)
+    def test_mix_only_requires_full_refresh_when_an_original_changes(self, original_paths):
+        self.sound.filesize += 2
+        self.sound.save(update_fields=["filesize"])
+        with self.assertRaisesRegex(CommandError, "Rebuild the full preview"):
+            call_command("build_vs_preview", self.pack.pk, mix_only=True)
+        original_paths.assert_not_called()
 
 
 @override_settings(VS_EXPORT_ENABLED=True, ROOT_URLCONF="deployment_urls")

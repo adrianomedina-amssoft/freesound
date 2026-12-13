@@ -21,7 +21,7 @@
           body: new URLSearchParams({ pack: intent.pack, export: intent.exportId }),
         } : { cache: 'no-store' });
         if (intent?.exportId && response.status === 404 && current === sequence) {
-          const message = tr("This cached ZIP is no longer available. Prepare the MP3 export again.");
+          const message = tr("This cached ZIP is no longer available. Prepare the VS export again.");
           if (intent.link.href === intent.href) {
             intent.link.hidden = true;
             intent.link.removeAttribute('href');

@@ -16,6 +16,7 @@ from redis.exceptions import RedisError
 from sounds.models import Pack, Sound, VSDownloadQueueItem, VSExportRequest
 from sounds.multitrack import manifest_for
 from sounds.vs_original import original_archive
+from utils.vs_audio import CONTENT_TYPES
 
 
 def items_for(user):
@@ -24,12 +25,14 @@ def items_for(user):
     ).order_by("pk")
 
 
-def has_mp3_originals(pack):
+def has_supported_originals(pack):
     manifest = manifest_for(pack)
     if not manifest:
         return False
     sounds = Sound.public.filter(pack=pack).select_related("user", "license").in_bulk()
-    if set(sounds) != {stem["id"] for stem in manifest["stems"]} or any(sound.type != "mp3" for sound in sounds.values()):
+    if set(sounds) != {stem["id"] for stem in manifest["stems"]} or any(
+        sound.type not in CONTENT_TYPES for sound in sounds.values()
+    ):
         return False
     if pack.vs_r2_release:
         return True
@@ -46,7 +49,7 @@ def valid_items(user):
                 job, _ = current_job(item.pack_id, item.export_id)
                 if current_state(job, now) != "ready":
                     continue
-            elif not has_mp3_originals(item.pack):
+            elif not has_supported_originals(item.pack):
                 continue
         except Http404:
             continue
@@ -138,7 +141,7 @@ def queue(request):
             if (current_state(export, now) != "ready"
                     or not VSExportRequest.objects.filter(user=request.user, export=export).exists()):
                 raise Http404
-        elif not has_mp3_originals(pack):
+        elif not has_supported_originals(pack):
             raise Http404
         if not any(item.pack_id == pack.pk and item.export_id == getattr(export, "pk", None) for item in valid):
             if len(valid) >= 5:

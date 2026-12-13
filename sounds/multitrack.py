@@ -20,6 +20,7 @@ from django.utils.text import slugify
 from django.utils import timezone
 from django.utils.translation import gettext
 from django.views.decorators.http import require_POST, require_safe
+from utils.vs_audio import mix_filename, segment_extension
 
 from comments.forms import CommentForm
 from follow import follow_utils
@@ -45,6 +46,8 @@ def manifest_for(pack):
     if not isinstance(manifest, dict) or not isinstance(manifest.get("version"), str):
         return None
     if not re.fullmatch(r"[0-9a-f]{32}", manifest["version"]):
+        return None
+    if manifest.get("preview_codec") not in (None, "opus"):
         return None
     for key in ("duration", "seconds", "gain"):
         value = manifest.get(key)
@@ -81,7 +84,7 @@ def vs_cards(packs):
         if manifest := manifest_for(pack):
             version = manifest["version"]
             release = pack.vs_r2_release
-            ready = bool(release) or (preview_root() / str(pack.pk) / version / "mix.mp3").is_file()
+            ready = bool(release) or (preview_root() / str(pack.pk) / version / mix_filename(manifest)).is_file()
             has_cover = (bool(release["cover"]) if release
                          else (preview_root() / str(pack.pk) / "cover.jpg").is_file())
             cards.append({
@@ -93,6 +96,7 @@ def vs_cards(packs):
                 "title": pack.name.partition(" — ")[0],
                 "artist": pack.name.partition(" — ")[2],
                 "mix": reverse("vs-mix", args=[pack.pk, version]) if ready else "",
+                "mix_is_opus": manifest.get("preview_codec") == "opus",
                 "seconds": manifest["duration"],
                 "wave": reverse("vs-mix-display", args=[pack.pk, version, "wave.png"])
                         if release or (preview_root() / str(pack.pk) / version / "wave.png").is_file() else "",
@@ -323,14 +327,15 @@ def legacy_catalog(request):
 
 
 @require_safe
-def mix(request, pack_id, version, display="mix.mp3"):
-    content_types = {"mix.mp3": "audio/mpeg", "wave.png": "image/png", "spectrum.jpg": "image/jpeg",
-                     "cover.jpg": "image/jpeg"}
-    if display not in content_types:
-        raise Http404
+def mix(request, pack_id, version, display=None):
+    content_types = {"mix.mp3": "audio/mpeg", "mix.ogg": "audio/ogg", "wave.png": "image/png",
+                     "spectrum.jpg": "image/jpeg", "cover.jpg": "image/jpeg"}
     pack = Pack.objects.filter(pk=pack_id, is_deleted=False).first()
     manifest = manifest_for(pack) if pack else None
     if not manifest or version != manifest["version"]:
+        raise Http404
+    display = display or mix_filename(manifest)
+    if display not in content_types:
         raise Http404
     if prefix := vs_r2.prefix_for(pack, version):
         key = pack.vs_r2_release.get("assets", {}).get(display, f"{prefix}/preview/{display}")
@@ -356,14 +361,16 @@ def preview(request, pack_id, version, sound_id, chunk):
         raise Http404
     if sound_id not in {stem["id"] for stem in manifest["stems"]}:
         raise Http404
+    extension = segment_extension(manifest)
+    content_type = "audio/ogg" if extension == "ogg" else "audio/flac"
     if prefix := vs_r2.prefix_for(pack, version):
         if pack.vs_r2_release:
             sound_id = next(track["source_id"] for track in pack.vs_r2_release["tracks"] if track["id"] == sound_id)
-        return vs_r2.object_response(request, f"{prefix}/preview/{sound_id}/{chunk}.flac", "audio/flac")
-    relative = f"{pack_id}/{version}/{sound_id}/{chunk}.flac"
+        return vs_r2.object_response(request, f"{prefix}/preview/{sound_id}/{chunk}.{extension}", content_type)
+    relative = f"{pack_id}/{version}/{sound_id}/{chunk}.{extension}"
     if not (preview_root() / relative).is_file():
         raise Http404
-    response = HttpResponse(content_type="audio/flac")
+    response = HttpResponse(content_type=content_type)
     response["X-Accel-Redirect"] = f"/secret/multitrack/{relative}"
     response["Cache-Control"] = "no-store"
     return response

@@ -3436,6 +3436,9 @@ msgstr "Carregar novos arquivos de som"
 msgid "Uploaded file format not supported or not an audio file."
 msgstr "O formato do arquivo enviado não é compatível ou não é um arquivo de áudio."
 
+msgid "Accepted audio formats: %(formats)s."
+msgstr "Formatos de áudio aceitos: %(formats)s."
+
 msgid "Uploaded sounds"
 msgstr "Sons enviados"
 
@@ -5123,10 +5126,10 @@ msgstr "A exportação com ajuste de tom está indisponível para este VS."
 msgid "The export queue is full. Try again later."
 msgstr "A fila de exportação está cheia. Tente novamente mais tarde."
 
-msgid "Could not prepare the MP3 export. Try again."
+msgid "Could not prepare the VS export. Try again."
 msgstr "Não foi possível preparar a exportação em MP3. Tente novamente."
 
-msgid "Prepare MP3 export"
+msgid "Prepare VS export"
 msgstr "Preparar exportação em MP3"
 
 msgid "My VS downloads"
@@ -5150,8 +5153,8 @@ msgstr "Restaurar tom original"
 msgid "Pitch preview unavailable in this browser."
 msgstr "A prévia com ajuste de tom está indisponível neste navegador."
 
-msgid "Download MP3 (%(pitch)s semitones)"
-msgstr "Baixar MP3 (%(pitch)s semitons)"
+msgid "Download ZIP (%(pitch)s semitones)"
+msgstr "Baixar ZIP (%(pitch)s semitons)"
 
 msgid "%(pitch)s semitones"
 msgstr "%(pitch)s semitons"
@@ -5168,13 +5171,13 @@ msgstr "Preparando faixas"
 msgid "Ready to download"
 msgstr "Pronto para baixar"
 
-msgid "MP3 export failed. Try again."
+msgid "VS export failed. Try again."
 msgstr "A exportação em MP3 falhou. Tente novamente."
 
-msgid "MP3 export expired. Try again."
+msgid "VS export expired. Try again."
 msgstr "A exportação em MP3 expirou. Tente novamente."
 
-msgid "Could not check MP3 export. Try again."
+msgid "Could not check VS export. Try again."
 msgstr "Não foi possível consultar a exportação em MP3. Tente novamente."
 
 msgid "You already have an export in progress."
@@ -5203,3 +5206,75 @@ msgstr "Cole??es que ajudo a manter"
 
 msgid "Download each selected VS from its own page."
 msgstr "Baixe os VS selecionados pela página de cada VS."
+
+msgid "Import a VS ZIP"
+msgstr "Importar ZIP de VS"
+
+msgid "Up to 2 GB per ZIP, 4 GB after extraction and 200 MB per track."
+msgstr "Até 2 GB por ZIP, 4 GB após a extração e 200 MB por faixa."
+
+msgid "Uploading ZIP…"
+msgstr "Enviando ZIP…"
+
+msgid "Waiting for validation"
+msgstr "Aguardando validação"
+
+msgid "Validating ZIP and audio tracks…"
+msgstr "Validando o ZIP e as faixas de áudio…"
+
+msgid "Tracks ready to describe"
+msgstr "Faixas prontas para descrição"
+
+msgid "Import canceled or expired."
+msgstr "Importação cancelada ou expirada."
+
+msgid "Could not import the ZIP."
+msgstr "Não foi possível importar o ZIP."
+
+msgid "The ZIP did not finish validation in time."
+msgstr "A validação do ZIP não terminou dentro do prazo."
+
+msgid "The ZIP exceeds a size or track count limit."
+msgstr "O ZIP ultrapassa um limite de tamanho ou de quantidade de faixas."
+
+msgid "The ZIP contains an unsupported file or folder."
+msgstr "O ZIP contém um arquivo ou pasta fora dos formatos aceitos."
+
+msgid "Too many entries or an invalid ZIP index."
+msgstr "O ZIP tem entradas demais ou um índice inválido."
+
+msgid "The ZIP has missing, invalid or unsupported audio."
+msgstr "O ZIP está sem áudio ou contém áudio inválido ou incompatível."
+
+msgid "Two tracks in the ZIP have the same name."
+msgstr "Duas faixas do ZIP têm o mesmo nome."
+
+msgid "There is not enough temporary storage to import this ZIP."
+msgstr "Não há espaço temporário suficiente para importar este ZIP."
+
+msgid "Some parts could not be confirmed. Try sending the ZIP again."
+msgstr "Algumas partes não foram confirmadas. Tente enviar o ZIP novamente."
+
+msgid "The import queue is full or your account already has an active import."
+msgstr "A fila está cheia ou sua conta já tem uma importação em andamento."
+
+msgid "Choose the same ZIP to restart the transfer, or cancel this import."
+msgstr "Escolha o mesmo ZIP para reiniciar o envio ou cancele a importação."
+
+msgid "Choose a VS ZIP"
+msgstr "Escolher um ZIP de VS"
+
+msgid "Send ZIP"
+msgstr "Enviar ZIP"
+
+msgid "Cancel import"
+msgstr "Cancelar importação"
+
+msgid "ZIP transfer progress"
+msgstr "Progresso do envio do ZIP"
+
+msgid "Notes included in the ZIP"
+msgstr "Notas incluídas no ZIP"
+
+msgid "Up to 200 MB per audio file."
+msgstr "Até 200 MB por arquivo de áudio."

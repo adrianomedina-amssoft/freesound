@@ -17,9 +17,13 @@
 # Authors:
 #     See AUTHORS file.
 #
+import json
+import math
 import re
 import subprocess
 from os import fspath
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from django import forms
 from django.conf import settings
@@ -28,10 +32,83 @@ from django.core.exceptions import ValidationError
 
 from utils.tags import clean_and_split_tags, validate_normalized_tags
 from utils.text import clean_html, is_shouting
+from utils.vs_audio import MAX_AUDIO_UPLOAD
 
 
 def filename_has_valid_extension(filename):
     return "." in filename and filename.rsplit(".", 1)[-1].lower() in settings.ALLOWED_AUDIOFILE_EXTENSIONS
+
+
+def validates_vs_audio():
+    return getattr(settings, "VS_VALIDATE_AUDIO_UPLOADS", False)
+
+
+def is_vs_audio(source, *, import_check=False):
+    filename = getattr(source, "name", source)
+    if not filename_has_valid_extension(str(filename)):
+        return False
+    extension = Path(filename).suffix.lower().removeprefix(".")
+    container = {"mp3": "mp3", "wav": "wav", "aiff": "aiff", "aif": "aiff", "m4a": "mov", "flac": "flac"}.get(extension)
+    if container is None:
+        return False
+
+    def probe(path):
+        if Path(path).stat().st_size > MAX_AUDIO_UPLOAD:
+            return False
+        result = subprocess.run([
+            "ffprobe", "-v", "error", "-max_alloc", "67108864", "-protocol_whitelist", "file",
+            "-format_whitelist", container, "-read_intervals", "%+#16", "-show_packets", "-show_streams",
+            "-show_entries", "packet=stream_index:stream=index,codec_type,codec_name,sample_rate,channels,duration:"
+                             "stream_disposition=attached_pic:format=duration",
+            "-of", "json", "-i", str(path),
+        ], capture_output=True, timeout=15, check=True)
+        data = json.loads(result.stdout)
+        streams = data.get("streams", [])
+        audio = [stream for stream in streams if stream.get("codec_type") == "audio"]
+        if len(audio) != 1 or any(
+            stream.get("codec_type") == "video" and not stream.get("disposition", {}).get("attached_pic")
+            for stream in streams
+        ):
+            return False
+        if not any(packet["stream_index"] == audio[0]["index"] for packet in data.get("packets", [])):
+            return False
+        codec = audio[0].get("codec_name", "")
+        expected = {"mp3": "mp3", "mov": "aac", "flac": "flac"}.get(container)
+        if not (codec == expected if expected else codec.startswith("pcm_")):
+            return False
+        if import_check:
+            stream = audio[0]
+            duration = float(stream.get("duration") or data.get("format", {}).get("duration", "nan"))
+            if (not math.isfinite(duration) or not 0 < duration <= 1800
+                    or not 1 <= int(stream.get("channels", 0)) <= 8
+                    or not 1 <= int(stream.get("sample_rate", 0)) <= 192000):
+                return False
+            subprocess.run([
+                "ffmpeg", "-nostdin", "-v", "error", "-xerror", "-max_alloc", "67108864",
+                "-protocol_whitelist", "file", "-format_whitelist", container, "-threads", "1",
+                "-i", str(path), "-map", "0:a:0", "-t", "1", "-f", "null", "-",
+            ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15, check=True)
+        return True
+
+    try:
+        temporary_path = getattr(source, "temporary_file_path", None)
+        if temporary_path:
+            return probe(temporary_path())
+        if not hasattr(source, "chunks"):
+            return probe(source)
+        if source.size > MAX_AUDIO_UPLOAD:
+            return False
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "audio"
+            try:
+                with path.open("wb") as target:
+                    for block in source.chunks():
+                        target.write(block)
+                return probe(path)
+            finally:
+                source.seek(0)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return False
 
 
 def is_mp3_audio(source):

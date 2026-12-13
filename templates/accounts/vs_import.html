@@ -1,0 +1,34 @@
+{% load i18n %}
+<section class="w-100 v-spacing-4" aria-labelledby="vs-import-title">
+    <h4 id="vs-import-title">{% translate "Import a VS ZIP" %}</h4>
+    <p>{% translate "Up to 2 GB per ZIP, 4 GB after extraction and 200 MB per track." %}</p>
+    <form data-vs-import data-start="{% url 'vs-import-start' %}"
+          data-uploading="{% translate 'Uploading ZIP…' %}"
+          data-queued="{% translate 'Waiting for validation' %}"
+          data-processing="{% translate 'Validating ZIP and audio tracks…' %}"
+          data-ready="{% translate 'Tracks ready to describe' %}"
+          data-canceled="{% translate 'Import canceled or expired.' %}"
+          data-failed="{% translate 'Could not import the ZIP.' %}"
+          data-timeout="{% translate 'The ZIP did not finish validation in time.' %}"
+          data-size="{% translate 'The ZIP exceeds a size or track count limit.' %}"
+          data-entry="{% translate 'The ZIP contains an unsupported file or folder.' %}"
+          data-index="{% translate 'Too many entries or an invalid ZIP index.' %}"
+          data-audio="{% translate 'The ZIP has missing, invalid or unsupported audio.' %}"
+          data-duplicate="{% translate 'Two tracks in the ZIP have the same name.' %}"
+          data-disk="{% translate 'There is not enough temporary storage to import this ZIP.' %}"
+          data-parts="{% translate 'Some parts could not be confirmed. Try sending the ZIP again.' %}"
+          data-busy="{% translate 'The import queue is full or your account already has an active import.' %}"
+          data-reselect="{% translate 'Choose the same ZIP to restart the transfer, or cancel this import.' %}">
+        {% csrf_token %}
+        <input type="file" accept=".zip,application/zip" aria-label="{% translate 'Choose a VS ZIP' %}" required>
+        <button class="btn-primary" type="submit">{% translate "Send ZIP" %}</button>
+        <button class="btn-secondary" type="button" data-cancel hidden>{% translate "Cancel import" %}</button>
+        <p data-status role="status" class="v-spacing-top-1"></p>
+        <progress data-progress max="100" value="0" aria-label="{% translate 'ZIP transfer progress' %}" hidden></progress>
+        <a data-describe hidden href="{% url 'accounts-manage-sounds' 'pending_description' %}">{% translate "Describe sounds" %}</a>
+        <details data-notes hidden>
+            <summary>{% translate "Notes included in the ZIP" %}</summary>
+            <pre class="text-grey"></pre>
+        </details>
+    </form>
+</section>

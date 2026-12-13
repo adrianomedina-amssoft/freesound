@@ -92,6 +92,7 @@ from utils.pagination import PreSlicedCountProvidedPaginator
 from utils.search import escape_lucene_phrase_value
 from utils.search_logging import archive_search
 from utils.tags import clean_and_split_tags
+from utils.vs_audio import CONTENT_TYPES
 
 from .apiv2_utils import (
     DownloadAPIView,
@@ -509,7 +510,9 @@ class DownloadSound(DownloadAPIView):
             if vs_edge.enabled(request.user):
                 return Response({"download": reverse("apiv2-pack-download", args=[sound.pack_id])}, status=409)
             disposition = content_disposition_header(True, sound_friendly_filename)
-            remote_response = vs_r2.object_response(request, key, "audio/mpeg", disposition=disposition)
+            remote_response = vs_r2.object_response(
+                request, key, CONTENT_TYPES.get(sound.type, "application/octet-stream"), disposition=disposition,
+            )
             if remote_response.status_code >= 400:
                 return remote_response
             remote_response["Content-Disposition"] = disposition
@@ -893,8 +896,9 @@ class PendingUploads(OauthRequiredAPIView):
         api_logger.info(self.log_message("pending_uploads"))
 
         # Look for sounds pending description
-        file_structure, files = generate_tree(self.user.profile.locations()["uploads_dir"])
-        pending_description = [file_instance.name for file_id, file_instance in files.items()]
+        uploads = self.user.profile.locations()["uploads_dir"]
+        _, files = generate_tree(uploads)
+        pending_description = [os.path.relpath(file.full_path, uploads) for file in files.values()]
 
         # Look for sounds pending processing
         qs = Sound.objects.filter(user=self.user).exclude(processing_state="OK").exclude(moderation_state="OK")
@@ -948,8 +952,9 @@ class DescribeSound(WriteRequiredGenericAPIView):
 
     def post(self, request, *args, **kwargs):
         api_logger.info(self.log_message("describe_sound"))
-        file_structure, files = generate_tree(self.user.profile.locations()["uploads_dir"])
-        filenames = [file_instance.name for file_id, file_instance in files.items()]
+        uploads = self.user.profile.locations()["uploads_dir"]
+        _, files = generate_tree(uploads)
+        filenames = {os.path.relpath(file.full_path, uploads): file for file in files.values()}
         serializer = SoundDescriptionSerializer(data=request.data, context={"not_yet_described_audio_files": filenames})
         if serializer.is_valid():
             if not settings.ALLOW_WRITE_WHEN_SESSION_BASED_AUTHENTICATION and self.auth_method_name == "Session":
@@ -968,11 +973,10 @@ class DescribeSound(WriteRequiredGenericAPIView):
                 if self.auth_method_name == "OAuth2":
                     apiv2_client = request.auth.application.apiv2_client
                 sound_fields = serializer.data.copy()
-                sound_fields["name"] = sound_fields.get("name") or sound_fields["upload_filename"]
+                source = filenames[sound_fields["upload_filename"]]
+                sound_fields["name"] = sound_fields.get("name") or source.name
                 sound_fields["tags"] = clean_and_split_tags(sound_fields["tags"])
-                sound_fields["dest_path"] = os.path.join(
-                    self.user.profile.locations()["uploads_dir"], sound_fields["upload_filename"]
-                )
+                sound_fields["dest_path"] = source.full_path
                 sound = utils.sound_upload.create_sound(self.user, sound_fields, apiv2_client=apiv2_client)
                 return Response(
                     data={

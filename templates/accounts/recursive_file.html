@@ -1,11 +1,17 @@
 {% load filefunctions %}
-{% comment %}The BW version of this template does not implement the "recursive" mode as we never use it in Freesound{% endcomment %}
 {% if file.children %}
+    {% if file.name %}<h6 class="v-spacing-top-1">{{ file.name }}</h6>{% endif %}
     <div class="row">
     {% for child in file.children %}
+        {% if child.is_dir %}
+        <div class="col-12">
+            {% show_file child non_recursive=True %}
+        </div>
+        {% else %}
         <div class="col-sm-6">
             <label for="{{child.id}}"><input class="bw-checkbox" type="checkbox" id="{{ child.id }}" name="{{ child.id }}">{{child.name}}</label>
         </div>
+        {% endif %}
     {% endfor %}
     </div>
 {% endif %}

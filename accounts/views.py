@@ -918,6 +918,9 @@ def sounds_pending_description_helper(request, file_structure, files):
                         os.remove(files[f].full_path)
                         utils.sound_upload.clean_processing_before_describe_files(files[f].full_path)
                         remove_uploaded_file_from_mirror_locations(files[f].full_path)
+                        utils.sound_upload.remove_empty_import_folder(
+                            files[f].full_path, request.user.profile.locations()["uploads_dir"],
+                        )
                     except OSError as e:
                         if e.errno == errno.ENOENT:
                             upload_logger.info("Failed to remove file %s", str(e))
@@ -1552,7 +1555,9 @@ def handle_uploaded_file(user_id, f):
 
     from sounds import vs_r2
 
-    if vs_r2.enabled() and settings.ALLOWED_AUDIOFILE_EXTENSIONS == ["mp3"]:
+    if vs_r2.stage_uploads() and (
+        getattr(settings, "VS_VALIDATE_AUDIO_UPLOADS", False) or settings.ALLOWED_AUDIOFILE_EXTENSIONS == ["mp3"]
+    ):
         try:
             vs_r2.store_original(dest_path.decode())
         except Exception:
@@ -1575,6 +1580,9 @@ def handle_uploaded_file(user_id, f):
 
 @login_required
 def upload(request):
+    from sounds.vs_import import can_import
+    from utils.vs_audio import MAX_AUDIO_UPLOAD
+
     form = UploadFileForm()
     successes = 0
     errors = []
@@ -1599,10 +1607,14 @@ def upload(request):
         "lossless_file_extensions": [
             ext for ext in settings.ALLOWED_AUDIOFILE_EXTENSIONS if ext not in settings.LOSSY_FILE_EXTENSIONS
         ],
-        "lossy_file_extensions": settings.LOSSY_FILE_EXTENSIONS,
+        "lossy_file_extensions": [
+            ext for ext in settings.ALLOWED_AUDIOFILE_EXTENSIONS if ext in settings.LOSSY_FILE_EXTENSIONS
+        ],
         "all_file_extensions": settings.ALLOWED_AUDIOFILE_EXTENSIONS,
         "mp3_only": settings.ALLOWED_AUDIOFILE_EXTENSIONS == ["mp3"],
         "uploads_enabled": settings.UPLOAD_AND_DESCRIPTION_ENABLED,
+        "vs_archive_enabled": can_import(request.user),
+        "max_audio_bytes": MAX_AUDIO_UPLOAD if getattr(settings, "VS_VALIDATE_AUDIO_UPLOADS", False) else 0,
     }
     return render(request, "accounts/upload.html", tvars)
 

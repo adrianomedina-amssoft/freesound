@@ -29,6 +29,7 @@ from sounds import vs_r2
 from sounds.models import Pack, PackDownload, PackDownloadSound, Sound, VSDownloadQueueItem, VSExport, VSExportRequest
 from sounds.multitrack import archive_track_names, detail_url, manifest_for
 from utils.download_limit import DownloadType, count_download_and_set_sentinel, new_download_blocked
+from utils.vs_audio import CONTENT_TYPES, aac_timeline_filter
 
 logger = logging.getLogger(__name__)
 GIB = 1024**3
@@ -62,16 +63,17 @@ def source_snapshot(pack, semitones):
     sounds = Sound.public.filter(pack=pack).select_related("user", "license").in_bulk()
     if set(sounds) != {stem["id"] for stem in manifest["stems"]}:
         raise Http404
-    if any(sound.type != "mp3" for sound in sounds.values()):
+    if any(sound.type not in CONTENT_TYPES for sound in sounds.values()):
         raise Http404
     if any(sound.license.abbreviation not in {"cc0", "by", "by-nc"} for sound in sounds.values()):
         raise Http404
-    names = archive_track_names(pack, manifest, sounds, extension="mp3")
+    names = archive_track_names(pack, manifest, sounds)
     source = [
         (pk, label["label"], sounds[pk].crc, sounds[pk].filesize, sounds[pk].license_id, names[pk])
         for label in manifest["stems"] for pk in [label["id"]]
     ]
-    key = hashlib.sha256(json.dumps(["mp3-cbr320-v2", pack.pk, pack.name, pack.description,
+    profile = "mp3-cbr320-v2" if all(sound.type == "mp3" for sound in sounds.values()) else "original-formats-v1"
+    key = hashlib.sha256(json.dumps([profile, pack.pk, pack.name, pack.description,
                                     manifest["version"], semitones, source]).encode()).hexdigest()
     return key, manifest, sounds, names
 
@@ -168,7 +170,7 @@ def create_export(request, pack_id):
                     job.state = state
                     job.save(update_fields=["r2_key", "state", "updated"])
             except (BotoCoreError, ClientError):
-                return JsonResponse({"message": gettext("Could not prepare the MP3 export. Try again.")}, status=503)
+                return JsonResponse({"message": gettext("Could not prepare the VS export. Try again.")}, status=503)
         requests = VSExportRequest.objects.filter(user=request.user)
         if job and (state == "ready" or (
             state in {"queued", "processing"} and requests.filter(export=job).exists()
@@ -185,7 +187,7 @@ def create_export(request, pack_id):
             return JsonResponse({"message": gettext("The export queue is full. Try again later.")}, status=429)
         if job:
             if job.r2_key and not expire_cache_entry(job, export_root(), now):
-                return JsonResponse({"message": gettext("Could not prepare the MP3 export. Try again.")}, status=503)
+                return JsonResponse({"message": gettext("Could not prepare the VS export. Try again.")}, status=503)
             VSExportRequest.objects.filter(export=job).delete()
             VSDownloadQueueItem.objects.filter(export=job).delete()
         job, _ = VSExport.objects.update_or_create(
@@ -199,7 +201,7 @@ def create_export(request, pack_id):
     except Exception:
         logger.exception("Could not enqueue VS export %s", job.pk)
         VSExport.objects.filter(pk=job.pk, state="queued", updated=job.updated).update(state="failed")
-        return JsonResponse({"message": gettext("Could not prepare the MP3 export. Try again.")}, status=503)
+        return JsonResponse({"message": gettext("Could not prepare the VS export. Try again.")}, status=503)
     return job_json(job)
 
 
@@ -237,7 +239,7 @@ def export_download(request, pack_id, job_id):
     from sounds import vs_edge
 
     if vs_edge.enabled(request.user):
-        name = f"{Path(job.pack.friendly_filename()).stem} {job.semitones:+d} semitons MP3.zip"
+        name = f"{Path(job.pack.friendly_filename()).stem} {job.semitones:+d} semitons.zip"
         return vs_edge.offer(request, job.pack, job.r2_key, name, job)
 
     if response := vs_download_queue.dispatch(request, job.pack, job):
@@ -246,7 +248,7 @@ def export_download(request, pack_id, job_id):
     now = timezone.now()
     if current_state(job, now) != "ready":
         raise Http404
-    filename = f"{Path(job.pack.friendly_filename()).stem} {job.semitones:+d} semitons MP3.zip"
+    filename = f"{Path(job.pack.friendly_filename()).stem} {job.semitones:+d} semitons.zip"
     disposition = content_disposition_header(True, filename)
     if job.r2_key:
         try:
@@ -417,18 +419,26 @@ def render_export(job_id, queued_at=None):
 
 def build_export(job, manifest, sounds, names, root, originals):
     job_id = job.pk
+    store_in_r2 = vs_r2.enabled() and os.environ.get("FREEVS_R2_STORE_EXPORTS") != "0"
     sources = {pk: probe(str(path)) for pk, path in originals.items()}
     copied = {stem["id"] for stem in manifest["stems"] if stem["label"].strip().casefold() in {"clique", "guia"}}
     archive_bytes = {}
     scratch_bytes = {}
     for pk, (rate, channels, duration) in sources.items():
+        audio_type = sounds[pk].type
+        if audio_type in {"mp3", "m4a"}:
+            bytes_per_second = 40000
+        elif audio_type in {"wav", "aiff"}:
+            bytes_per_second = rate * channels * 3
+        else:
+            bytes_per_second = rate * channels * 4
         archive_bytes[pk] = (sounds[pk].filesize if pk in copied
-                             else max(sounds[pk].filesize, int((duration + 1) * 40000))) + 1024
+                             else int((duration + 1) * bytes_per_second)) + 1024
         scratch_bytes[pk] = 0 if pk in copied else int(rate * channels * (duration + 1) * 11)
     estimate = sum(archive_bytes.values())
     required = estimate + max(scratch_bytes.values())
     volume = shutil.disk_usage(root)
-    if vs_r2.enabled():
+    if store_in_r2:
         fits = volume.free >= required + minimum_free_bytes(volume.total)
     else:
         fits = reserve_cache_space(root, estimate, required, replacing=job.key, evict=False)
@@ -446,33 +456,41 @@ def build_export(job, manifest, sounds, names, root, originals):
                 if volume.free < minimum_free_bytes(volume.total) + archive_bytes[pk] + scratch_bytes[pk]:
                     raise ExportStorageFull
                 original = str(originals[pk])
-                decoded, shifted, encoded = (work / name for name in ("decoded.wav", "shifted.wav", "track.mp3"))
+                audio_type = sounds[pk].type
+                decoded, shifted, encoded = work / "decoded.wav", work / "shifted.wav", work / f"track.{audio_type}"
                 if pk in copied:
                     archive.write(original, names[pk])
                 else:
-                    trim = legacy_mp3_trim(original, sources[pk][0])
-                    ffmpeg("-i", original, "-map", "0:a:0", "-af", f"atrim=start_sample={trim}",
+                    trim = legacy_mp3_trim(original, sources[pk][0]) if audio_type == "mp3" else 0
+                    timeline = aac_timeline_filter(original) if audio_type == "m4a" else f"atrim=start_sample={trim}"
+                    ffmpeg("-i", original, "-map", "0:a:0", "-af", timeline,
                            "-c:a", "pcm_s24le", decoded)
                     rate, channels, duration = probe(decoded)
                     frames = round(rate * duration)
                     run("rubberband", "--no-threads", "--pitch", str(job.semitones), str(decoded), str(shifted))
                     if abs(probe(shifted)[2] - duration) > 0.05:
                         raise ValueError("Unexpected shifted duration")
-                    ffmpeg("-i", shifted, "-af", f"apad,atrim=end_sample={frames}",
-                           "-ar", rate if rate in {32000, 44100, 48000} else 44100,
-                           "-ac", channels, "-c:a", "libmp3lame", "-b:a", "320k", "-write_xing", "1", encoded)
+                    options = {
+                        "mp3": ("-ar", rate if rate in {32000, 44100, 48000} else 44100,
+                                "-c:a", "libmp3lame", "-b:a", "320k", "-write_xing", "1"),
+                        "m4a": ("-c:a", "aac", "-b:a", "256k"),
+                        "wav": ("-c:a", "pcm_s24le"),
+                        "aiff": ("-c:a", "pcm_s24be"),
+                        "flac": ("-c:a", "flac", "-sample_fmt", "s32", "-bits_per_raw_sample", "24"),
+                    }[audio_type]
+                    ffmpeg("-i", shifted, "-af", f"apad,atrim=end_sample={frames}", "-ac", channels, *options, encoded)
                     archive.write(encoded, names[pk])
                 VSExport.objects.filter(pk=job.pk).update(tracks_done=number, tracks_total=len(manifest["stems"]))
                 for path in (decoded, shifted, encoded):
                     path.unlink(missing_ok=True)
         with ZipFile(target) as archive:
             if archive.testzip() is not None or len(archive.namelist()) != len(sounds) + 1:
-                raise ValueError("Invalid MP3 archive")
+                raise ValueError("Invalid VS archive")
         job.pack.refresh_from_db()
         actual_size = target.stat().st_size
         if source_snapshot(job.pack, job.semitones)[0] != job.key or actual_size > 2 * GIB:
             raise ValueError("Export sources or size changed")
-        if vs_r2.enabled():
+        if store_in_r2:
             namespace = os.environ["FREEVS_R2_EXPORT_NAMESPACE"]
             digest = vs_r2.checksum(target)
             key = f"vs-exports/{namespace}/{job.key}/{digest}.zip"

@@ -6,7 +6,7 @@
     </a>
                 {% if card.mix %}
                 <div class="bw-player" data-size="{% if card.wave and card.spectrum %}small{% else %}minimal{% endif %}"
-                     data-vs-preview="true" data-mp3="{{ card.mix }}" data-title="{{ card.pack.name }}"
+                     data-vs-preview="true" {% if card.mix_is_opus %}data-ogg="{{ card.mix }}"{% else %}data-mp3="{{ card.mix }}"{% endif %} data-title="{{ card.pack.name }}"
                      data-duration="{{ card.seconds|unlocalize }}" data-waveform="{{ card.wave }}" data-spectrum="{{ card.spectrum }}"
                      data-collection="false" data-bookmark="false" data-similar-sounds="false" data-remix-group="false"></div>
                 {% endif %}

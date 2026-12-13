@@ -1,5 +1,7 @@
 import os
 
+from utils.vs_audio import UPLOAD_EXTENSIONS
+
 ALLOWED_HOSTS = ["freevs.com.br", "localhost"]
 CSRF_TRUSTED_ORIGINS = ["https://freevs.com.br"]
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
@@ -28,7 +30,9 @@ else:
 ROOT_URLCONF = "deployment_urls"
 
 BUILD_DOWNLOAD_ZIP_IN_DJANGO = True
-ALLOWED_AUDIOFILE_EXTENSIONS = ["mp3"]
+ALLOWED_AUDIOFILE_EXTENSIONS = UPLOAD_EXTENSIONS
+VS_VALIDATE_AUDIO_UPLOADS = True
+VS_IMPORT_STORAGE = "r2" if os.environ.get("FREEVS_R2_IMPORT_ENABLED") == "1" else ""
 
 _recaptcha_site = os.environ.get("FREEVS_RECAPTCHA_SITE_KEY")
 _recaptcha_secret = os.environ.get("FREEVS_RECAPTCHA_SECRET_KEY")
