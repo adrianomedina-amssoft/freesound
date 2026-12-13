@@ -431,6 +431,8 @@ def download_collection(request, collection):
         response = download_sounds(licenses_url, licenses_content, sounds_list, collection.download_filename)
     except FileNotFoundError:
         return download_unavailable(request)
+    if response.status_code >= 400:
+        return response
     if count_download_and_set_sentinel(request, DownloadType.COLLECTION, collection.id):
         cd = CollectionDownload.objects.create(user=request.user, collection=collection)
         cds = []

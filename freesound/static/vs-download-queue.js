@@ -33,10 +33,12 @@
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.message);
         let ready = false;
+        let availableAt = null;
         if (data.items.length) {
           const slot = await fetch(queue.dataset.slot, { cache: 'no-store' });
           ready = slot.ok && !slot.redirected;
           if (!ready && slot.status !== 429) throw new Error();
+          if (slot.status === 429) availableAt = (await slot.json().catch(() => ({}))).availableAt;
         }
         if (current !== sequence) return;
         const nextRendered = JSON.stringify([data.items, ready]);
@@ -57,7 +59,8 @@
           return row;
         }));
         rendered = nextRendered;
-        const message = data.items.length ? ready ? tr("Next ZIP ready to download.") : tr("Waiting for the current download to finish.") : '';
+        const message = availableAt ? tr("Next download available at") + " " + new Date(availableAt).toLocaleString(document.documentElement.lang)
+          : data.items.length ? ready ? tr("Next ZIP ready to download.") : tr("Waiting for the current download to finish.") : '';
         if (status.textContent !== message) status.textContent = message;
         if (intent && ready && new URL(data.items[0].url, location.href).pathname === intent.path) {
           location.assign(data.items[0].url);

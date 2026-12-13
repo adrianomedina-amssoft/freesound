@@ -501,11 +501,13 @@ class DownloadSound(DownloadAPIView):
         except Sound.DoesNotExist:
             raise NotFoundException(resource=self)
         from django.utils.http import content_disposition_header
-        from sounds import vs_r2
+        from sounds import vs_edge, vs_r2
 
         sound_path, sound_friendly_filename, sound_sendfile_url = prepare_sendfile_arguments_for_sound_download(sound)
         remote_response = None
         if key := vs_r2.track_key(sound):
+            if vs_edge.enabled(request.user):
+                return Response({"download": reverse("apiv2-pack-download", args=[sound.pack_id])}, status=409)
             disposition = content_disposition_header(True, sound_friendly_filename)
             remote_response = vs_r2.object_response(request, key, "audio/mpeg", disposition=disposition)
             if remote_response.status_code >= 400:
@@ -728,6 +730,9 @@ class DownloadPack(DownloadAPIView):
                 raise NotFoundException(resource=self)
             release = pack.vs_r2_release
             key = release.get("archive", f'{release["prefix"]}/original.zip')
+            from sounds import vs_edge
+            if vs_edge.enabled(request.user) and request.method == "GET":
+                return vs_edge.offer(request, pack, key, pack.friendly_filename())
             if response := vs_download_queue.dispatch(request, pack, original_key=key):
                 return response
             disposition = content_disposition_header(True, pack.friendly_filename())

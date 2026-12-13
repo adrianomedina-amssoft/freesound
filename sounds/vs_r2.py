@@ -3,6 +3,7 @@ import mimetypes
 import os
 import re
 import shutil
+import zlib
 from contextlib import contextmanager
 from functools import lru_cache
 from pathlib import Path
@@ -13,6 +14,7 @@ import boto3
 from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 from django.http import FileResponse, Http404, HttpResponse
+from django.utils.http import http_date
 
 
 def enabled():
@@ -47,6 +49,19 @@ def client():
 
 def bucket():
     return os.environ["FREEVS_R2_BUCKET"]
+
+
+def object_metadata(key):
+    try:
+        return client().head_object(Bucket=bucket(), Key=key)
+    except ClientError as error:
+        if error.response["ResponseMetadata"]["HTTPStatusCode"] != 404:
+            raise
+        return None
+
+
+def matches_source(track, sound):
+    return (track["md5"], track["crc"], track["size"]) == (sound.md5, sound.crc, sound.filesize)
 
 
 def track_key(sound):
@@ -98,7 +113,7 @@ def original_paths(pack, sounds, directory=None):
         paths = {}
         for track in release["tracks"]:
             pk = track["id"]
-            if pk not in sounds:
+            if pk not in sounds or not matches_source(track, sounds[pk]):
                 continue
             path = Path(scratch) / f"{pk}.mp3"
             key = track.get("key") or f'{release["prefix"]}/{track["original"]}'
@@ -108,35 +123,69 @@ def original_paths(pack, sounds, directory=None):
             paths[pk] = path
         for pk, sound in sounds.items():
             if pk not in paths:
-                paths[pk] = Path(sound.locations("path"))
+                source = Path(sound.locations("path"))
+                crc = 0
+                size = 0
+                with source.open("rb") as stream:
+                    for block in iter(lambda: stream.read(1024 * 1024), b""):
+                        size += len(block)
+                        crc = zlib.crc32(block, crc)
+                if (f"{crc:08x}", size) != (sound.crc, sound.filesize):
+                    raise ValueError(f"Replacement original differs from the metadata for sound {pk}")
+                paths[pk] = source
         yield paths
 
 
+def requested_range(request, metadata):
+    """Return a single normalized range, or None for a full response."""
+    if request.method != "GET":
+        return None
+    value = request.headers.get("If-Range")
+    if value:
+        modified = metadata.get("LastModified")
+        if value != metadata.get("ETag") and (not modified or value != http_date(modified.timestamp())):
+            return None
+    match = re.fullmatch(r"bytes=([0-9]{0,20})-([0-9]{0,20})", request.headers.get("Range", ""))
+    if not match or not any(match.groups()):
+        return None
+    low, high = match.groups()
+    size = metadata["ContentLength"]
+    start = int(low) if low else max(0, size - int(high))
+    end = min(int(high), size - 1) if low and high else size - 1
+    if start >= size or start > end:
+        raise ValueError("Unsatisfiable byte range.")
+    return f"bytes={start}-{end}"
+
+
 def object_response(request, key, content_type, *, disposition=None):
-    params = {"Bucket": os.environ["FREEVS_R2_BUCKET"], "Key": key}
-    if disposition and request.method == "GET" and os.environ.get("FREEVS_R2_ACCELERATE") == "1":
-        try:
-            client().head_object(**params)
-        except ClientError as error:
-            if error.response["ResponseMetadata"]["HTTPStatusCode"] == 404:
-                raise Http404 from error
-            return HttpResponse(status=502)
-        except BotoCoreError:
-            return HttpResponse(status=502)
-        signed = urlsplit(client().generate_presigned_url(
-            "get_object", Params={**params, "ResponseContentDisposition": disposition}, ExpiresIn=60,
-        ))
-        response = HttpResponse(content_type=content_type)
-        response["X-Accel-Redirect"] = f"/secret/r2/{signed.hostname}{signed.path}?{signed.query}"
-        response["Cache-Control"] = "private, no-store"
-        return response
-    requested_range = request.headers.get("Range", "")
-    if (request.method != "HEAD" and not request.headers.get("If-Range")
-            and re.fullmatch(r"bytes=(?:[0-9]+-[0-9]*|-[0-9]+)", requested_range)):
-        params["Range"] = requested_range
+    params = {"Bucket": bucket(), "Key": key}
+    accelerate = disposition and request.method == "GET" and os.environ.get("FREEVS_R2_ACCELERATE") == "1"
+    metadata = None
     try:
+        if accelerate or request.method == "HEAD" or request.headers.get("Range"):
+            metadata = object_metadata(key)
+            if metadata is None:
+                raise Http404
+            try:
+                byte_range = requested_range(request, metadata)
+            except ValueError:
+                response = HttpResponse(status=416)
+                response["Content-Range"] = f'bytes */{metadata["ContentLength"]}'
+                response["Cache-Control"] = "private, no-store"
+                return response
+            if accelerate:
+                signed = urlsplit(client().generate_presigned_url(
+                    "get_object", Params={**params, "ResponseContentDisposition": disposition}, ExpiresIn=60,
+                ))
+                selector = byte_range.removeprefix("bytes=") if byte_range else "full"
+                response = HttpResponse(content_type=content_type)
+                response["X-Accel-Redirect"] = f"/secret/r2/{selector}/{signed.hostname}{signed.path}?{signed.query}"
+                response["Cache-Control"] = "private, no-store"
+                return response
+            if byte_range:
+                params["Range"] = byte_range
         if request.method == "HEAD":
-            obj = client().head_object(**params)
+            obj = metadata
             response = HttpResponse(content_type=content_type)
         else:
             obj = client().get_object(**params)
@@ -153,6 +202,10 @@ def object_response(request, key, content_type, *, disposition=None):
     response["Content-Length"] = obj["ContentLength"]
     response["Accept-Ranges"] = "bytes"
     response["Cache-Control"] = "private, no-store"
+    if "ETag" in obj:
+        response["ETag"] = obj["ETag"]
+    if "LastModified" in obj:
+        response["Last-Modified"] = http_date(obj["LastModified"].timestamp())
     if "ContentRange" in obj:
         response["Content-Range"] = obj["ContentRange"]
     return response

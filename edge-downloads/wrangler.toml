@@ -1,0 +1,20 @@
+name = "free-vs-downloads"
+main = "worker.mjs"
+compatibility_date = "2026-12-13"
+workers_dev = false
+routes = [{ pattern = "downloads.freevs.com.br", custom_domain = true }]
+
+[vars]
+DJANGO_ORIGIN = "https://vs.amssoft.com.br"
+
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "free-vs"
+
+[[durable_objects.bindings]]
+name = "ACCOUNTS"
+class_name = "Account"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Account"]

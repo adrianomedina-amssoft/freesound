@@ -160,6 +160,15 @@ def create_export(request, pack_id):
         job = VSExport.objects.filter(key=key).select_for_update(no_key=True).first()
         now = timezone.now()
         state = current_state(job, now) if job else None
+        if job and state == "ready" and job.r2_key:
+            try:
+                if vs_r2.object_metadata(job.r2_key) is None:
+                    state = "failed"
+                    job.r2_key = ""
+                    job.state = state
+                    job.save(update_fields=["r2_key", "state", "updated"])
+            except (BotoCoreError, ClientError):
+                return JsonResponse({"message": gettext("Could not prepare the MP3 export. Try again.")}, status=503)
         requests = VSExportRequest.objects.filter(user=request.user)
         if job and (state == "ready" or (
             state in {"queued", "processing"} and requests.filter(export=job).exists()
@@ -225,6 +234,11 @@ def export_download(request, pack_id, job_id):
         from utils.download_limit import download_limit_reached_response
         return download_limit_reached_response(request)
     from sounds import vs_download_queue
+    from sounds import vs_edge
+
+    if vs_edge.enabled(request.user):
+        name = f"{Path(job.pack.friendly_filename()).stem} {job.semitones:+d} semitons MP3.zip"
+        return vs_edge.offer(request, job.pack, job.r2_key, name, job)
 
     if response := vs_download_queue.dispatch(request, job.pack, job):
         return response
@@ -232,11 +246,16 @@ def export_download(request, pack_id, job_id):
     now = timezone.now()
     if current_state(job, now) != "ready":
         raise Http404
+    filename = f"{Path(job.pack.friendly_filename()).stem} {job.semitones:+d} semitons MP3.zip"
+    disposition = content_disposition_header(True, filename)
     if job.r2_key:
-        name = f"{Path(job.pack.friendly_filename()).stem} {job.semitones:+d} semitones MP3.zip"
-        response = vs_r2.object_response(
-            request, job.r2_key, "application/zip", disposition=content_disposition_header(True, name),
-        )
+        try:
+            response = vs_r2.object_response(request, job.r2_key, "application/zip", disposition=disposition)
+        except Http404:
+            job.state = "failed"
+            job.r2_key = ""
+            job.save(update_fields=["state", "r2_key", "updated"])
+            return HttpResponse(status=404, headers={"Cache-Control": "private, no-store"})
         if response.status_code >= 400:
             return response
     else:
@@ -251,8 +270,7 @@ def export_download(request, pack_id, job_id):
         PackDownloadSound.objects.bulk_create(
             [PackDownloadSound(pack_download=download, sound=sound, license_id=sound.license_id) for sound in sounds.values()]
         )
-    filename = f"{Path(job.pack.friendly_filename()).stem} {job.semitones:+d} semitons MP3.zip"
-    response["Content-Disposition"] = content_disposition_header(True, filename)
+    response["Content-Disposition"] = disposition
     response["Cache-Control"] = "private, no-store"
     return response
 
@@ -286,13 +304,14 @@ def expire_cache_entry(job, root, now):
     try:
         if job.r2_key:
             vs_r2.client().delete_object(Bucket=vs_r2.bucket(), Key=job.r2_key)
+            job.r2_key = ""
         (root / f"{job.key}.zip").unlink(missing_ok=True)
     except (OSError, BotoCoreError, ClientError):
         logger.warning("Could not remove cached VS export %s", job.pk, exc_info=True)
         return False
     job.state = "expired"
     job.updated = now
-    job.save(update_fields=["state", "updated"])
+    job.save(update_fields=["state", "updated", "r2_key"])
     return True
 
 
@@ -316,7 +335,7 @@ def clean_exports():
         job.save(update_fields=["cache_expires_at"])
     for job in ready.filter(cache_expires_at__lte=now).order_by("pk").select_for_update(no_key=True):
         expire_cache_entry(job, root, now)
-    ready_keys = set(ready.values_list("key", flat=True))
+    ready_keys = set(ready.filter(r2_key="").values_list("key", flat=True))
     for path in root.iterdir():
         if path.suffix == ".zip" and path.stem in ready_keys:
             continue
@@ -329,7 +348,11 @@ def clean_exports():
                 shutil.rmtree(path)
             else:
                 path.unlink(missing_ok=True)
-    VSExport.objects.exclude(state="ready").filter(updated__lt=cutoff).delete()
+    stale = VSExport.objects.exclude(state="ready").filter(updated__lt=cutoff)
+    for job in stale.exclude(r2_key="").select_for_update(no_key=True):
+        if expire_cache_entry(job, root, now):
+            job.delete()
+    stale.filter(r2_key="").delete()
     VSDownloadQueueItem.objects.filter(created__lt=cutoff).delete()
     reserve_cache_space(root, 0, 0, reclaim_partial=True)
 
@@ -354,7 +377,7 @@ def reserve_cache_space(root, archive_size, free_needed, *, replacing=None, evic
     if need <= 0:
         return True
     now = timezone.now()
-    candidates = list(VSExport.objects.filter(state="ready", key__in=files, updated__lt=now - NEW_FILE_GRACE).filter(
+    candidates = list(VSExport.objects.filter(state="ready", r2_key="", key__in=files, updated__lt=now - NEW_FILE_GRACE).filter(
         Q(last_downloaded_at__isnull=True) | Q(last_downloaded_at__lt=now - OLD_TTL)
     ).order_by(Coalesce("last_downloaded_at", "updated"), "pk").select_for_update(no_key=True))
     if sum(files[job.key] for job in candidates) < need and not reclaim_partial:
@@ -453,6 +476,7 @@ def build_export(job, manifest, sounds, names, root, originals):
             namespace = os.environ["FREEVS_R2_EXPORT_NAMESPACE"]
             digest = vs_r2.checksum(target)
             key = f"vs-exports/{namespace}/{job.key}/{digest}.zip"
+            VSExport.objects.filter(pk=job.pk).update(r2_key=key)
             vs_r2.upload_file(key, target, digest)
             job.r2_key = key
         with transaction.atomic():

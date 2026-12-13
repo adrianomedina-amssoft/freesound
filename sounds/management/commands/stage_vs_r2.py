@@ -6,7 +6,7 @@ from django.db import transaction
 
 from sounds.models import Pack, Sound
 from sounds.multitrack import manifest_for, preview_root
-from sounds.vs_original import original_archive
+from sounds.vs_original import original_archive, validate_original_archive
 from sounds.vs_release import activate_release, adopt_release, release_files, store_release, store_track_displays
 
 
@@ -45,11 +45,14 @@ class Command(BaseCommand):
         if not manifest:
             raise CommandError("A valid, active VS preview is required.")
         preview = preview_root() / str(pack_id)
-        archive, _, _ = original_archive(pack, manifest, sounds)
+        archive, names, credits = original_archive(pack, manifest, sounds)
         originals = {pk: Path(sound.locations("path")) for pk, sound in sounds.items()}
         active = preview / manifest["version"]
         if not active.is_dir() or not (active / "mix.mp3").is_file():
             raise CommandError("The active preview directory is incomplete.")
+        if not archive.is_file():
+            raise CommandError("The local original ZIP is missing.")
+        validate_original_archive(archive, names, credits, sounds)
         files = release_files(manifest, active, preview / "manifest.json", originals, archive, preview / "cover.jpg")
         release, inventory = store_release(manifest, files, sounds, upload=upload or activate)
         if activate:

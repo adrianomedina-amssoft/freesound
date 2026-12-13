@@ -56,6 +56,10 @@ def download_sounds(
     Returns:
         information of the wav files of the sounds and a text file with the license
     """
+    from sounds import vs_edge
+    if vs_edge.enabled() and any(sound.pack_id and sound.pack.vs_r2_release for sound in sounds_list):
+        return HttpResponse("Baixe os VS selecionados pela página de cada VS.", status=409)
+
     if getattr(settings, "BUILD_DOWNLOAD_ZIP_IN_DJANGO", False):
         from sounds import vs_r2
 

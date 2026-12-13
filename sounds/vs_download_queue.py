@@ -103,6 +103,9 @@ def mark_started(user, pack, export=None, *, original_key=None):
 @login_required
 @require_GET
 def slot(request):
+    from sounds import vs_edge
+    if vs_edge.enabled(request.user):
+        return vs_edge.slot(request.user.pk)
     response = HttpResponse()
     response["X-Accel-Redirect"] = f"/secret/vs-slot/{request.user.pk}"
     response["Cache-Control"] = "private, no-store"

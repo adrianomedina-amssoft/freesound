@@ -77,6 +77,7 @@ def adopt_release(prefix, sounds):
     targets = {sound.md5: sound for sound in sounds.values()}
     if len(targets) != len(tracks) or set(targets) != {track["md5"] for track in tracks}:
         raise CommandError("Local pack tracks do not match the R2 originals.")
+    verify_release_objects(release, json.loads(objects["inventory.json"]))
     ids = {}
     for track in tracks:
         sound = targets[track["md5"]]
@@ -91,6 +92,56 @@ def adopt_release(prefix, sounds):
     if "track_displays" in release:
         release["track_displays"] = {str(ids[int(pk)]): assets for pk, assets in release["track_displays"].items()}
     return release
+
+
+def verify_release_objects(release, inventory):
+    prefix = release["prefix"]
+    manifest = release["manifest"]
+    expected = {}
+
+    def include(name, key=None):
+        default_key = f"{prefix}/{name}"
+        if key is None or key == default_key:
+            if name not in inventory:
+                raise CommandError(f"Required object is absent from the R2 inventory: {name}")
+            expected[default_key] = inventory[name]
+        else:
+            match = re.fullmatch(r"vs-assets/([0-9a-f]{64})/[a-zA-Z0-9._-]+", key)
+            if not match:
+                raise CommandError("Invalid key for a replacement R2 asset.")
+            expected[key] = {"sha256": match.group(1)}
+
+    include("preview/manifest.json")
+    include("original.zip", release.get("archive"))
+    if release["cover"]:
+        include("cover.jpg", release["cover"])
+    for name in ("mix.mp3", "wave.png", "spectrum.jpg"):
+        include(f"preview/{name}", release.get("assets", {}).get(name))
+    for assets in release.get("track_displays", {}).values():
+        for name, key in assets.items():
+            include(name, key)
+    for track in release["tracks"]:
+        source = track["original"]
+        entry = inventory.get(source)
+        if not entry or (entry["sha256"], entry["size"]) != (track["sha256"], track["size"]):
+            raise CommandError("An original track differs from the R2 inventory.")
+        original_key = f"vs-originals/{entry['sha256']}.mp3"
+        if track.get("key", original_key) != original_key:
+            raise CommandError("Invalid key for an R2 original track.")
+        expected[track.get("key", f"{prefix}/{source}")] = entry
+        for chunk in range(manifest["chunks"]):
+            include(f'preview/{track["source_id"]}/{chunk}.flac')
+
+    def verify(key, entry):
+        remote = vs_r2.object_metadata(key)
+        if (not remote or remote["Metadata"].get("sha256") != entry["sha256"]
+                or ("size" in entry and remote["ContentLength"] != entry["size"])):
+            raise CommandError(f"R2 object is missing or failed verification: {key}")
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        results = [pool.submit(verify, key, entry) for key, entry in expected.items()]
+        for result in results:
+            result.result()
 
 
 def activate_release(pack, release):

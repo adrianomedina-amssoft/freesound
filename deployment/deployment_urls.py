@@ -23,10 +23,11 @@ def upload_preview(request, user_id, digest, filename):
     response["X-Accel-Redirect"] = f"/secret/upload-previews/{user_id}/{digest}/{filename}"
     return response
 
-from sounds import vs_download_queue, vs_exports
+from sounds import vs_download_queue, vs_edge, vs_exports
 
 urlpatterns = [
     path("vs/download-queue/", vs_download_queue.queue, name="vs-download-queue"),
+    path("vs/internal/edge-download/", vs_edge.control),
     path("vs/download-queue/slot/", vs_download_queue.slot, name="vs-download-slot"),
     path("vs/my-exports/", vs_exports.user_exports, name="vs-user-exports"),
     path("vs/<int:pack_id>/exports/", vs_exports.create_export, name="vs-export-create"),

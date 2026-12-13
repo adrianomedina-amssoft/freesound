@@ -375,10 +375,13 @@ def sound_download(request, username, sound_id):
     if sound.user.username.lower() != username.lower():
         raise Http404
 
+    from sounds import vs_edge, vs_r2
+    if vs_edge.enabled(request.user) and vs_r2.track_key(sound):
+        from sounds.multitrack import detail_url
+        return HttpResponseRedirect(detail_url(sound.pack, "#download"))
+
     if new_download_blocked(request, DownloadType.SOUND, sound_id):
         return download_limit_reached_response(request)
-    from sounds import vs_r2
-
     remote_response = None
     if key := vs_r2.track_key(sound):
         from django.utils.http import content_disposition_header
@@ -468,6 +471,9 @@ def pack_download(request, username, pack_id):
         prefix = prefix_for(pack, manifest["version"])
         remote_key = pack.vs_r2_release.get("archive", f"{prefix}/original.zip") if prefix else None
         archive_key = remote_key if remote_key else target.stem
+        from sounds import vs_edge
+        if vs_edge.enabled(request.user) and request.method == "GET":
+            return vs_edge.offer(request, pack, remote_key, pack.friendly_filename())
         if not prefix and not target.is_file():
             return download_unavailable(request)
 
