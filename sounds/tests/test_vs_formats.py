@@ -15,7 +15,7 @@ from django.urls import reverse
 from accounts.forms import validate_file_extension
 from apiv2.serializers import UploadAndDescribeAudioFileSerializer
 from sounds.models import License, Sound, VSExport
-from sounds.multitrack import manifest_for
+from sounds.multitrack import detail_url, manifest_for
 from sounds.vs_exports import GIB, build_export, ffmpeg, run, source_snapshot
 from sounds.vs_original import original_archive
 from sounds.vs_release import release_files, store_release
@@ -131,6 +131,37 @@ class VSFormatTests(TestCase):
             with self.assertRaisesMessage(CommandError, "equal decoded durations"):
                 call_command("build_vs_preview", pack.pk)
             self.assertIsNone(manifest_for(pack))
+
+    @patch("sounds.vs_r2.enabled", return_value=False)
+    def test_padding_extends_only_the_preview_and_survives_rebuilds(self, enabled):
+        with TemporaryDirectory() as directory, override_settings(DATA_PATH=directory, SOUNDS_PATH=directory):
+            pack, sounds, originals = self.prepare_pack(duration="9.3333", aac_duration="1.2")
+            short = next(sound for sound in sounds.values() if sound.type == "m4a")
+            short.duration = 1.2
+            short.save(update_fields=["duration"])
+            original_bytes = originals[short.pk].read_bytes()
+            call_command("build_vs_preview", pack.pk, pad_preview_tails=True)
+            manifest = manifest_for(pack)
+            self.assertIs(manifest["pad_preview_tails"], True)
+            self.assertEqual(manifest["chunks"], 2)
+            self.assertAlmostEqual(manifest["duration"], 9.3333, places=3)
+
+            output = Path(directory) / "multitrack" / str(pack.pk) / manifest["version"]
+            pcm = run("ffmpeg", "-v", "error", "-i", str(output / str(short.pk) / "1.ogg"),
+                      "-ar", "24000", "-ac", "2", "-f", "s16le", "pipe:1")
+            self.assertEqual(pcm, bytes(8 * 24000 * 4))
+            archive, names, _ = original_archive(pack, manifest, sounds)
+            with ZipFile(archive) as zip_file:
+                self.assertEqual(zip_file.read(names[short.pk]), original_bytes)
+            page = self.client.get(detail_url(pack))
+            width = 100 * short.duration / manifest["duration"]
+            self.assertContains(page, f'style="width: {width:.3f}%;"')
+
+            call_command("build_vs_preview", pack.pk)
+            rebuilt = manifest_for(pack)
+            self.assertIs(rebuilt["pad_preview_tails"], True)
+            self.assertEqual(rebuilt["duration"], manifest["duration"])
+            self.assertEqual(originals[short.pk].read_bytes(), original_bytes)
 
     def test_api_upload_help_lists_only_configured_formats(self):
         help_text = UploadAndDescribeAudioFileSerializer().fields["audiofile"].help_text

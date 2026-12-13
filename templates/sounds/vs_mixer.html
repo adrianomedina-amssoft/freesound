@@ -49,7 +49,7 @@
         <li class="vs-stem" id="vs-stem-{{ stem.id }}">
             <span class="vs-stem__label">{% include "sounds/vs_stem_icon.html" %} {{ stem.label }}</span>
             <button type="button" class="vs-stem__wave" data-wave-seek aria-label="{% blocktranslate with instrument=stem.label %}Seek in the waveform for {{ instrument }}{% endblocktranslate %}">
-                {% if stem.wave %}<img src="{{ stem.wave }}" loading="lazy" alt="">{% endif %}
+                {% if stem.wave %}<img src="{{ stem.wave }}" loading="lazy" alt=""{% if stem.wave_width %} style="width: {{ stem.wave_width }}%;"{% endif %}>{% endif %}
                 <span class="vs-stem__head" aria-hidden="true"></span>
             </button>
             <span class="vs-stem__controls">

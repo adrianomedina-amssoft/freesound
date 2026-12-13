@@ -28,7 +28,15 @@ SEGMENT_SAMPLES = RATE * SECONDS
 MAX_END_DRIFT_SAMPLES = RATE // 500
 
 
-def encode_stem(sound, output, source_path=None):
+def encode_segment(path, pcm):
+    subprocess.run(
+        ["ffmpeg", "-nostdin", "-loglevel", "error", "-f", "s16le", "-ar", str(RATE), "-ac", "2",
+         "-i", "pipe:0", "-c:a", "libopus", "-b:a", "96k", "-fflags", "+bitexact", str(path)],
+        input=pcm, check=True,
+    )
+
+
+def encode_stem(sound, output, source_path=None, *, pad_tails=False):
     directory = output / str(sound.pk)
     directory.mkdir()
     total = 0
@@ -43,12 +51,9 @@ def encode_stem(sound, output, source_path=None):
         while pcm := source.stdout.read(SEGMENT_SAMPLES * FRAME_BYTES):
             total += len(pcm) // FRAME_BYTES
             peak = max(peak, max(abs(sample) for sample in memoryview(pcm).cast("h")))
-            subprocess.run(
-                ["ffmpeg", "-nostdin", "-loglevel", "error", "-f", "s16le", "-ar", str(RATE), "-ac", "2",
-                 "-i", "pipe:0", "-c:a", "libopus", "-b:a", "96k", "-fflags", "+bitexact",
-                 str(directory / f"{index}.ogg")],
-                input=pcm, check=True,
-            )
+            if pad_tails:
+                pcm = pcm.ljust(SEGMENT_SAMPLES * FRAME_BYTES, b"\0")
+            encode_segment(directory / f"{index}.ogg", pcm)
             index += 1
         if source.wait() or not total:
             raise CommandError(f"Could not decode sound {sound.pk}")
@@ -61,15 +66,25 @@ def encode_stem(sound, output, source_path=None):
     }
 
 
-def build_stems(sounds, output, version, originals=None):
+def build_stems(sounds, output, version, originals=None, *, pad_tails=False):
     with ThreadPoolExecutor(max_workers=4) as pool:
         stems = list(pool.map(lambda sound: encode_stem(
-            sound, output, originals[sound.pk] if originals else None,
+            sound, output, originals[sound.pk] if originals else None, pad_tails=pad_tails,
         ), sounds))
-    samples = min(stem["samples"] for stem in stems)
-    if max(stem["samples"] for stem in stems) - samples > MAX_END_DRIFT_SAMPLES:
+    shortest = min(stem["samples"] for stem in stems)
+    longest = max(stem["samples"] for stem in stems)
+    if not pad_tails and longest - shortest > MAX_END_DRIFT_SAMPLES:
         raise CommandError("Stems must have equal decoded durations to share a timeline.")
+    samples = longest if pad_tails else shortest
     chunks = (samples + SEGMENT_SAMPLES - 1) // SEGMENT_SAMPLES
+    if pad_tails and shortest <= (chunks - 1) * SEGMENT_SAMPLES:
+        with TemporaryDirectory(dir=output.parent) as temporary:
+            silence = Path(temporary) / "silence.ogg"
+            encode_segment(silence, bytes(SEGMENT_SAMPLES * FRAME_BYTES))
+            for stem in stems:
+                first_missing = (stem["samples"] + SEGMENT_SAMPLES - 1) // SEGMENT_SAMPLES
+                for index in range(first_missing, chunks):
+                    shutil.copyfile(silence, output / str(stem["id"]) / f"{index}.ogg")
     for stem in stems:
         if stem.pop("samples") > chunks * SEGMENT_SAMPLES:
             (output / str(stem["id"]) / f"{chunks}.ogg").unlink()
@@ -78,6 +93,7 @@ def build_stems(sounds, output, version, originals=None):
         "version": version, "preview_codec": "opus", "duration": samples / RATE,
         "seconds": SECONDS, "sample_rate": RATE, "chunks": chunks,
         "gain": min(1, 0.95 / peak) if peak else 1, "stems": stems,
+        **({"pad_preview_tails": True} if pad_tails else {}),
     }
 
 
@@ -93,8 +109,10 @@ def build_mix(sounds, manifest, directory, originals=None):
         filters.append(f"[{i}:a]{trim}aformat=sample_fmts=s16:sample_rates={RATE}:channel_layouts=stereo[a{i}]")
     sources = "".join(f"[a{i}]" for i in range(len(sounds)))
     samples = round(manifest["duration"] * RATE)
+    padding = "apad," if manifest.get("pad_preview_tails") else ""
     filters.append(
-        f"{sources}amix=inputs={len(sounds)}:normalize=0,atrim=end_sample={samples},volume={manifest['gain']}[mix]"
+        f"{sources}amix=inputs={len(sounds)}:normalize=0,{padding}atrim=end_sample={samples},"
+        f"volume={manifest['gain']}[mix]"
     )
     target = directory / mix_filename(manifest)
     temporary = directory / f"mix-{uuid4().hex}{target.suffix}"
@@ -132,6 +150,10 @@ class Command(BaseCommand):
         modes = parser.add_mutually_exclusive_group()
         modes.add_argument("--mix-only", action="store_true")
         modes.add_argument("--displays-only", action="store_true")
+        parser.add_argument(
+            "--pad-preview-tails", action="store_true",
+            help="For tracks verified to start together, pad shorter previews with silence without changing originals.",
+        )
 
     @transaction.atomic
     def handle(self, pack_id, **options):
@@ -140,9 +162,13 @@ class Command(BaseCommand):
         if not sounds:
             raise CommandError("Pack has no public sounds")
         sounds_by_id = {sound.pk: sound for sound in sounds}
+        active = manifest_for(pack)
+        pad_tails = options["pad_preview_tails"] or bool(active and active.get("pad_preview_tails"))
         manifest = None
         if options["mix_only"] or options["displays_only"]:
-            manifest = manifest_for(pack)
+            if options["pad_preview_tails"]:
+                raise CommandError("Padding requires rebuilding the full preview.")
+            manifest = active
             if not manifest:
                 raise CommandError("Pack has no current multitrack manifest")
         if vs_r2.enabled() or pack.vs_r2_release:
@@ -155,7 +181,7 @@ class Command(BaseCommand):
                 raise CommandError("Original tracks have changed. Rebuild the full preview.")
             sources = nullcontext() if options["displays_only"] else vs_r2.original_paths(pack, sounds_by_id)
             with sources as originals, TemporaryDirectory() as scratch:
-                self.build_remote(pack, sounds, sounds_by_id, originals, Path(scratch), options, manifest)
+                self.build_remote(pack, sounds, sounds_by_id, originals, Path(scratch), options, manifest, pad_tails)
             if not manifest:
                 request_cover_after_commit(pack)
             return
@@ -179,7 +205,7 @@ class Command(BaseCommand):
         temporary = directory / f"{version}.json"
         published = False
         try:
-            manifest = build_stems(sounds, output, version)
+            manifest = build_stems(sounds, output, version, pad_tails=pad_tails)
             build_mix(sounds, manifest, output)
             build_displays(output, output / mix_filename(manifest))
             archive = build_original_archive(pack, manifest, {sound.pk: sound for sound in sounds})
@@ -195,7 +221,7 @@ class Command(BaseCommand):
                 shutil.rmtree(output)
         self.stdout.write(f"Pack {pack_id}: {len(manifest['stems'])} stems, {manifest['chunks']} segments each")
 
-    def build_remote(self, pack, sounds, sounds_by_id, originals, work, options, manifest):
+    def build_remote(self, pack, sounds, sounds_by_id, originals, work, options, manifest, pad_tails):
         if manifest:
             assets = dict(pack.vs_r2_release.get("assets", {}))
             mix = work / mix_filename(manifest)
@@ -216,7 +242,7 @@ class Command(BaseCommand):
             return
         output = work / "preview"
         output.mkdir()
-        manifest = build_stems(sounds, output, None, originals)
+        manifest = build_stems(sounds, output, None, originals, pad_tails=pad_tails)
         build_mix(sounds, manifest, output, originals)
         build_displays(output, output / mix_filename(manifest))
         archive = build_original_archive(pack, manifest, sounds_by_id, originals, work / "original.zip")

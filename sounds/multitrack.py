@@ -168,6 +168,8 @@ def pack_details(request, card):
         stem["wave"] = sound.locations("display.wave.M.url") if sound else ""
         if "wave.png" in pack.vs_r2_release.get("track_displays", {}).get(str(stem["id"]), {}):
             stem["wave"] = reverse("vs-track-display", args=[pack.pk, manifest["version"], stem["id"], "wave.png"])
+        if 0 < sound.duration < manifest["duration"] - 0.002:
+            stem["wave_width"] = f'{100 * sound.duration / manifest["duration"]:.3f}'
         label = stem["label"].casefold()
         stem["icon"] = (
             "strings" if label.startswith(("guitarra", "violão", "baixo")) else
