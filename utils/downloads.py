@@ -31,6 +31,7 @@ from django.conf import settings
 from django.http import FileResponse, HttpResponse
 from django.shortcuts import render
 from django.utils import timezone
+from django.utils.translation import gettext
 
 if TYPE_CHECKING:
     from django.db.models import QuerySet
@@ -58,7 +59,7 @@ def download_sounds(
     """
     from sounds import vs_edge
     if vs_edge.enabled() and any(sound.pack_id and sound.pack.vs_r2_release for sound in sounds_list):
-        return HttpResponse("Baixe os VS selecionados pela página de cada VS.", status=409)
+        return HttpResponse(gettext("Download each selected VS from its own page."), status=409)
 
     if getattr(settings, "BUILD_DOWNLOAD_ZIP_IN_DJANGO", False):
         from sounds import vs_r2

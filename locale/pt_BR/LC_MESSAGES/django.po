@@ -5200,3 +5200,6 @@ msgstr "Quantidade de sons"
 
 msgid "Collections I maintain"
 msgstr "Cole??es que ajudo a manter"
+
+msgid "Download each selected VS from its own page."
+msgstr "Baixe os VS selecionados pela página de cada VS."

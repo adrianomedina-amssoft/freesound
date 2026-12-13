@@ -288,3 +288,6 @@ msgstr "Falhou"
 
 msgid "Open VS"
 msgstr "Abrir VS"
+
+msgid "Next download available at"
+msgstr "Próximo download disponível às"
