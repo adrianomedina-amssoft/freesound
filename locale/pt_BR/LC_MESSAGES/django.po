@@ -5278,3 +5278,19 @@ msgstr "Notas incluídas no ZIP"
 
 msgid "Up to 200 MB per audio file."
 msgstr "Até 200 MB por arquivo de áudio."
+
+
+msgid "VS cover"
+msgstr "Capa do VS"
+
+msgid "Save cover"
+msgstr "Salvar capa"
+
+msgid "Remove cover"
+msgstr "Remover capa"
+
+msgid "Edit VS cover"
+msgstr "Editar capa do VS"
+
+msgid "Choose a valid JPEG, PNG or WebP cover up to 5 MB."
+msgstr "Escolha uma capa JPEG, PNG ou WebP válida de até 5 MB."

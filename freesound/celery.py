@@ -54,6 +54,10 @@ def get_queues_task_counts():
 
 @app.on_after_finalize.connect
 def schedule_vs_export_cleanup(sender, **kwargs):
+    if os.environ.get("FREEVS_APPROVED_COVERS"):
+        sender.add_periodic_task(
+            86400.0, sender.signature("sounds.vs_covers.retry_uncovered_vs", queue="async_tasks_queue"),
+        )
     if getattr(settings, "VS_EXPORT_ENABLED", False):
         sender.add_periodic_task(3600.0, sender.signature("sounds.vs_exports.clean_exports", queue="vs_export_queue"))
     if getattr(settings, "VS_IMPORT_STORAGE", ""):

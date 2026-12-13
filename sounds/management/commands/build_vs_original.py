@@ -1,13 +1,9 @@
-from pathlib import Path
-from tempfile import TemporaryDirectory
-
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from sounds.models import Pack, Sound
 from sounds.multitrack import manifest_for
-from sounds.vs_original import build_original_archive, prune_original_archives
-from sounds import vs_r2
+from sounds.vs_original import build_original_archive, prune_original_archives, store_remote_archive
 from sounds.vs_release import activate_release
 
 
@@ -27,12 +23,8 @@ class Command(BaseCommand):
         if set(sounds) != {stem["id"] for stem in manifest["stems"]}:
             raise CommandError("The current VS tracks do not match the manifest.")
         if pack.vs_r2_release:
-            with vs_r2.original_paths(pack, sounds) as originals, TemporaryDirectory() as scratch:
-                target = build_original_archive(pack, manifest, sounds, originals, Path(scratch) / "original.zip")
-                digest = vs_r2.checksum(target)
-                key = f"vs-assets/{digest}/original.zip"
-                vs_r2.upload_file(key, target, digest)
-            activate_release(pack, {**pack.vs_r2_release, "archive": key})
+            release = store_remote_archive(pack, manifest, sounds, pack.vs_r2_release)
+            activate_release(pack, release)
             self.stdout.write(f"Pack {pack_id}: original ZIP ready in R2")
             return
         target = build_original_archive(pack, manifest, sounds)

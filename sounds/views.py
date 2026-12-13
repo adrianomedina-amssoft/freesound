@@ -910,11 +910,34 @@ def pack_edit(request, username, pack_id):
     if not (request.user.has_perm("pack.can_change") or pack.user == request.user):
         raise PermissionDenied
 
+    from django.core.management.base import CommandError
+    from sounds.multitrack import manifest_for
+    from sounds.vs_covers import MAX_BYTES, save_cover
+
+    can_edit_cover = pack.user_id == request.user.id and bool(manifest_for(pack))
+    if request.method == "POST" and request.POST.get("vs_cover_action") == "1":
+        with transaction.atomic():
+            locked = get_object_or_404(Pack.objects.select_for_update(), pk=pack.pk, is_deleted=False)
+            if locked.user_id != request.user.id or not manifest_for(locked):
+                raise PermissionDenied
+            image = request.FILES.get("vs_cover")
+            remove = request.POST.get("vs_cover_remove") == "1"
+            try:
+                if bool(image) == remove or (image and image.size > MAX_BYTES):
+                    raise CommandError("invalid cover")
+                save_cover(locked, image)
+            except CommandError:
+                messages.error(request, gettext_lazy("Choose a valid JPEG, PNG or WebP cover up to 5 MB."))
+        return HttpResponseRedirect(reverse("pack-edit", args=[pack.user.username, pack.pk]))
+
     if request.method == "POST":
         form = PackEditForm(request.POST, instance=pack, label_suffix="")
         if form.is_valid():
             try:
                 with transaction.atomic():
+                    locked = get_object_or_404(Pack.objects.select_for_update(), pk=pack.pk, is_deleted=False)
+                    if locked.user_id != pack.user_id:
+                        raise PermissionDenied
                     form.save()
                     pack.sounds.all().update(is_index_dirty=True)
             except IntegrityError:
@@ -928,6 +951,7 @@ def pack_edit(request, username, pack_id):
     sort_options, current_sort = resolve_sort(request)
     tvars = {
         "pack": pack,
+        "can_edit_cover": can_edit_cover,
         "form": form,
         "render_cards_url": reverse("pack-render-cards", args=[pack.user.username, pack.id]),
         "sort_options": sort_options,

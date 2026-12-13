@@ -2323,7 +2323,7 @@ class Pack(LicenseSummaryMixin, models.Model):
                 # Otherwise it could be that the pack was edited (e.g. the description was changed) after the last
                 # sound was added and we could be setting the date of the sound here
                 self.last_updated = sounds[0].created
-        self.save()
+        self.save(update_fields=["num_sounds", "last_updated"])
         self.invalidate_template_caches()
         invalidate_user_template_caches(self.user_id)
 

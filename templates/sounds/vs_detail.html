@@ -15,6 +15,9 @@
                 {% if mix_card.artist %}<p>{{ mix_card.artist }}</p>{% endif %}
                 <p>{{ mix_card.duration }} · {% blocktranslate count tracks=multitrack.stems|length %}{{ tracks }} track{% plural %}{{ tracks }} tracks{% endblocktranslate %}</p>
                 <a href="#download" class="bw-link--black">{% translate "Download" %}</a>
+                {% if request.user == pack.user %}
+                    <a class="bw-link--black" href="{% url 'pack-edit' pack.user.username pack.pk %}">{% translate "Edit VS cover" %}</a>
+                {% endif %}
             </div>
         </header>
         {% include "sounds/vs_mixer.html" with embedded=True %}

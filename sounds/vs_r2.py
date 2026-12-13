@@ -114,11 +114,11 @@ def store_original(path, digest=None):
 
 
 @contextmanager
-def original_paths(pack, sounds, directory=None):
-    if not pack.vs_r2_release:
+def original_paths(pack, sounds, directory=None, *, release=None):
+    release = pack.vs_r2_release if release is None else release
+    if not release:
         yield {pk: Path(sound.locations("path")) for pk, sound in sounds.items()}
         return
-    release = pack.vs_r2_release
     with TemporaryDirectory(dir=directory) as scratch:
         paths = {}
         for track in release["tracks"]:

@@ -173,7 +173,7 @@ class PackEditForm(ModelForm):
 
         if commit:
             pack.last_updated = now()
-            pack.save()
+            pack.save(update_fields=["name", "description", "last_updated"])
         for affected_pack in affected_packs:
             affected_pack.process()
         return pack

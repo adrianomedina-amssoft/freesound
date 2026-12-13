@@ -17,7 +17,18 @@
 <div class="row no-gutters">
     <div class="col-lg-8 offset-lg-2">
         <h2 class="v-spacing-3">{{ pack.name }}</h2>
+        {% if can_edit_cover %}
+            <form class="bw-form" method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                <input type="hidden" name="vs_cover_action" value="1">
+                <label for="vs-cover">{% translate "VS cover" %}</label>
+                <input id="vs-cover" type="file" name="vs_cover" accept="image/jpeg,image/png,image/webp">
+                <button type="submit" class="btn-primary">{% translate "Save cover" %}</button>
+                <button type="submit" class="btn-secondary" name="vs_cover_remove" value="1">{% translate "Remove cover" %}</button>
+            </form>
+        {% endif %}
         <form class="bw-form disable-on-submit do-not-submit-on-enter" method="post" novalidate>{% csrf_token %}
+
             {{ form.non_field_errors }}
             {{ form.name.errors }}
             {{ form.name.label_tag }}

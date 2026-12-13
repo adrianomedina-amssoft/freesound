@@ -1,4 +1,4 @@
-{% load absurl %}{{type}} downloaded from Freesound
+{% load absurl %}{{type}} downloaded from Free VS Gospel
 ----------------------------------------
 {# NOTE: an object can either be a pack of sounds or a bookmark category#}
 "{{ object.name }}"

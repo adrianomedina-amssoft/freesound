@@ -12,8 +12,9 @@ from django.db import transaction
 
 from sounds import vs_r2
 from sounds.models import Pack, Sound
+from sounds.vs_covers import request_cover_after_commit
 from sounds.multitrack import manifest_for, preview_root
-from sounds.vs_original import build_original_archive, prune_original_archives
+from sounds.vs_original import build_original_archive, original_archive, prune_original_archives
 from sounds.vs_release import activate_release, release_files, store_release, store_track_displays
 from utils.audioprocessing import get_sound_type
 from utils.audioprocessing.color_schemes import BEASTWHOOSH_COLOR_SCHEME
@@ -44,7 +45,8 @@ def encode_stem(sound, output, source_path=None):
             peak = max(peak, max(abs(sample) for sample in memoryview(pcm).cast("h")))
             subprocess.run(
                 ["ffmpeg", "-nostdin", "-loglevel", "error", "-f", "s16le", "-ar", str(RATE), "-ac", "2",
-                 "-i", "pipe:0", "-c:a", "libopus", "-b:a", "96k", str(directory / f"{index}.ogg")],
+                 "-i", "pipe:0", "-c:a", "libopus", "-b:a", "96k", "-fflags", "+bitexact",
+                 str(directory / f"{index}.ogg")],
                 input=pcm, check=True,
             )
             index += 1
@@ -100,19 +102,19 @@ def build_mix(sounds, manifest, directory, originals=None):
     try:
         subprocess.run(command + [
             "-filter_complex", ";".join(filters), "-map", "[mix]",
-            "-c:a", codec, "-b:a", "64k", str(temporary),
+            "-c:a", codec, "-b:a", "64k", "-fflags", "+bitexact", str(temporary),
         ], check=True)
         temporary.replace(target)
     finally:
         temporary.unlink(missing_ok=True)
 
 
-def build_displays(directory, manifest):
+def build_displays(directory, source):
     with TemporaryDirectory(dir=directory) as temporary:
         work = Path(temporary)
         pcm = work / "mix.wav"
         subprocess.run([
-            "ffmpeg", "-nostdin", "-loglevel", "error", "-i", str(directory / mix_filename(manifest)),
+            "ffmpeg", "-nostdin", "-loglevel", "error", "-i", str(source),
             "-c:a", "pcm_s16le", str(pcm),
         ], check=True)
         wave, spectrum = work / "wave.png", work / "spectrum.jpg"
@@ -154,6 +156,8 @@ class Command(BaseCommand):
             sources = nullcontext() if options["displays_only"] else vs_r2.original_paths(pack, sounds_by_id)
             with sources as originals, TemporaryDirectory() as scratch:
                 self.build_remote(pack, sounds, sounds_by_id, originals, Path(scratch), options, manifest)
+            if not manifest:
+                request_cover_after_commit(pack)
             return
         directory = preview_root() / str(pack_id)
         if manifest:
@@ -162,11 +166,11 @@ class Command(BaseCommand):
                 with TemporaryDirectory(dir=output) as staging:
                     work = Path(staging)
                     build_mix(sounds, manifest, work)
-                    build_displays(work, manifest)
+                    build_displays(work, work / mix_filename(manifest))
                     for name in (mix_filename(manifest), "wave.png", "spectrum.jpg"):
                         (work / name).replace(output / name)
             else:
-                build_displays(output, manifest)
+                build_displays(output, output / mix_filename(manifest))
             self.stdout.write(f"Pack {pack_id}: stereo displays ready")
             return
         version = uuid4().hex
@@ -177,7 +181,7 @@ class Command(BaseCommand):
         try:
             manifest = build_stems(sounds, output, version)
             build_mix(sounds, manifest, output)
-            build_displays(output, manifest)
+            build_displays(output, output / mix_filename(manifest))
             archive = build_original_archive(pack, manifest, {sound.pk: sound for sound in sounds})
             temporary.write_text(json.dumps(manifest), encoding="utf-8")
             temporary.replace(directory / "manifest.json")
@@ -200,7 +204,7 @@ class Command(BaseCommand):
             else:
                 key = assets.get(mix.name, f'{pack.vs_r2_release["prefix"]}/preview/{mix.name}')
                 vs_r2.client().download_file(vs_r2.bucket(), key, str(mix))
-            build_displays(work, manifest)
+            build_displays(work, mix)
             names = (mix.name, "wave.png", "spectrum.jpg") if options["mix_only"] else ("wave.png", "spectrum.jpg")
             for name in names:
                 path = work / name
@@ -212,17 +216,28 @@ class Command(BaseCommand):
             return
         output = work / "preview"
         output.mkdir()
-        manifest = build_stems(sounds, output, uuid4().hex, originals)
+        manifest = build_stems(sounds, output, None, originals)
         build_mix(sounds, manifest, output, originals)
-        build_displays(output, manifest)
+        build_displays(output, output / mix_filename(manifest))
         archive = build_original_archive(pack, manifest, sounds_by_id, originals, work / "original.zip")
-        manifest_path = work / "manifest.json"
-        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        archive_target, _, _ = original_archive(pack, manifest, sounds_by_id)
         cover = preview_root() / str(pack.pk) / "cover.jpg"
-        files = release_files(manifest, output, manifest_path, originals, archive, cover)
-        release, _ = store_release(manifest, files, sounds_by_id, shared_originals=True)
+        files = release_files(manifest, output, work / "manifest.json", originals, archive, cover)
+
+        def render_track(sound):
+            directory = work / f"display-{sound.pk}"
+            directory.mkdir()
+            build_displays(directory, originals[sound.pk])
+            return directory
+
+        displays = store_track_displays(sounds_by_id, pack.vs_r2_release, render=render_track)
+        release, _ = store_release(
+            manifest, files, sounds_by_id, shared_originals=True, archive_identity=archive_target.stem,
+            track_displays=displays,
+        )
         if pack.vs_r2_release:
             release["cover"] = pack.vs_r2_release["cover"]
-        release["track_displays"] = store_track_displays(sounds_by_id)
+            release["cover_source"] = pack.vs_r2_release.get("cover_source", "")
+            release["cover_disabled"] = pack.vs_r2_release.get("cover_disabled", False)
         activate_release(pack, release)
         self.stdout.write(f'Pack {pack.pk}: active R2 release {release["prefix"]}')

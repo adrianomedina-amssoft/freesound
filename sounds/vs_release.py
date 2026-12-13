@@ -11,13 +11,25 @@ from utils.audioprocessing import get_sound_type
 from utils.vs_audio import CONTENT_TYPES, mix_filename, segment_extension
 
 
-def store_release(manifest, files, sounds, upload=True, shared_originals=False):
+def store_release(
+    manifest, files, sounds, upload=True, shared_originals=False, *, archive_identity=None, track_displays=None,
+):
     manifest = {name: value for name, value in manifest.items() if name != "base"}
     inventory = {}
+    manifest_name = "preview/manifest.json"
     for name, path in sorted(files.items()):
+        if name == manifest_name and manifest["version"] is None:
+            continue
         if not path.is_file():
             raise CommandError(f"Missing VS file: {name}")
         inventory[name] = {"sha256": vs_r2.checksum(path), "size": path.stat().st_size}
+    if manifest["version"] is None:
+        # Identical media must resolve to the same prefix after an interrupted upload.
+        version_seed = json.dumps([manifest, inventory], sort_keys=True).encode()
+        manifest["version"] = hashlib.sha256(version_seed).hexdigest()[:32]
+        manifest_data = json.dumps(manifest, sort_keys=True).encode()
+        files[manifest_name].write_bytes(manifest_data)
+        inventory[manifest_name] = {"sha256": hashlib.sha256(manifest_data).hexdigest(), "size": len(manifest_data)}
     encoded = json.dumps(inventory, sort_keys=True).encode()
     tracks = []
     for index, stem in enumerate(manifest["stems"], 1):
@@ -33,6 +45,10 @@ def store_release(manifest, files, sounds, upload=True, shared_originals=False):
         "prefix": prefix, "manifest": manifest, "tracks": tracks,
         "cover": f"{prefix}/cover.jpg" if "cover.jpg" in inventory else "",
     }
+    if archive_identity:
+        release["archive_identity"] = archive_identity
+    if track_displays:
+        release["track_displays"] = track_displays
     if upload:
         with ThreadPoolExecutor(max_workers=8) as pool:
             originals = {track["original"]: track for track in tracks} if shared_originals else {}
@@ -160,12 +176,25 @@ def activate_release(pack, release):
     pack.save(update_fields=["vs_r2_release"])
 
 
-def store_track_displays(sounds):
+def store_track_displays(sounds, previous=None, *, render=None):
+    previous = previous or {}
+    previous_tracks = {track["id"]: track for track in previous.get("tracks", [])}
+    previous_displays = previous.get("track_displays", {})
     tracks = {}
     for pk, sound in sounds.items():
-        assets = {}
-        for name, location in (("wave.png", "display.wave.M.path"), ("spectrum.jpg", "display.spectral.M.path")):
-            path = Path(sound.locations(location))
+        old_track = previous_tracks.get(pk)
+        changed = old_track is not None and not vs_r2.matches_source(old_track, sound)
+        assets = dict(previous_displays.get(str(pk), {})) if old_track and not changed else {}
+        paths = {
+            "wave.png": Path(sound.locations("display.wave.M.path")),
+            "spectrum.jpg": Path(sound.locations("display.spectral.M.path")),
+        }
+        if changed and render is None:
+            raise CommandError(f"Original track {pk} changed. Rebuild the full preview.")
+        if render and (changed or any(name not in assets and not path.is_file() for name, path in paths.items())):
+            directory = render(sound)
+            paths = {name: directory / name for name in paths}
+        for name, path in paths.items():
             if path.is_file():
                 digest = vs_r2.checksum(path)
                 key = f"vs-assets/{digest}/{name}"

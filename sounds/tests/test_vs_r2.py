@@ -1,12 +1,19 @@
 import os
+import hashlib
+import json
 import zlib
 from datetime import timedelta
+from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import patch
+from zipfile import ZipFile
+
+from botocore.exceptions import ClientError
 
 from django.contrib.auth import get_user_model
+from django.contrib.sites.models import Site
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.core.management.base import CommandError
@@ -15,10 +22,112 @@ from django.urls import reverse
 from django.utils import timezone
 
 from sounds import vs_r2
-from sounds.models import Pack, VSExport, VSExportRequest
-from sounds.vs_exports import clean_exports, reserve_cache_space
+from sounds.models import Pack, Sound, VSExport, VSExportRequest
+from sounds.vs_exports import clean_exports, ffmpeg, reserve_cache_space
 from sounds.vs_release import verify_release_objects
 from utils.test_helpers import create_user_and_sounds
+
+
+class AutomaticCoverTests(TestCase):
+    def setUp(self):
+        self.publisher = get_user_model().objects.create_user("free-vs-gospel", "publisher@example.com")
+        self.pack = Pack.objects.create(
+            user=self.publisher, name="Único — Fernandinho", vs_r2_release={"cover": ""},
+        )
+
+    def test_applies_approved_r2_cover_and_respects_ownership_change(self):
+        from PIL import Image
+        from sounds.vs_covers import find_vs_cover
+
+        image = BytesIO()
+        Image.new("RGB", (640, 640), "blue").save(image, "JPEG")
+        data = image.getvalue()
+        key = f"vs-assets/{hashlib.sha256(data).hexdigest()}/cover.jpg"
+        catalog = {"1": {"key": key, "source": "approved source", "original": True}}
+        track = {"trackId": 1, "trackName": "Único (Live)", "artistName": "Fernandinho"}
+        with patch.dict(os.environ, {"FREEVS_APPROVED_COVERS": json.dumps(catalog), "FREEVS_R2_BUCKET": "test"}), \
+                patch("sounds.vs_r2.enabled", return_value=True), \
+                patch("sounds.multitrack.manifest_for", return_value={"version": "a" * 32}), \
+                patch("sounds.vs_r2.client") as storage, \
+                patch("sounds.vs_covers.requests.get") as search:
+            search.return_value.json.return_value = {"results": [track]}
+            storage.return_value.get_object.return_value = {"Body": BytesIO(data)}
+            find_vs_cover.run(self.pack.pk)
+            self.pack.refresh_from_db()
+            self.assertEqual(self.pack.vs_r2_release["cover"], key)
+            self.assertEqual(self.pack.vs_r2_release["cover_source"], "approved source")
+            storage.return_value.upload_file.assert_not_called()
+            find_vs_cover.run(self.pack.pk)
+            self.assertEqual(search.call_count, 1)
+
+            self.pack.vs_r2_release = {"cover": ""}
+            self.pack.save(update_fields=["vs_r2_release"])
+            new_owner = get_user_model().objects.create_user("new-cover-owner")
+
+            def change_owner(*args, **kwargs):
+                Pack.objects.filter(pk=self.pack.pk).update(user=new_owner)
+                return search.return_value
+
+            search.side_effect = change_owner
+            storage.return_value.get_object.return_value = {"Body": BytesIO(data)}
+            find_vs_cover.run(self.pack.pk)
+            self.pack.refresh_from_db()
+            self.assertEqual(self.pack.vs_r2_release["cover"], "")
+            self.assertEqual(storage.return_value.put_object.call_count, 1)
+        self.assertEqual(find_vs_cover.queue, "async_tasks_queue")
+
+    def test_pack_processing_preserves_new_cover(self):
+        Pack.objects.filter(pk=self.pack.pk).update(vs_r2_release={"cover": "new-cover"})
+        self.pack.process()
+        self.pack.refresh_from_db()
+        self.assertEqual(self.pack.vs_r2_release["cover"], "new-cover")
+
+    def test_owner_can_upload_and_remove_cover(self):
+        from PIL import Image
+
+        user = get_user_model().objects.create_user("manual-publisher")
+        pack = Pack.objects.create(user=user, name="Manual — Artist")
+        image = BytesIO()
+        Image.new("RGB", (16, 16), "blue").save(image, "PNG")
+        url = reverse("pack-edit", args=[user.username, pack.pk])
+        self.client.force_login(user)
+        with TemporaryDirectory() as directory, override_settings(DATA_PATH=directory), patch(
+            "sounds.multitrack.manifest_for", return_value={"version": "a" * 32},
+        ):
+            cover = Path(directory) / "multitrack" / str(pack.pk) / "cover.jpg"
+            cover.parent.mkdir(parents=True)
+            response = self.client.post(url, {
+                "vs_cover_action": "1", "vs_cover": SimpleUploadedFile("cover.png", image.getvalue()),
+            })
+            self.assertEqual(response.status_code, 302)
+            with Image.open(cover) as saved:
+                self.assertEqual(saved.size, (640, 640))
+            response = self.client.post(url, {"vs_cover_action": "1", "vs_cover_remove": "1"})
+            self.assertEqual(response.status_code, 302)
+            self.assertFalse(cover.exists())
+
+    def test_other_publishers_never_query(self):
+        from sounds.vs_covers import find_vs_cover
+
+        admin = get_user_model().objects.create_superuser("cover-admin", "admin@example.com", "unused")
+        pack = Pack.objects.create(user=admin, name="Único — Fernandinho")
+        with patch("sounds.vs_covers.requests.get") as search:
+            find_vs_cover.run(pack.pk)
+        search.assert_not_called()
+
+    def test_ambiguous_versions_require_an_approved_original(self):
+        from sounds.vs_covers import approved_match
+
+        tracks = [
+            {"trackId": 1, "trackName": "Único (Live)", "artistName": "Fernandinho"},
+            {"trackId": 2, "trackName": "Único (Ao Vivo no Mineirão)", "artistName": "Fernandinho"},
+        ]
+        cover = {"key": "approved-cover", "source": "artist"}
+        self.assertIsNone(approved_match("Unico", "Fernandinho", tracks, {"1": cover}))
+        self.assertIsNone(approved_match("Unico", "Fernandinho", tracks[:1], {"1": cover}))
+        self.assertEqual(approved_match("Unico (Live)", "Fernandinho", tracks, {"1": cover}), cover)
+        original = {**cover, "original": True}
+        self.assertEqual(approved_match("Unico", "Fernandinho", tracks, {"1": original}), original)
 
 
 class R2MediaTests(SimpleTestCase):
@@ -138,6 +247,121 @@ class R2PreviewRefreshTests(TestCase):
         with self.assertRaisesRegex(CommandError, "Rebuild the full preview"):
             call_command("build_vs_preview", self.pack.pk, mix_only=True)
         original_paths.assert_not_called()
+
+
+@override_settings(ROOT_URLCONF="deployment_urls")
+class R2PublicationTests(TestCase):
+    fixtures = ["licenses"]
+
+    def setUp(self):
+        directory = self.enterContext(TemporaryDirectory())
+        self.enterContext(override_settings(DATA_PATH=directory, SOUNDS_PATH=directory, DISPLAYS_PATH=directory))
+        self.enterContext(patch.dict(os.environ, {"FREEVS_R2_ENABLED": "1", "FREEVS_R2_BUCKET": "catalog"}))
+        self.enterContext(patch("sounds.vs_r2.client", return_value=self))
+        self.objects = {}
+        self.uploads = []
+        self.fail_zip = False
+        _, (self.pack,), (self.sound,) = create_user_and_sounds(
+            num_packs=1, type="wav", processing_state="OK", moderation_state="OK",
+        )
+        self.path = Path(self.sound.locations("path"))
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.write_original(440)
+
+    def write_original(self, frequency):
+        ffmpeg("-y", "-f", "lavfi", "-i", f"sine=f={frequency}:d=1.3:r=44100", self.path)
+        data = self.path.read_bytes()
+        self.sound.filesize = len(data)
+        self.sound.crc = f"{zlib.crc32(data):08x}"
+        self.sound.save(update_fields=["filesize", "crc"])
+
+    def head_object(self, *, Key, **kwargs):
+        if Key not in self.objects:
+            raise ClientError({"Error": {"Code": "404"}, "ResponseMetadata": {"HTTPStatusCode": 404}}, "HeadObject")
+        data, metadata = self.objects[Key]
+        return {"ContentLength": len(data), "Metadata": metadata}
+
+    def put_object(self, *, Key, Body, **kwargs):
+        self.objects[Key] = (Body, {})
+
+    def upload_file(self, filename, bucket, key, *, ExtraArgs):
+        if self.fail_zip and key.endswith("/original.zip"):
+            raise OSError("interrupted R2 upload")
+        self.uploads.append(key)
+        self.objects[key] = (Path(filename).read_bytes(), ExtraArgs["Metadata"])
+
+    def get_object(self, *, Key, **kwargs):
+        return {"Body": BytesIO(self.objects[Key][0])}
+
+    def download_file(self, bucket, key, filename):
+        Path(filename).write_bytes(self.objects[key][0])
+
+    def test_interrupted_publication_reuses_objects_and_remote_displays(self):
+        self.fail_zip = True
+        with self.assertRaisesRegex(OSError, "interrupted"):
+            call_command("build_vs_preview", self.pack.pk)
+        self.pack.refresh_from_db()
+        self.assertFalse(self.pack.vs_r2_release)
+        staged = [key for key in self.uploads if key.startswith("vs-staging/")]
+        self.assertTrue(staged)
+
+        self.fail_zip = False
+        call_command("build_vs_preview", self.pack.pk)
+        self.pack.refresh_from_db()
+        active = self.pack.vs_r2_release
+        self.assertTrue(all(key.startswith(active["prefix"] + "/") for key in staged))
+        self.assertTrue(all(self.uploads.count(key) == 1 for key in staged))
+        displays = active["track_displays"][str(self.sound.pk)]
+        self.assertEqual(set(displays), {"wave.png", "spectrum.jpg"})
+        self.path.unlink()
+        call_command("stage_vs_r2", self.pack.pk, sync_displays=True)
+        call_command("build_vs_preview", self.pack.pk)
+        self.pack.refresh_from_db()
+        self.assertEqual(self.pack.vs_r2_release["prefix"], active["prefix"])
+        self.assertEqual(self.pack.vs_r2_release["track_displays"][str(self.sound.pk)], displays)
+
+        self.write_original(780)
+        with self.assertRaisesRegex(CommandError, "Rebuild the full preview"):
+            call_command("stage_vs_r2", self.pack.pk, sync_displays=True)
+        call_command("build_vs_preview", self.pack.pk)
+        self.pack.refresh_from_db()
+        self.assertNotEqual(self.pack.vs_r2_release["track_displays"][str(self.sound.pk)], displays)
+
+    def test_adoption_rebuilds_credits_for_destination_before_activation(self):
+        original = self.path.read_bytes()
+        source_site = Site.objects.get_current()
+        source_site.domain = "dev.example.com"
+        source_site.save()
+        call_command("build_vs_preview", self.pack.pk)
+        self.pack.refresh_from_db()
+        source = self.pack.vs_r2_release
+        Sound.objects.filter(pk=self.sound.pk).update(md5="different")
+        _, (target,), (track,) = create_user_and_sounds(
+            username="publisher", num_packs=1, type="wav", processing_state="OK", moderation_state="OK",
+        )
+        Sound.objects.filter(pk=track.pk).update(md5=self.sound.md5, crc=self.sound.crc, filesize=self.sound.filesize)
+        source_site.domain = "production.example.com"
+        source_site.save()
+        Site.objects.clear_cache()
+        self.addCleanup(Site.objects.clear_cache)
+
+        call_command("stage_vs_r2", target.pk, adopt=source["reference"])
+        target.refresh_from_db()
+        active = target.vs_r2_release
+        self.assertEqual(active["prefix"], source["prefix"])
+        self.assertEqual(active["manifest"]["stems"][0]["id"], track.pk)
+        self.assertEqual(active["track_displays"][str(track.pk)], source["track_displays"][str(self.sound.pk)])
+        with ZipFile(BytesIO(self.objects[active["archive"]][0])) as archive:
+            credits = archive.read("_readme_and_license.txt").decode()
+            self.assertIn("downloaded from Free VS Gospel", credits)
+            self.assertIn("https://production.example.com" + reverse("short-sound-link", args=[track.pk]), credits)
+            self.assertNotIn("dev.example.com", credits)
+            entry = archive.namelist()[1]
+            self.assertTrue(entry.endswith(" - publisher.wav"))
+            self.assertEqual(archive.read(entry), original)
+
+        with patch("sounds.vs_r2.original_paths", side_effect=AssertionError("archive should be reused")):
+            call_command("stage_vs_r2", target.pk, adopt=active["reference"])
 
 
 @override_settings(VS_EXPORT_ENABLED=True, ROOT_URLCONF="deployment_urls")

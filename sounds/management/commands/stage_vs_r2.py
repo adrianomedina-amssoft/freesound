@@ -6,7 +6,8 @@ from django.db import transaction
 
 from sounds.models import Pack, Sound
 from sounds.multitrack import manifest_for, preview_root
-from sounds.vs_original import original_archive, validate_original_archive
+from sounds.vs_covers import request_cover_after_commit
+from sounds.vs_original import build_original_archive, original_archive, store_remote_archive, validate_original_archive
 from sounds.vs_release import activate_release, adopt_release, release_files, store_release, store_track_displays
 from utils.vs_audio import mix_filename
 
@@ -31,13 +32,20 @@ class Command(BaseCommand):
         if sync_displays:
             if not pack.vs_r2_release:
                 raise CommandError("Pack has no active R2 release.")
-            release = {**pack.vs_r2_release, "track_displays": store_track_displays(sounds)}
+            if set(sounds) != {track["id"] for track in pack.vs_r2_release["tracks"]}:
+                raise CommandError("Pack tracks changed. Rebuild the full preview.")
+            displays = store_track_displays(sounds, pack.vs_r2_release)
+            release = {**pack.vs_r2_release, "track_displays": displays}
             activate_release(pack, release)
             self.stdout.write(json.dumps({"reference": release["reference"], "activated": True}))
             return
         if adopt:
             release = adopt_release(adopt, sounds)
+            target, _, _ = original_archive(pack, release["manifest"], sounds)
+            if release.get("archive_identity") != target.stem:
+                release = store_remote_archive(pack, release["manifest"], sounds, release)
             activate_release(pack, release)
+            request_cover_after_commit(pack)
             self.stdout.write(json.dumps({"reference": release["reference"], "activated": True}))
             return
         if pack.vs_r2_release:
@@ -51,14 +59,19 @@ class Command(BaseCommand):
         active = preview / manifest["version"]
         if not active.is_dir() or not (active / mix_filename(manifest)).is_file():
             raise CommandError("The active preview directory is incomplete.")
+        if (upload or activate) and not archive.is_file():
+            archive = build_original_archive(pack, manifest, sounds)
         if not archive.is_file():
             raise CommandError("The local original ZIP is missing.")
         validate_original_archive(archive, names, credits, sounds)
         files = release_files(manifest, active, preview / "manifest.json", originals, archive, preview / "cover.jpg")
-        release, inventory = store_release(manifest, files, sounds, upload=upload or activate)
+        displays = store_track_displays(sounds) if upload or activate else None
+        release, inventory = store_release(
+            manifest, files, sounds, upload=upload or activate, archive_identity=archive.stem, track_displays=displays,
+        )
         if activate:
-            release["track_displays"] = store_track_displays(sounds)
             activate_release(pack, release)
+            request_cover_after_commit(pack)
         self.stdout.write(json.dumps({
             "prefix": release["prefix"], "files": len(inventory),
             "bytes": sum(entry["size"] for entry in inventory.values()),
