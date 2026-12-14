@@ -5,23 +5,11 @@ import { transition } from "./account.mjs";
 const COOKIE = "__Secure-vs-transfer";
 const LEGACY_COOKIE = "__Host-vs-transfer";
 const RATE = 2_000_000;
+const BLOCK_BYTES = 512 * 1024;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 const b64 = bytes => btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
 const unb64 = text => Uint8Array.from(atob(text.replaceAll("-", "+").replaceAll("_", "/")), c => c.charCodeAt(0));
-
-export class Account extends DurableObject {
-  availableAt() {
-    const now = Date.now();
-    const active = this.ctx.storage.kv.get("active");
-    const at = quota(this.ctx.storage.kv.get("quota") || {}, now);
-    return { at: at || (active?.until > now ? active.until : 0), quota: Boolean(at) };
-  }
-
-  transition(action, id, token, options) {
-    return this.ctx.storage.transactionSync(() => transition(this.ctx.storage.kv, Date.now(), action, id, token, options));
-  }
-}
 
 async function cookieKey(env) {
   return crypto.subtle.importKey("raw", encoder.encode(env.EDGE_SECRET), { name: "HMAC", hash: "SHA-256" },
@@ -84,7 +72,7 @@ function rangeFor(request, meta) {
 }
 
 export default {
-  async fetch(request, env, ctx) {
+  async fetch(request, env) {
     if (!env.EDGE_SECRET) return new Response(null, { status: 503 });
     const status = /^\/status\/([0-9]{1,18})$/.exec(new URL(request.url).pathname);
     if (status && request.method === "GET" && request.headers.get("Authorization") === "Bearer " + env.EDGE_SECRET) {
@@ -103,6 +91,33 @@ export default {
     const result = previous ? null : await control(env, "redeem", id);
     if (result && !result.ok) return new Response(null, { status: result.status });
     const grant = previous || { ...await result.json(), until: Date.now() + DAY };
+    const headers = new Headers();
+    for (const name of ["Range", "If-Range"]) {
+      if (request.headers.has(name)) headers.set(name, request.headers.get(name));
+    }
+    // Keep the public Worker out of the per-block loop. Only the binding can call the account.
+    return env.ACCOUNTS.getByName(String(grant.account)).fetch("https://account/download", {
+      method: "POST", headers, body: JSON.stringify({ grant, resume: Boolean(previous) }),
+    });
+  },
+};
+
+export class Account extends DurableObject {
+  availableAt() {
+    const now = Date.now();
+    const active = this.ctx.storage.kv.get("active");
+    const at = quota(this.ctx.storage.kv.get("quota") || {}, now);
+    return { at: at || (active?.until > now ? active.until : 0), quota: Boolean(at) };
+  }
+
+  transition(action, id, token, options) {
+    return this.ctx.storage.transactionSync(() => transition(this.ctx.storage.kv, Date.now(), action, id, token, options));
+  }
+
+  async fetch(request) {
+    const { grant, resume } = await request.json();
+    const { id } = grant;
+    const env = this.env;
     let meta;
     try {
       meta = await streamStep(env.MEDIA.head(grant.key));
@@ -112,11 +127,10 @@ export default {
     if (!meta) return new Response(null, { status: 404 });
     const range = rangeFor(request, meta);
     if (range === false) return new Response(null, { status: 416, headers: { "Content-Range": "bytes */" + meta.size } });
-    if (previous && !range) return new Response(null, { status: 409 });
-    const account = env.ACCOUNTS.getByName(String(grant.account));
+    if (resume && !range) return new Response(null, { status: 409 });
     const token = crypto.randomUUID();
-    const reservation = await account.transition("reserve", id, token, {
-      resume: Boolean(previous), etag: meta.httpEtag, offset: range?.offset,
+    const reservation = this.transition("reserve", id, token, {
+      resume, etag: meta.httpEtag, offset: range?.offset,
     });
     if (reservation.retry) {
       return Response.json({ availableAt: new Date(reservation.retry).toISOString() }, {
@@ -126,46 +140,46 @@ export default {
     }
     if (!reservation.ok) return new Response(null, { status: reservation.error });
     let reader, first, failure = 503;
+    // Coalesce short R2 reads and keep at most one block pending per transfer.
+    const readBlock = () => streamStep(reader.readAtLeast(BLOCK_BYTES, new Uint8Array(BLOCK_BYTES)));
     try {
       const object = await streamStep(env.MEDIA.get(grant.key, range ? { range } : {}));
       if (!object) throw new Error("Object missing");
-      reader = object.body.getReader();
+      reader = object.body.getReader({ mode: "byob" });
       if (object.httpEtag !== meta.httpEtag) throw new Error("Object changed during download preparation");
-      first = await streamStep(reader.read());
+      first = await readBlock();
       if (first.done) throw new Error("Empty download");
-      if (!(await account.transition("renew", id, token)).ok) throw new Error("Lease expired");
-      if (!previous) {
+      if (!this.transition("renew", id, token).ok) throw new Error("Lease expired");
+      if (!resume) {
         const started = await control(env, "started", id);
         if (!started.ok) {
           if ([404, 409].includes(started.status)) failure = started.status;
           throw new Error("Start rejected");
         }
       }
-      if (!(await account.transition("start", id, token, { etag: meta.httpEtag })).ok) throw new Error("Lease expired");
+      if (!this.transition("start", id, token, { etag: meta.httpEtag }).ok) throw new Error("Lease expired");
     } catch {
       await reader?.cancel().catch(() => {});
-      await account.transition("release", id, token);
+      this.transition("release", id, token);
       return new Response(null, { status: failure });
     }
     const size = range?.length ?? meta.size;
     const { readable, writable } = new FixedLengthStream(size);
     const writer = writable.getWriter();
-    ctx.waitUntil((async () => {
+    this.ctx.waitUntil((async () => {
       let closed = false;
       let sent = 0;
       let renewAt = Date.now() + 30_000;
       try {
-        for (let chunk = first; !chunk.done; chunk = await streamStep(reader.read())) {
-          for (let offset = 0; offset < chunk.value.length; offset += 64 * 1024) {
-            const part = chunk.value.subarray(offset, offset + 64 * 1024);
-            await scheduler.wait(Math.ceil(part.length * 1000 / RATE), { signal: request.signal });
-            if (Date.now() >= renewAt) {
-              if (!(await account.transition("renew", id, token)).ok) throw new Error("Lease expired");
-              renewAt = Date.now() + 30_000;
-            }
-            await streamStep(writer.write(part));
-            sent += part.length;
+        for (let chunk = first; !chunk.done; chunk = await readBlock()) {
+          const part = chunk.value;
+          await scheduler.wait(Math.ceil(part.length * 1000 / RATE), { signal: request.signal });
+          if (Date.now() >= renewAt) {
+            if (!this.transition("renew", id, token).ok) throw new Error("Lease expired");
+            renewAt = Date.now() + 30_000;
           }
+          await streamStep(writer.write(part));
+          sent += part.length;
         }
         await streamStep(writer.close());
         closed = true;
@@ -173,7 +187,7 @@ export default {
         await writer.abort(error).catch(() => {});
         await reader.cancel().catch(() => {});
       } finally {
-        await account.transition("finish", id, token, {
+        this.transition("finish", id, token, {
           offset: range?.offset ?? 0, length: sent, size: meta.size, closed,
         });
       }
@@ -186,5 +200,5 @@ export default {
     };
     if (range) headers["Content-Range"] = `bytes ${range.offset}-${range.offset + range.length - 1}/${meta.size}`;
     return new Response(readable, { status: range ? 206 : 200, headers });
-  },
-};
+  }
+}
