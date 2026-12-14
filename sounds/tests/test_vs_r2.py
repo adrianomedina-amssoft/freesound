@@ -24,7 +24,8 @@ from django.utils import timezone
 from sounds import vs_r2
 from sounds.models import Pack, Sound, VSArtist, VSExport, VSExportRequest
 from sounds.vs_exports import clean_exports, ffmpeg, render_export, reserve_cache_space
-from sounds.vs_release import verify_release_objects
+from sounds.vs_original import build_original_archive
+from sounds.vs_release import adopt_release, verify_release_objects
 from utils.test_helpers import create_user_and_sounds
 
 
@@ -271,8 +272,8 @@ class R2PublicationTests(TestCase):
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.write_original(440)
 
-    def write_original(self, frequency):
-        ffmpeg("-y", "-f", "lavfi", "-i", f"sine=f={frequency}:d=1.3:r=44100", self.path)
+    def write_original(self, frequency, duration=1.3):
+        ffmpeg("-y", "-f", "lavfi", "-i", f"sine=f={frequency}:d={duration}:r=44100", self.path)
         data = self.path.read_bytes()
         self.sound.filesize = len(data)
         self.sound.crc = f"{zlib.crc32(data):08x}"
@@ -399,6 +400,41 @@ class R2PublicationTests(TestCase):
         response = vs_r2.object_response(request, archive_key, "application/zip", disposition="attachment")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Cache-Control"], "private, no-store")
+
+    def test_rebuild_with_shorter_segments_keeps_archive_and_adoptable_cover(self):
+        from PIL import Image
+
+        from sounds.multitrack import preview_root
+
+        self.write_original(440, duration=5.2)
+        cover = preview_root() / str(self.pack.pk) / "cover.jpg"
+        cover.parent.mkdir(parents=True)
+        Image.new("RGB", (80, 80), "red").save(cover)
+        call_command("build_vs_preview", self.pack.pk)
+        self.pack.refresh_from_db()
+        initial = self.pack.vs_r2_release
+        initial_archive = initial.get("archive", f'{initial["prefix"]}/original.zip')
+        self.assertEqual(initial["manifest"]["chunks"], 1)
+
+        with patch("sounds.management.commands.build_vs_preview.build_original_archive", wraps=build_original_archive) as build:
+            call_command("build_vs_preview", self.pack.pk, segment_seconds=4)
+        self.pack.refresh_from_db()
+        rebuilt = self.pack.vs_r2_release
+        self.assertNotEqual(initial["prefix"], rebuilt["prefix"])
+        self.assertEqual((rebuilt["manifest"]["seconds"], rebuilt["manifest"]["chunks"]), (4, 2))
+        with self.subTest("ZIP reused"):
+            build.assert_not_called()
+            self.assertEqual(rebuilt.get("archive"), initial_archive)
+            self.assertEqual(self.uploads.count(initial_archive), 1)
+        with self.subTest("Release can be adopted"):
+            adopted = adopt_release(rebuilt["reference"], {self.sound.pk: self.sound})
+            self.assertEqual(self.objects[adopted["cover"]][0], cover.read_bytes())
+
+        del self.objects[initial_archive]
+        call_command("build_vs_preview", self.pack.pk)
+        self.pack.refresh_from_db()
+        self.assertEqual(self.pack.vs_r2_release["reference"], rebuilt["reference"])
+        self.assertIn(initial_archive, self.objects)
 
     def test_interrupted_publication_reuses_objects_and_remote_displays(self):
         self.fail_zip = True

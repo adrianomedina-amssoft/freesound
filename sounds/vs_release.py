@@ -12,10 +12,13 @@ from utils.vs_audio import CONTENT_TYPES, mix_filename, segment_extension
 
 
 def store_release(
-    manifest, files, sounds, upload=True, shared_originals=False, *, archive_identity=None, track_displays=None,
+    manifest, files, sounds, upload=True, shared_originals=False, *,
+    archive_identity=None, track_displays=None, existing_archive=None,
 ):
     manifest = {name: value for name, value in manifest.items() if name != "base"}
     inventory = {}
+    if existing_archive:
+        inventory["original.zip"] = existing_archive[1]
     manifest_name = "preview/manifest.json"
     for name, path in sorted(files.items()):
         if name == manifest_name and manifest["version"] is None:
@@ -47,6 +50,10 @@ def store_release(
     }
     if archive_identity:
         release["archive_identity"] = archive_identity
+    if existing_archive:
+        release["archive"] = existing_archive[0]
+    elif shared_originals and "original.zip" in inventory:
+        release["archive"] = f'vs-assets/{inventory["original.zip"]["sha256"]}/original.zip'
     if track_displays:
         release["track_displays"] = track_displays
     if upload:
@@ -58,6 +65,9 @@ def store_release(
                     digest = entry["sha256"]
                     originals[name]["key"] = f"vs-originals/{digest}{Path(name).suffix}"
                     uploads.append(pool.submit(vs_r2.store_original, files[name], digest))
+                elif name == "original.zip" and release.get("archive"):
+                    if not existing_archive:
+                        uploads.append(pool.submit(vs_r2.upload_file, release["archive"], files[name], entry["sha256"]))
                 else:
                     uploads.append(pool.submit(vs_r2.upload_file, f"{prefix}/{name}", files[name], entry["sha256"]))
             for result in uploads:
@@ -206,7 +216,9 @@ def store_track_displays(sounds, previous=None, *, render=None):
 
 
 def release_files(manifest, output, manifest_path, originals, archive, cover):
-    files = {"preview/manifest.json": manifest_path, "original.zip": archive}
+    files = {"preview/manifest.json": manifest_path}
+    if archive:
+        files["original.zip"] = archive
     for path in output.rglob("*"):
         if path.is_file():
             files[f"preview/{path.relative_to(output).as_posix()}"] = path

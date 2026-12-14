@@ -269,6 +269,59 @@ const createControlButton = action => {
   return controlButton;
 };
 
+const setupVSPreviewFeedback = (parentNode, audioElement) => {
+  const spinner = document.createElement('span');
+  spinner.className = 'vs-preview-spinner';
+  spinner.setAttribute('aria-hidden', 'true');
+  parentNode.querySelector('.bw-player__play-btn').appendChild(spinner);
+
+  const status = document.createElement('span');
+  status.className = 'sr-only';
+  status.setAttribute('role', 'status');
+  parentNode.appendChild(status);
+  const tr = window.gettext || (message => message);
+  let timer;
+  const show = () => {
+    if (timer !== undefined) return;
+    status.textContent = '';
+    timer = window.setTimeout(() => {
+      parentNode.setAttribute('data-preview-buffering', '');
+      status.textContent = tr('Loading preview…');
+    }, 200);
+  };
+  const clear = () => {
+    if (timer !== undefined) status.textContent = '';
+    window.clearTimeout(timer);
+    timer = undefined;
+    parentNode.removeAttribute('data-preview-buffering');
+  };
+  audioElement.addEventListener('play', () => {
+    if (!audioElement.paused) show();
+  });
+  ['waiting', 'seeking'].forEach(name => audioElement.addEventListener(name, () => {
+    if (!audioElement.paused) show();
+  }));
+  ['playing', 'ended'].forEach(name => audioElement.addEventListener(name, clear));
+  audioElement.addEventListener('pause', () => {
+    if (audioElement.paused) clear();
+  });
+  audioElement.addEventListener('seeked', () => {
+    if (!audioElement.seeking && audioElement.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) clear();
+  });
+  const showError = () => {
+    clear();
+    status.textContent = tr('Could not load the preview.');
+  };
+  audioElement.addEventListener('error', showError);
+  audioElement.addEventListener('vs-preview-play-rejected', showError);
+};
+
+const handlePlayRejection = (audioElement, error) => {
+  if (error.name !== 'AbortError' && !audioElement.error && audioElement.paused) {
+    audioElement.dispatchEvent(new Event('vs-preview-play-rejected'));
+  }
+};
+
 /**
  * @param {HTMLAudioElement} audioElement
  * @param {'small' | 'big'} playerSize
@@ -284,14 +337,14 @@ const createPlayButton = (audioElement, playerSize) => {
     evt.stopPropagation();
   });
   playButton.addEventListener('click', evt => {
-    const isPlaying = !audioElement.paused;
+    const isPlaying = !audioElement.paused && !audioElement.error;
     if (isPlaying) {
       audioElement.pause();
     } else {
       if (simultaneousPlaybackDisallowed() || evt.altKey) {
         stopAllPlayers();
       }
-      if (isDesktopMacOSWithSafari()) {
+      if (audioElement.error || isDesktopMacOSWithSafari()) {
         // In some "oldish" macs with safari there is an issue in which re-playing a sound that has already been played results in
         // the first few milliseconds of the sound being skipped. To avoid this, we reload the audio element before playing
         // again. This means that the sound is loaded again from the server. This is not ideal but it's the only way to
@@ -300,10 +353,8 @@ const createPlayButton = (audioElement, playerSize) => {
         const previousCurrentTime = audioElement.currentTime;
         audioElement.load();
         audioElement.currentTime = previousCurrentTime;
-        audioElement.play();
-      } else {
-        audioElement.play();
       }
+      audioElement.play().catch(error => handlePlayRejection(audioElement, error));
     }
     evt.stopPropagation();
   });
@@ -573,8 +624,7 @@ const createPlayerImage = (parentNode, audioElement, playerSize) => {
         );
         const time = duration * positionRatio;
         if (audioElement.paused) {
-          // If paused, use playAtTime util function because it supports setting currentTime event if data is not yet loaded
-          playAtTime(audioElement, time);
+          playAtTime(audioElement, time).catch(error => handlePlayRejection(audioElement, error));
         } else {
           // If already playing, using a touch event and the player is not "focused", then stop the player. Otherwise
           // set the new player position to the touch/click position
@@ -900,6 +950,7 @@ const createPlayer = parentNode => {
     playerSize
   );
   playerImage.appendChild(controls);
+  if (parentNode.dataset.vsPreview === 'true') setupVSPreviewFeedback(parentNode, audioElement);
   const topControls = createPlayerTopControls(
     parentNode,
     playerImgNode,

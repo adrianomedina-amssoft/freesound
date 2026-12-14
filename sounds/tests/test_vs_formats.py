@@ -140,16 +140,16 @@ class VSFormatTests(TestCase):
             short.duration = 1.2
             short.save(update_fields=["duration"])
             original_bytes = originals[short.pk].read_bytes()
-            call_command("build_vs_preview", pack.pk, pad_preview_tails=True)
+            call_command("build_vs_preview", pack.pk, pad_preview_tails=True, segment_seconds=4)
             manifest = manifest_for(pack)
             self.assertIs(manifest["pad_preview_tails"], True)
-            self.assertEqual(manifest["chunks"], 2)
+            self.assertEqual((manifest["seconds"], manifest["chunks"]), (4, 3))
             self.assertAlmostEqual(manifest["duration"], 9.3333, places=3)
 
             output = Path(directory) / "multitrack" / str(pack.pk) / manifest["version"]
             pcm = run("ffmpeg", "-v", "error", "-i", str(output / str(short.pk) / "1.ogg"),
                       "-ar", "24000", "-ac", "2", "-f", "s16le", "pipe:1")
-            self.assertEqual(pcm, bytes(8 * 24000 * 4))
+            self.assertEqual(pcm, bytes(4 * 24000 * 4))
             archive, names, _ = original_archive(pack, manifest, sounds)
             with ZipFile(archive) as zip_file:
                 self.assertEqual(zip_file.read(names[short.pk]), original_bytes)
@@ -160,8 +160,11 @@ class VSFormatTests(TestCase):
             call_command("build_vs_preview", pack.pk)
             rebuilt = manifest_for(pack)
             self.assertIs(rebuilt["pad_preview_tails"], True)
+            self.assertEqual((rebuilt["seconds"], rebuilt["chunks"]), (4, 3))
             self.assertEqual(rebuilt["duration"], manifest["duration"])
             self.assertEqual(originals[short.pk].read_bytes(), original_bytes)
+            with self.assertRaisesMessage(CommandError, "Changing segment duration requires rebuilding"):
+                call_command("build_vs_preview", pack.pk, displays_only=True, segment_seconds=8)
 
     def test_api_upload_help_lists_only_configured_formats(self):
         help_text = UploadAndDescribeAudioFileSerializer().fields["audiofile"].help_text

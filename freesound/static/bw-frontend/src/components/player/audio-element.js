@@ -159,14 +159,18 @@ export const createAudioElement = parentNode => {
   audioElement.setAttribute('controls', true);
   audioElement.setAttribute('preload', 'none');
   audioElement.setAttribute('controlslist', 'nodownload');
-  const sources = [[mp3, 'audio/mpeg'], [ogg, 'audio/ogg']];
-  if (preferOgg === 'true') sources.reverse();
-  for (const [url, type] of sources) {
-    if (!url) continue;
-    const source = document.createElement('source');
-    source.setAttribute('src', url);
-    source.setAttribute('type', type);
-    audioElement.appendChild(source);
+  if (parentNode.dataset.vsPreview === 'true') {
+    audioElement.src = ogg || mp3;
+  } else {
+    const sources = [[mp3, 'audio/mpeg'], [ogg, 'audio/ogg']];
+    if (preferOgg === 'true') sources.reverse();
+    for (const [url, type] of sources) {
+      if (!url) continue;
+      const source = document.createElement('source');
+      source.setAttribute('src', url);
+      source.setAttribute('type', type);
+      audioElement.appendChild(source);
+    }
   }
 
   audioElement.addEventListener('play', () => {

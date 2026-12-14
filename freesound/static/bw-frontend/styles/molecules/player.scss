@@ -342,6 +342,56 @@
   height: 40px;
   object-fit: fill;
 }
+.vs-preview-spinner {
+  display: none;
+  width: .95em;
+  height: .95em;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  vertical-align: -.1em;
+}
+[data-preview-buffering] .vs-preview-spinner {
+  display: inline-block;
+  animation: vs-preview-spin .8s linear infinite;
+}
+#vs-mixer[data-preview-buffering] [data-play] > i,
+.bw-player[data-preview-buffering] .bw-player__play-btn > i {
+  display: none;
+}
+.vs-stem[data-preview-pending] .vs-stem__wave img {
+  opacity: .55;
+  animation: vs-preview-pulse .9s ease-in-out infinite;
+}
+@keyframes vs-preview-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes vs-preview-pulse {
+  50% { opacity: .78; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-preview-buffering] .vs-preview-spinner,
+  .vs-stem[data-preview-pending] .vs-stem__wave img {
+    animation: none;
+  }
+}
+.vs-preview-feedback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .65rem;
+  min-height: 2rem;
+  font-size: .875rem;
+}
+.vs-preview-feedback [data-preview-progress] {
+  font-variant-numeric: tabular-nums;
+}
+.vs-preview-feedback [data-preview-retry] {
+  padding: .2rem .65rem;
+}
+.vs-preview-feedback [hidden] {
+  display: none;
+}
 .vs-stem__head {
   position: absolute;
   inset: 0 auto 0 var(--vs-position, 0%);

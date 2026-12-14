@@ -31,8 +31,14 @@ msgstr "Parar"
 msgid "Loading preview…"
 msgstr "Carregando prévia…"
 
-msgid "Could not load the preview. Press Play to try again."
-msgstr "Não foi possível carregar a prévia. Aperte Reproduzir para tentar novamente."
+msgid "Could not load the preview."
+msgstr "Não foi possível carregar a prévia."
+
+#, python-format
+msgid "%(ready)s of %(total)s track ready"
+msgid_plural "%(ready)s of %(total)s tracks ready"
+msgstr[0] "%(ready)s de %(total)s faixa pronta"
+msgstr[1] "%(ready)s de %(total)s faixas prontas"
 
 msgid "Could not start audio."
 msgstr "Não foi possível iniciar o áudio."

@@ -46,6 +46,9 @@ msgstr "Explorar"
 msgid "Cancel"
 msgstr "Cancelar"
 
+msgid "Try again"
+msgstr "Tentar novamente"
+
 msgid "Change language"
 msgstr "Trocar idioma"
 

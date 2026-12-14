@@ -69,28 +69,15 @@ export const makeSoundPlayers = container => {
  * @param {HTMLAudioElement} audioElement
  * @param {number} timeInSeconds
  *
- * Starts to play the audio of an audioElement at the desired time in seconds. If the audioElement has not been
- * loaded, a load() is triggered and we wait until readyState is > 0 to start playing.
+ * Starts playback at the desired time, including when the metadata is still loading.
  */
 export const playAtTime = (audioElement, timeInSeconds) => {
-  if (audioElement.readyState > 0) {
-    // If player is ready to start playing, do it!
-    audioElement.currentTime = timeInSeconds;
-    if (simultaneousPlaybackDisallowed()) {
-      stopAllPlayers();
-    }
-    audioElement.play();
-  } else {
-    // If player needs to load data, trigger data loading and then play at the required time
-    audioElement.load();
-    audioElement.addEventListener('loadeddata', () => {
-      audioElement.currentTime = timeInSeconds;
-      if (simultaneousPlaybackDisallowed()) {
-        stopAllPlayers();
-      }
-      audioElement.play();
-    });
+  if (audioElement.error) audioElement.load();
+  audioElement.currentTime = timeInSeconds;
+  if (simultaneousPlaybackDisallowed()) {
+    stopAllPlayers();
   }
+  return audioElement.play();
 };
 
 export const getAudioElementDurationOrDurationProperty = (

@@ -14,6 +14,8 @@
   const seek = root.querySelector('input[type=range]');
   const time = root.querySelector('[data-time]');
   const status = root.querySelector('[data-status]');
+  const progress = root.querySelector('[data-preview-progress]');
+  const retry = root.querySelector('[data-preview-retry]');
   const Audio = window.AudioContext || window.webkitAudioContext;
   const previews = () => Array.from(document.querySelectorAll('[data-vs-preview] audio'));
   document.addEventListener('play', (event) => {
@@ -101,9 +103,70 @@
   let solo = null;
   let looping = false;
   let timer;
+  let seekPointer = null;
+  let seekDraft = null;
+  let seekTimer;
+  let decodedBytes = 0;
+  let loadingIndex = null;
+  let loadingTimer;
+  let progressTimer;
+  const maxDecodedBytes = 96 * 1024 * 1024;
+  const maxDecodedBlocks = 3;
   const buffers = new Map();
   const playing = new Set();
-  const channels = manifest.stems.map((stem) => ({ ...stem, muted: false }));
+  const channels = manifest.stems.map((stem) => ({
+    ...stem,
+    muted: false,
+    row: document.getElementById('vs-stem-' + stem.id),
+  }));
+
+  function updateLoading() {
+    if (!root.hasAttribute('data-preview-buffering')) return;
+    const message = tr("Loading preview…");
+    if (status.textContent !== message) status.textContent = message;
+    if (loadingIndex < 0) return;
+    const ready = buffers.get(loadingIndex)?.readyStems;
+    channels.forEach((channel) => {
+      channel.row.toggleAttribute('data-preview-pending', !ready?.has(channel.id));
+    });
+    if (!progress.hidden) {
+      const plural = window.ngettext || ((one, many, count) => count === 1 ? one : many);
+      const label = plural("%(ready)s of %(total)s track ready", "%(ready)s of %(total)s tracks ready", channels.length)
+        .replace('%(ready)s', ready?.size ?? 0).replace('%(total)s', channels.length);
+      if (progress.textContent !== label) progress.textContent = label;
+    }
+  }
+
+  function clearLoading() {
+    clearTimeout(loadingTimer);
+    clearTimeout(progressTimer);
+    loadingIndex = null;
+    root.removeAttribute('data-preview-buffering');
+    channels.forEach((channel) => channel.row.removeAttribute('data-preview-pending'));
+    progress.hidden = true;
+    retry.hidden = true;
+    status.textContent = '';
+  }
+
+  function beginLoading(index) {
+    if (loadingIndex === index) return;
+    clearLoading();
+    loadingIndex = index;
+    loadingTimer = setTimeout(() => {
+      root.setAttribute('data-preview-buffering', '');
+      updateLoading();
+    }, 200);
+    if (index >= 0) progressTimer = setTimeout(() => {
+      progress.hidden = false;
+      updateLoading();
+    }, 1000);
+  }
+
+  function showPreviewError(message) {
+    clearLoading();
+    status.textContent = message;
+    retry.hidden = false;
+  }
 
   const applyMix = () => {
     channels.forEach((channel) => {
@@ -118,15 +181,19 @@
     });
   };
 
-  function updateTime(value) {
-    position = Math.max(0, Math.min(value, manifest.duration));
-    seek.value = position;
-    root.style.setProperty("--vs-position", (100 * position / manifest.duration) + "%");
-    const whole = Math.floor(position);
+  function showTime(value) {
+    seek.value = value;
+    root.style.setProperty("--vs-position", (100 * value / manifest.duration) + "%");
+    const whole = Math.floor(value);
     time.textContent = Math.floor(whole / 60) + ':' + String(whole % 60).padStart(2, '0');
   }
 
-  function stop() {
+  function updateTime(value) {
+    position = Math.max(0, Math.min(value, manifest.duration));
+    if (seekPointer === null && seekDraft === null) showTime(position);
+  }
+
+  function stop(keepBlock = -1) {
     if (active && anchor) updateTime(playbackPosition());
     active = false;
     if (playbackGate) {
@@ -138,24 +205,60 @@
     clearInterval(timer);
     playing.forEach((source) => source.stop());
     playing.clear();
-    buffers.clear();
+    const keepFollowing = buffers.get(keepBlock)?.audio ? keepBlock + 1 : -1;
+    for (const [index, block] of buffers) {
+      if (!block.audio && (block.failed || (index !== keepBlock && index !== keepFollowing))) {
+        buffers.delete(index);
+        block.controller.abort();
+      }
+    }
+    clearLoading();
     setPlaying(false);
+  }
+
+  function useBlock(index, block) {
+    buffers.delete(index);
+    buffers.set(index, block);
   }
 
   function load(index) {
     if (index >= manifest.chunks || buffers.has(index)) return;
-    const controller = generation;
-    const pending = { audio: null, failed: false };
+    const controller = new AbortController();
+    const pending = { controller, audio: null, failed: false, readyStems: new Set() };
     buffers.set(index, pending);
+    const timeout = setTimeout(() => {
+      pending.failed = true;
+      controller.abort();
+    }, 25000);
     Promise.all(channels.map(async (channel) => {
       const response = await fetch(manifest.base + channel.id + '/' + index + '/' + previewRevision, { signal: controller.signal });
       if (!response.ok) throw new Error('Preview unavailable');
-      return context.decodeAudioData(await response.arrayBuffer());
+      const audio = await context.decodeAudioData(await response.arrayBuffer());
+      if (!controller.signal.aborted) {
+        pending.readyStems.add(channel.id);
+        if (loadingIndex === index) updateLoading();
+      }
+      return audio;
     })).then((audio) => {
-      if (!controller.signal.aborted) pending.audio = audio;
+      if (buffers.get(index) !== pending) return;
+      if (controller.signal.aborted) throw new Error('Preview timed out');
+      pending.audio = audio;
+      pending.bytes = audio.reduce((size, buffer) => size + buffer.length * buffer.numberOfChannels * 4, 0);
+      decodedBytes += pending.bytes;
+      useBlock(index, pending);
+      const decoded = [...buffers].filter(([, block]) => block.audio);
+      let remaining = decoded.length;
+      for (const [oldIndex, block] of decoded) {
+        if (oldIndex === index || (decodedBytes <= maxDecodedBytes && remaining <= maxDecodedBlocks)) break;
+        decodedBytes -= block.bytes;
+        buffers.delete(oldIndex);
+        remaining -= 1;
+      }
     }).catch(() => {
-      if (!controller.signal.aborted) pending.failed = true;
-    });
+      if (buffers.get(index) !== pending) return;
+      pending.failed = true;
+      controller.abort();
+    }).finally(() => clearTimeout(timeout));
   }
 
   function playbackPosition() {
@@ -165,6 +268,7 @@
   function tick() {
     if (!active) return;
     if (anchor) {
+      if (loadingIndex !== null && context.currentTime >= anchor + pitchDelay) clearLoading();
       const clock = playbackPosition();
       updateTime(clock);
       if (position >= manifest.duration - 0.0001) {
@@ -179,12 +283,12 @@
     const pending = buffers.get(next);
     if (!anchor && pending?.failed) {
       stop();
-      status.textContent = tr("Could not load the preview. Press Play to try again.");
+      showPreviewError(tr("Could not load the preview."));
       return;
     }
     const ready = pending?.audio;
     if (!ready) {
-      if (!anchor) status.textContent = tr("Loading preview…");
+      if (!anchor) beginLoading(next);
       return;
     }
     if (anchor && scheduledUntil - position > 0.6) return;
@@ -204,16 +308,31 @@
       source.start(anchor + segmentStart - offset, timeInChunk, end - segmentStart);
       playing.add(source);
     });
-    status.textContent = '';
     scheduledUntil = end;
-    buffers.delete(next);
+    useBlock(next, pending);
     next += 1;
+  }
+
+  function createContext() {
+    if (manifest.sample_rate) {
+      try {
+        return new Audio({ sampleRate: manifest.sample_rate });
+      } catch (error) {
+        if (error.name !== 'NotSupportedError') throw error;
+      }
+    }
+    return new Audio();
   }
 
   function start(skipPitch = false) {
     if (position >= manifest.duration) updateTime(0);
     if (!context) {
-      context = new Audio();
+      try {
+        context = createContext();
+      } catch {
+        showPreviewError(tr("Could not start audio."));
+        return;
+      }
       master = context.createGain();
       master.gain.value = manifest.gain;
       if (pitchControls) {
@@ -238,19 +357,20 @@
     const controller = generation;
     active = true;
     setPlaying(true);
-    status.textContent = tr("Loading preview…");
+    scheduledUntil = position;
+    next = Math.floor(position / manifest.seconds);
+    beginLoading(next);
+    load(next);
     context.resume().then(async () => {
       if (pitchControls && !skipPitch && !controller.signal.aborted) await applyPitch(controller);
       if (controller.signal.aborted) return;
       anchor = 0;
-      scheduledUntil = position;
-      next = Math.floor(position / manifest.seconds);
-      load(next);
       timer = setInterval(tick, 60);
+      tick();
     }).catch(() => {
       if (!controller.signal.aborted) {
         stop();
-        status.textContent = tr("Could not start audio.");
+        showPreviewError(tr("Could not start audio."));
       }
     });
   }
@@ -414,13 +534,34 @@
 
   seek.max = manifest.duration;
   if (!Audio) {
-    status.textContent = fallback
+    const capability = root.querySelector('[data-preview-capability]');
+    capability.textContent = fallback
       ? tr("Stereo preview. Mute and Solo are unavailable in this browser.")
       : tr("This browser does not support multitrack preview.");
+    capability.hidden = false;
     if (!fallback) return;
-    fallback.addEventListener('play', () => setPlaying(true));
-    fallback.addEventListener('pause', () => setPlaying(false));
-    fallback.addEventListener('ended', () => setPlaying(false));
+    fallback.addEventListener('play', () => {
+      if (!fallback.paused) {
+        setPlaying(true);
+        beginLoading(-1);
+      }
+    });
+    for (const name of ['waiting', 'seeking']) fallback.addEventListener(name, () => {
+      if (!fallback.paused) beginLoading(-1);
+    });
+    fallback.addEventListener('playing', clearLoading);
+    fallback.addEventListener('seeked', () => {
+      if (!fallback.seeking && fallback.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) clearLoading();
+    });
+    for (const name of ['pause', 'ended']) fallback.addEventListener(name, () => {
+      if (!fallback.paused && !fallback.ended) return;
+      if (retry.hidden) clearLoading();
+      setPlaying(false);
+    });
+    fallback.addEventListener('error', () => {
+      setPlaying(false);
+      showPreviewError(tr("Could not play the stereo preview."));
+    });
     fallback.addEventListener('timeupdate', () => updateTime(fallback.currentTime));
   }
   seek.disabled = false;
@@ -430,12 +571,13 @@
   if (stopButton) {
     stopButton.disabled = false;
     stopButton.addEventListener('click', () => {
+      clearSeekDraft();
+      clearLoading();
       if (!Audio) {
         fallback.pause();
         fallback.currentTime = 0;
       } else {
         stop();
-        status.textContent = '';
       }
       updateTime(0);
     });
@@ -495,30 +637,92 @@
     });
   }
   play.addEventListener('click', () => {
+    const draft = seekDraft;
+    clearSeekDraft();
     if (!Audio) {
-      if (!fallback.paused) fallback.pause();
-      else fallback.play().catch(() => { status.textContent = tr("Could not play the stereo preview."); });
-    } else if (active) {
-      stop();
-      status.textContent = '';
-    } else {
+      if (draft !== null) {
+        fallback.currentTime = draft;
+        updateTime(fallback.currentTime);
+      }
+      if (!fallback.paused && !fallback.error) fallback.pause();
+      else {
+        if (fallback.error) {
+          fallback.load();
+          fallback.currentTime = position;
+        }
+        beginLoading(-1);
+        fallback.play().catch((error) => {
+          if (error.name !== 'AbortError' && loadingIndex === -1) {
+            setPlaying(false);
+            showPreviewError(tr("Could not play the stereo preview."));
+          }
+        });
+      }
+      return;
+    }
+    const wasPlaying = active;
+    if (wasPlaying) stop();
+    updateTime(draft ?? position);
+    if (!wasPlaying) {
       previews().forEach((audio) => audio.pause());
       start();
     }
   });
+  retry.addEventListener('click', () => {
+    play.focus({ preventScroll: true });
+    play.click();
+  });
+  function clearSeekDraft() {
+    clearTimeout(seekTimer);
+    seekPointer = null;
+    seekDraft = null;
+  }
+
   function jump(value) {
+    clearSeekDraft();
     if (!Audio) {
       fallback.currentTime = Math.max(0, Math.min(value, manifest.duration));
       updateTime(fallback.currentTime);
       return;
     }
     const resume = active;
-    stop();
+    stop(resume && value < manifest.duration ? Math.floor(value / manifest.seconds) : -1);
     updateTime(value);
     if (resume && position < manifest.duration) start();
   }
 
-  seek.addEventListener('input', () => jump(Number(seek.value)));
+  function commitSeek() {
+    if (seekDraft !== null) jump(seekDraft);
+    else {
+      clearSeekDraft();
+      showTime(position);
+    }
+  }
+
+  seek.addEventListener('pointerdown', (event) => {
+    if (!event.isPrimary || event.button !== 0) return;
+    clearTimeout(seekTimer);
+    seekPointer = event.pointerId;
+  });
+  seek.addEventListener('input', () => {
+    seekDraft = Number(seek.value);
+    showTime(seekDraft);
+    if (seekPointer !== null) return;
+    clearTimeout(seekTimer);
+    seekTimer = setTimeout(commitSeek, 140);
+  });
+  window.addEventListener('pointerup', (event) => {
+    if (event.pointerId === seekPointer) seekTimer = setTimeout(commitSeek, 0);
+  }, true);
+  window.addEventListener('pointercancel', (event) => {
+    if (event.pointerId !== seekPointer) return;
+    clearSeekDraft();
+    showTime(position);
+  }, true);
+  window.addEventListener('blur', () => {
+    clearSeekDraft();
+    showTime(position);
+  });
   root.querySelectorAll('[data-wave-seek]').forEach((wave) => {
     wave.addEventListener('click', (event) => {
       if (event.detail === 0) {
@@ -549,6 +753,6 @@
   });
   applyMix();
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && active) { stop(); status.textContent = ''; }
+    if (document.hidden && active) stop();
   });
 })();

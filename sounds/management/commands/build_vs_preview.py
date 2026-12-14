@@ -14,7 +14,7 @@ from sounds import vs_r2
 from sounds.models import Pack, Sound
 from sounds.vs_covers import request_cover_after_commit
 from sounds.multitrack import manifest_for, preview_root
-from sounds.vs_original import build_original_archive, original_archive, prune_original_archives
+from sounds.vs_original import build_original_archive, original_archive, prune_original_archives, reusable_remote_archive
 from sounds.vs_release import activate_release, release_files, store_release, store_track_displays
 from utils.audioprocessing import get_sound_type
 from utils.audioprocessing.color_schemes import BEASTWHOOSH_COLOR_SCHEME
@@ -24,7 +24,6 @@ from utils.vs_audio import aac_timeline_filter, mix_filename
 RATE = 24000
 SECONDS = 8
 FRAME_BYTES = 4
-SEGMENT_SAMPLES = RATE * SECONDS
 MAX_END_DRIFT_SAMPLES = RATE // 500
 
 
@@ -36,7 +35,7 @@ def encode_segment(path, pcm):
     )
 
 
-def encode_stem(sound, output, source_path=None, *, pad_tails=False):
+def encode_stem(sound, output, source_path=None, *, segment_samples, pad_tails=False):
     directory = output / str(sound.pk)
     directory.mkdir()
     total = 0
@@ -48,11 +47,11 @@ def encode_stem(sound, output, source_path=None, *, pad_tails=False):
     command += ["-ar", str(RATE), "-ac", "2", "-f", "s16le", "pipe:1"]
     with subprocess.Popen(command, stdout=subprocess.PIPE) as source:
         index = 0
-        while pcm := source.stdout.read(SEGMENT_SAMPLES * FRAME_BYTES):
+        while pcm := source.stdout.read(segment_samples * FRAME_BYTES):
             total += len(pcm) // FRAME_BYTES
             peak = max(peak, max(abs(sample) for sample in memoryview(pcm).cast("h")))
             if pad_tails:
-                pcm = pcm.ljust(SEGMENT_SAMPLES * FRAME_BYTES, b"\0")
+                pcm = pcm.ljust(segment_samples * FRAME_BYTES, b"\0")
             encode_segment(directory / f"{index}.ogg", pcm)
             index += 1
         if source.wait() or not total:
@@ -66,32 +65,34 @@ def encode_stem(sound, output, source_path=None, *, pad_tails=False):
     }
 
 
-def build_stems(sounds, output, version, originals=None, *, pad_tails=False):
+def build_stems(sounds, output, version, originals=None, *, seconds=SECONDS, pad_tails=False):
+    segment_samples = RATE * seconds
     with ThreadPoolExecutor(max_workers=4) as pool:
         stems = list(pool.map(lambda sound: encode_stem(
-            sound, output, originals[sound.pk] if originals else None, pad_tails=pad_tails,
+            sound, output, originals[sound.pk] if originals else None,
+            segment_samples=segment_samples, pad_tails=pad_tails,
         ), sounds))
     shortest = min(stem["samples"] for stem in stems)
     longest = max(stem["samples"] for stem in stems)
     if not pad_tails and longest - shortest > MAX_END_DRIFT_SAMPLES:
         raise CommandError("Stems must have equal decoded durations to share a timeline.")
     samples = longest if pad_tails else shortest
-    chunks = (samples + SEGMENT_SAMPLES - 1) // SEGMENT_SAMPLES
-    if pad_tails and shortest <= (chunks - 1) * SEGMENT_SAMPLES:
+    chunks = (samples + segment_samples - 1) // segment_samples
+    if pad_tails and shortest <= (chunks - 1) * segment_samples:
         with TemporaryDirectory(dir=output.parent) as temporary:
             silence = Path(temporary) / "silence.ogg"
-            encode_segment(silence, bytes(SEGMENT_SAMPLES * FRAME_BYTES))
+            encode_segment(silence, bytes(segment_samples * FRAME_BYTES))
             for stem in stems:
-                first_missing = (stem["samples"] + SEGMENT_SAMPLES - 1) // SEGMENT_SAMPLES
+                first_missing = (stem["samples"] + segment_samples - 1) // segment_samples
                 for index in range(first_missing, chunks):
                     shutil.copyfile(silence, output / str(stem["id"]) / f"{index}.ogg")
     for stem in stems:
-        if stem.pop("samples") > chunks * SEGMENT_SAMPLES:
+        if stem.pop("samples") > chunks * segment_samples:
             (output / str(stem["id"]) / f"{chunks}.ogg").unlink()
     peak = sum(stem.pop("peak") for stem in stems)
     return {
         "version": version, "preview_codec": "opus", "duration": samples / RATE,
-        "seconds": SECONDS, "sample_rate": RATE, "chunks": chunks,
+        "seconds": seconds, "sample_rate": RATE, "chunks": chunks,
         "gain": min(1, 0.95 / peak) if peak else 1, "stems": stems,
         **({"pad_preview_tails": True} if pad_tails else {}),
     }
@@ -150,6 +151,8 @@ class Command(BaseCommand):
         modes = parser.add_mutually_exclusive_group()
         modes.add_argument("--mix-only", action="store_true")
         modes.add_argument("--displays-only", action="store_true")
+        parser.add_argument("--segment-seconds", type=int, choices=(4, SECONDS),
+                            help="Set the duration of individual preview segments on a full build.")
         parser.add_argument(
             "--pad-preview-tails", action="store_true",
             help="For tracks verified to start together, pad shorter previews with silence without changing originals.",
@@ -168,9 +171,14 @@ class Command(BaseCommand):
         if options["mix_only"] or options["displays_only"]:
             if options["pad_preview_tails"]:
                 raise CommandError("Padding requires rebuilding the full preview.")
+            if options["segment_seconds"]:
+                raise CommandError("Changing segment duration requires rebuilding the full preview.")
             manifest = active
             if not manifest:
                 raise CommandError("Pack has no current multitrack manifest")
+        options["segment_seconds"] = options["segment_seconds"] or (
+            4 if active and active["seconds"] == 4 else SECONDS
+        )
         if vs_r2.enabled() or pack.vs_r2_release:
             if manifest and not pack.vs_r2_release:
                 raise CommandError("Activate an R2 release first.")
@@ -205,7 +213,9 @@ class Command(BaseCommand):
         temporary = directory / f"{version}.json"
         published = False
         try:
-            manifest = build_stems(sounds, output, version, pad_tails=pad_tails)
+            manifest = build_stems(
+                sounds, output, version, seconds=options["segment_seconds"], pad_tails=pad_tails,
+            )
             build_mix(sounds, manifest, output)
             build_displays(output, output / mix_filename(manifest))
             archive = build_original_archive(pack, manifest, {sound.pk: sound for sound in sounds})
@@ -242,12 +252,24 @@ class Command(BaseCommand):
             return
         output = work / "preview"
         output.mkdir()
-        manifest = build_stems(sounds, output, None, originals, pad_tails=pad_tails)
+        manifest = build_stems(
+            sounds, output, None, originals, seconds=options["segment_seconds"], pad_tails=pad_tails,
+        )
         build_mix(sounds, manifest, output, originals)
         build_displays(output, output / mix_filename(manifest))
-        archive = build_original_archive(pack, manifest, sounds_by_id, originals, work / "original.zip")
         archive_target, _, _ = original_archive(pack, manifest, sounds_by_id)
-        cover = preview_root() / str(pack.pk) / "cover.jpg"
+        existing_archive = reusable_remote_archive(pack, archive_target.stem, sounds_by_id)
+        archive = None if existing_archive else build_original_archive(
+            pack, manifest, sounds_by_id, originals, work / "original.zip",
+        )
+        previous = pack.vs_r2_release
+        cover_key = previous.get("cover") or ""
+        cover = None
+        if not previous:
+            cover = preview_root() / str(pack.pk) / "cover.jpg"
+        elif cover_key.startswith("vs-staging/"):
+            cover = work / "cover.jpg"
+            vs_r2.client().download_file(vs_r2.bucket(), cover_key, str(cover))
         files = release_files(manifest, output, work / "manifest.json", originals, archive, cover)
 
         def render_track(sound):
@@ -259,11 +281,12 @@ class Command(BaseCommand):
         displays = store_track_displays(sounds_by_id, pack.vs_r2_release, render=render_track)
         release, _ = store_release(
             manifest, files, sounds_by_id, shared_originals=True, archive_identity=archive_target.stem,
-            track_displays=displays,
+            track_displays=displays, existing_archive=existing_archive,
         )
-        if pack.vs_r2_release:
-            release["cover"] = pack.vs_r2_release["cover"]
-            release["cover_source"] = pack.vs_r2_release.get("cover_source", "")
-            release["cover_disabled"] = pack.vs_r2_release.get("cover_disabled", False)
+        if previous:
+            if cover is None:
+                release["cover"] = cover_key
+            release["cover_source"] = previous.get("cover_source", "")
+            release["cover_disabled"] = previous.get("cover_disabled", False)
         activate_release(pack, release)
         self.stdout.write(f'Pack {pack.pk}: active R2 release {release["prefix"]}')

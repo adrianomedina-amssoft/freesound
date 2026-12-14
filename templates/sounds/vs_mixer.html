@@ -18,7 +18,9 @@
         <button type="button" class="btn-secondary" data-stop aria-label="{% translate 'Stop' %}" title="{% translate 'Stop' %}" disabled><i class="bw-icon-stop" aria-hidden="true"></i></button>
         {% endif %}
         <button type="button" class="btn-primary" data-play disabled>
-            <i class="bw-icon-play" aria-hidden="true"></i> <span data-play-label>{% translate "Play" %}</span>
+            <i class="bw-icon-play" aria-hidden="true"></i>
+            <span class="vs-preview-spinner" aria-hidden="true"></span>
+            <span data-play-label>{% translate "Play" %}</span>
         </button>
         {% if embedded and mix_card.wave %}
             {% if mix_card.spectrum %}
@@ -42,8 +44,13 @@
     {% endif %}
     <label class="d-block v-spacing-top-2" for="vs-position">{% translate "Playback position" %}</label>
     <input id="vs-position" class="w-100" type="range" min="0" max="1" value="0" step="0.1" disabled>
-    <p data-time>0:00</p>
-    <p data-status role="status"></p>
+    <div class="vs-preview-feedback">
+        <span data-time>0:00</span>
+        <span data-status role="status"></span>
+        <span data-preview-progress hidden></span>
+        <button type="button" class="btn-secondary" data-preview-retry hidden>{% translate "Try again" %}</button>
+        <span data-preview-capability hidden></span>
+    </div>
     <ul class="list-unstyled vs-stems">
         {% for stem in multitrack.stems %}
         <li class="vs-stem" id="vs-stem-{{ stem.id }}">

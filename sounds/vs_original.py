@@ -86,15 +86,26 @@ def build_original_archive(pack, manifest, sounds, originals=None, destination=N
     return target
 
 
+def reusable_remote_archive(pack, identity, sounds):
+    active = pack.vs_r2_release
+    if active.get("archive_identity") != identity:
+        return None
+    tracks = {track["id"]: track for track in active.get("tracks", [])}
+    if tracks.keys() != sounds.keys() or any(not vs_r2.matches_source(track, sounds[pk]) for pk, track in tracks.items()):
+        return None
+    key = active.get("archive") or ""
+    if not (match := re.fullmatch(r"vs-assets/([a-f0-9]{64})/original\.zip", key)):
+        return None
+    remote = vs_r2.object_metadata(key)
+    if remote and remote.get("ContentLength", 0) > 0 and remote.get("Metadata", {}).get("sha256") == match.group(1):
+        return key, {"sha256": match.group(1), "size": remote["ContentLength"]}
+    return None
+
+
 def store_remote_archive(pack, manifest, sounds, release):
     target, _, _ = original_archive(pack, manifest, sounds)
-    active = pack.vs_r2_release
-    if active.get("archive_identity") == target.stem:
-        key = active.get("archive") or ""
-        if match := re.fullmatch(r"vs-assets/([a-f0-9]{64})/original\.zip", key):
-            remote = vs_r2.object_metadata(key)
-            if remote and remote["ContentLength"] > 0 and remote["Metadata"].get("sha256") == match.group(1):
-                return {**release, "archive": key, "archive_identity": target.stem}
+    if existing := reusable_remote_archive(pack, target.stem, sounds):
+        return {**release, "archive": existing[0], "archive_identity": target.stem}
     with TemporaryDirectory() as directory:
         scratch = Path(directory)
         required = 2 * sum(sound.filesize + 1024 for sound in sounds.values())
