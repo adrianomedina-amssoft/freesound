@@ -1,6 +1,7 @@
 import { DAY, quota } from "./quota.mjs";
 
 export const LEASE = 90_000;
+const MAX_RANGES = 32;
 
 function recordRange(receipt, { offset, length, size, closed }) {
   const ranges = [...(receipt.ranges || []), [offset, offset + length]].sort((a, b) => a[0] - b[0]);
@@ -11,8 +12,7 @@ function recordRange(receipt, { offset, length, size, closed }) {
     else merged.push([start, end]);
   }
   const complete = closed && merged.length === 1 && merged[0][0] === 0 && merged[0][1] === size;
-  // Keep the earliest ranges if a client requests many disjoint slices.
-  return { ...receipt, complete, ranges: complete ? [] : merged.slice(0, 32) };
+  return { ...receipt, complete, ranges: complete ? [] : merged };
 }
 
 export function transition(storage, now, action, id, token, options = {}) {
@@ -29,8 +29,15 @@ export function transition(storage, now, action, id, token, options = {}) {
     if (options.resume && (!resume || (receipt.etag && options.etag && receipt.etag !== options.etag))) {
       return { error: 404 };
     }
-    if (resume && options.offset === 0 && (!receipt.ranges || receipt.ranges[0]?.[0] === 0)) {
-      return { error: 409 };
+    if (resume) {
+      const { ranges } = receipt;
+      const { offset } = options;
+      if (offset === 0 && (!ranges || ranges[0]?.[0] === 0)) return { error: 409 };
+      // Leave room for the prefix. A new isolated read may stop before it joins the next range.
+      const limit = ranges?.[0]?.[0] > 0 ? MAX_RANGES - 1 : MAX_RANGES;
+      if (offset > 0 && ranges?.length >= limit && !ranges.some(([a, b]) => a <= offset && offset <= b)) {
+        return { error: 409 };
+      }
     }
     const retry = resume ? 0 : quota(state, now);
     if (retry) return { retry };

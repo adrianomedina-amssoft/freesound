@@ -159,8 +159,8 @@ export class Account extends DurableObject {
       }
       if (!this.transition("start", id, token, { etag: meta.httpEtag }).ok) throw new Error("Lease expired");
     } catch {
-      await reader?.cancel().catch(() => {});
       this.transition("release", id, token);
+      void reader?.cancel().catch(() => {});
       return new Response(null, { status: failure });
     }
     const size = range?.length ?? meta.size;
@@ -184,8 +184,9 @@ export class Account extends DurableObject {
         await streamStep(writer.close());
         closed = true;
       } catch (error) {
-        await writer.abort(error).catch(() => {});
-        await reader.cancel().catch(() => {});
+        // An abort can wait for the very write that timed out. Release the lease in finally.
+        void writer.abort(error).catch(() => {});
+        void reader.cancel().catch(() => {});
       } finally {
         this.transition("finish", id, token, {
           offset: range?.offset ?? 0, length: sent, size: meta.size, closed,
