@@ -545,6 +545,39 @@ class SoundPackDownloadTestCase(TestCase):
         self.assertEqual(response.status_code, 503)
         self.assertFalse(PackDownload.objects.filter(pack=self.pack).exists())
 
+    @override_settings(ROOT_URLCONF="deployment_urls")
+    @mock.patch("sounds.vs_download_queue.dispatch", return_value=None)
+    @mock.patch("sounds.vs_r2.enabled", return_value=True)
+    @mock.patch("sounds.vs_r2.object_response", return_value=HttpResponse())
+    def test_original_r2_zip_must_match_current_pack_credits(self, serve, r2_enabled, dispatch):
+        from sounds.models import License
+        from sounds.vs_download_queue import has_supported_originals
+        from sounds.vs_original import original_archive
+
+        manifest = {"version": "a" * 32, "duration": 8, "seconds": 8, "gain": 1, "chunks": 1,
+                    "stems": [{"id": self.sound.pk, "label": "Baixo"}]}
+        target, _, _ = original_archive(self.pack, manifest, {self.sound.pk: self.sound})
+        self.pack.vs_r2_release = {"prefix": "pack", "archive": "original.zip", "manifest": manifest,
+                                   "archive_identity": target.stem}
+        self.pack.save(update_fields=["vs_r2_release"])
+        self.client.force_login(self.user)
+        url = reverse("pack-download", args=[self.user.username, self.pack.pk])
+        self.assertEqual(self.client.head(url).status_code, 200)
+        self.assertTrue(has_supported_originals(self.pack))
+
+        self.sound.license = License.objects.exclude(pk=self.sound.license_id).first()
+        self.sound.save(update_fields=["license"])
+        self.assertEqual(self.client.head(url).status_code, 503)
+        self.assertFalse(has_supported_originals(self.pack))
+        serve.assert_called_once()
+        dispatch.assert_called_once()
+
+        target, _, _ = original_archive(self.pack, manifest, {self.sound.pk: self.sound})
+        self.pack.vs_r2_release["archive_identity"] = target.stem
+        self.pack.save(update_fields=["vs_r2_release"])
+        self.assertEqual(self.client.head(url).status_code, 200)
+        self.assertTrue(has_supported_originals(self.pack))
+
     def test_download_pack_oldusername(self):
         # Test if download pack works if username changed
         with mock.patch("sounds.views.sendfile", return_value=HttpResponse()):

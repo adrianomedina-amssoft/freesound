@@ -464,7 +464,7 @@ def pack_download(request, username, pack_id):
         from django.utils.http import content_disposition_header
         from sounds import vs_download_queue
         from sounds.multitrack import manifest_for
-        from sounds.vs_original import original_archive
+        from sounds.vs_original import current_r2_archive, original_archive
         from sounds.vs_r2 import object_response, prefix_for
 
         manifest = manifest_for(pack)
@@ -473,7 +473,9 @@ def pack_download(request, username, pack_id):
             return download_unavailable(request)
         target, _, _ = original_archive(pack, manifest, sounds_by_id)
         prefix = prefix_for(pack, manifest["version"])
-        remote_key = pack.vs_r2_release.get("archive", f"{prefix}/original.zip") if prefix else None
+        remote_key = current_r2_archive(pack, manifest, sounds_by_id, target=target) if prefix else None
+        if prefix and not remote_key:
+            return download_unavailable(request)
         archive_key = remote_key if remote_key else target.stem
         from sounds import vs_edge
         if vs_edge.enabled(request.user) and request.method == "GET":
@@ -634,6 +636,9 @@ def edit_and_describe_sounds_helper(request, describing=False, session_key_prefi
                 messages.add_message(request, messages.WARNING, str(e))
             except CantMoveException as e:
                 upload_logger.info(str(e))
+                messages.error(request, gettext_lazy("Could not move %(file)s. Try describing the file again.") % {
+                    "file": form.cleaned_data["name"],
+                })
 
         # Trigger processing of sounds and of affected packs
         try:
@@ -872,8 +877,15 @@ def edit_and_describe_sounds_helper(request, describing=False, session_key_prefi
             # Create Sound objects, trigger moderation, processing, etc...
             create_sounds(request, forms)
 
-            # Remove sounds successfully described from session data
-            request.session[f"{session_key_prefix}-describe_sounds"] = files[forms_per_round:]
+            remaining = files[forms_per_round:]
+            if reviewed_import:
+                pending = {str(path) for path in pending_tracks(reviewed_import)}
+                retry = [file for file in sounds_to_edit_or_describe if file["full_path"] in pending]
+                remaining = retry + remaining
+                if retry:
+                    request.session[f"{session_key_prefix}-describe_sounds"] = remaining
+                    return HttpResponseRedirect(reverse("accounts-describe-sounds") + f"?session={session_key_prefix}")
+            request.session[f"{session_key_prefix}-describe_sounds"] = remaining
 
             # If no more sounds to describe, redirect to manage sound page, otherwise redirect to same page to proceed with second round
             messages.add_message(

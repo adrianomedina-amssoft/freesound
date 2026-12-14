@@ -112,8 +112,14 @@ def control(request):
             return HttpResponse(status=404)
     else:
         from sounds.multitrack import manifest_for
+        from sounds.vs_original import current_r2_archive
+
         release = pack.vs_r2_release
-        if not release or not manifest_for(pack) or grant["key"] != release.get("archive", f'{release["prefix"]}/original.zip'):
+        manifest = manifest_for(pack) if release else None
+        if not manifest:
+            return HttpResponse(status=404)
+        sounds = Sound.public.filter(pack=pack).select_related("user", "license").in_bulk() if release.get("archive_identity") else {}
+        if grant["key"] != current_r2_archive(pack, manifest, sounds):
             return HttpResponse(status=404)
     if started:
         return HttpResponse(status=204)

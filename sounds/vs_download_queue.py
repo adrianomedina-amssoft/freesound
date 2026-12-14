@@ -15,7 +15,7 @@ from redis.exceptions import RedisError
 
 from sounds.models import Pack, Sound, VSDownloadQueueItem, VSExportRequest
 from sounds.multitrack import manifest_for
-from sounds.vs_original import original_archive
+from sounds.vs_original import current_r2_archive, original_archive
 from utils.vs_audio import CONTENT_TYPES
 
 
@@ -35,7 +35,7 @@ def has_supported_originals(pack):
     ):
         return False
     if pack.vs_r2_release:
-        return True
+        return bool(current_r2_archive(pack, manifest, sounds))
     return original_archive(pack, manifest, sounds)[0].is_file()
 
 

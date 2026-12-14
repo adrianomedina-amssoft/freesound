@@ -40,6 +40,19 @@ def original_archive(pack, manifest, sounds):
     return Path(settings.DATA_PATH) / "packs" / "vs-original" / str(pack.pk) / f"{key}.zip", names, credits
 
 
+def current_r2_archive(pack, manifest, sounds, *, target=None):
+    release = pack.vs_r2_release
+    if not release:
+        return None
+    if identity := release.get("archive_identity"):
+        if set(sounds) != {stem["id"] for stem in manifest["stems"]}:
+            return None
+        target = target or original_archive(pack, manifest, sounds)[0]
+        if target.stem != identity:
+            return None
+    return release.get("archive") or f'{release["prefix"]}/original.zip'
+
+
 def build_original_archive(pack, manifest, sounds, originals=None, destination=None):
     if any(sound.type not in CONTENT_TYPES for sound in sounds.values()):
         raise CommandError("The VS contains an unsupported original audio format.")
@@ -75,6 +88,13 @@ def build_original_archive(pack, manifest, sounds, originals=None, destination=N
 
 def store_remote_archive(pack, manifest, sounds, release):
     target, _, _ = original_archive(pack, manifest, sounds)
+    active = pack.vs_r2_release
+    if active.get("archive_identity") == target.stem:
+        key = active.get("archive") or ""
+        if match := re.fullmatch(r"vs-assets/([a-f0-9]{64})/original\.zip", key):
+            remote = vs_r2.object_metadata(key)
+            if remote and remote["ContentLength"] > 0 and remote["Metadata"].get("sha256") == match.group(1):
+                return {**release, "archive": key, "archive_identity": target.stem}
     with TemporaryDirectory() as directory:
         scratch = Path(directory)
         required = 2 * sum(sound.filesize + 1024 for sound in sounds.values())

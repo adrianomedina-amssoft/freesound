@@ -58,6 +58,8 @@ class VSArtistTests(TestCase):
         self.assertEqual({card["pack"].pk for card in response.context["cards"]}, {first.pk, second.pk, third.pk})
         response = self.client.get(home, {"q": "Único — Fernandinho"})
         self.assertEqual([card["pack"].pk for card in response.context["cards"]], [first.pk])
+        response = self.client.get(home, {"q": "Outro louvor — Fernandinho (Outro intérprete)"})
+        self.assertEqual([card["pack"].pk for card in response.context["cards"]], [third.pk])
         response = self.client.get(detail_url(unknown), HTTP_ACCEPT_LANGUAGE="pt-br")
         self.assertEqual(response.context["mix_card"]["artist_url"], "")
         self.assertIsNone(unknown.vs_artist_id)
@@ -110,6 +112,8 @@ class VSArtistTests(TestCase):
         }, "cover": ""}
         pack.save(update_fields=["vs_r2_release"])
         response = self.client.get(reverse("vs-catalog"), {"q": "Único — Ao Vivo"})
+        self.assertEqual([card["title"] for card in response.context["cards"]], ["Único — Ao Vivo"])
+        response = self.client.get(reverse("vs-catalog"), {"q": "Único — Ao Vivo — Fernandinho"})
         self.assertEqual([card["title"] for card in response.context["cards"]], ["Único — Ao Vivo"])
 
         edit = reverse("pack-edit", args=[self.publisher.username, pack.pk])

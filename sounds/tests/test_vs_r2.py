@@ -328,12 +328,13 @@ class R2PublicationTests(TestCase):
         self.pack.refresh_from_db()
         self.assertNotEqual(self.pack.vs_r2_release["track_displays"][str(self.sound.pk)], displays)
 
-    def test_adoption_rebuilds_credits_for_destination_before_activation(self):
-        original = self.path.read_bytes()
+    def prepare_adoption(self, *, cover=None):
         source_site = Site.objects.get_current()
         source_site.domain = "dev.example.com"
         source_site.save()
         call_command("build_vs_preview", self.pack.pk)
+        if cover:
+            call_command("set_vs_cover", self.pack.pk, image=cover)
         self.pack.refresh_from_db()
         source = self.pack.vs_r2_release
         Sound.objects.filter(pk=self.sound.pk).update(md5="different")
@@ -345,6 +346,11 @@ class R2PublicationTests(TestCase):
         source_site.save()
         Site.objects.clear_cache()
         self.addCleanup(Site.objects.clear_cache)
+        return source, target, track
+
+    def test_adoption_rebuilds_credits_for_destination_before_activation(self):
+        original = self.path.read_bytes()
+        source, target, track = self.prepare_adoption()
 
         call_command("stage_vs_r2", target.pk, adopt=source["reference"])
         target.refresh_from_db()
@@ -363,6 +369,43 @@ class R2PublicationTests(TestCase):
 
         with patch("sounds.vs_r2.original_paths", side_effect=AssertionError("archive should be reused")):
             call_command("stage_vs_r2", target.pk, adopt=active["reference"])
+            call_command("stage_vs_r2", target.pk, adopt=source["reference"])
+            call_command("build_vs_original", target.pk)
+        target.refresh_from_db()
+        self.assertEqual(target.vs_r2_release["archive"], active["archive"])
+
+        del self.objects[active["archive"]]
+        call_command("stage_vs_r2", target.pk, adopt=source["reference"])
+        target.refresh_from_db()
+        self.assertEqual(target.vs_r2_release["archive"], active["archive"])
+        self.assertIn(active["archive"], self.objects)
+
+    def test_adoption_preserves_destination_cover_choice(self):
+        from PIL import Image
+
+        source_cover = self.path.parent / "source.png"
+        destination_cover = self.path.parent / "destination.png"
+        Image.new("RGB", (80, 80), "red").save(source_cover)
+        Image.new("RGB", (80, 80), "blue").save(destination_cover)
+        source, target, _ = self.prepare_adoption(cover=source_cover)
+
+        call_command("stage_vs_r2", target.pk, adopt=source["reference"])
+        target.refresh_from_db()
+        self.assertEqual(target.vs_r2_release["cover"], source["cover"])
+
+        call_command("set_vs_cover", target.pk, image=destination_cover)
+        target.refresh_from_db()
+        chosen = target.vs_r2_release["cover"]
+        self.assertNotEqual(chosen, source["cover"])
+        call_command("stage_vs_r2", target.pk, adopt=source["reference"])
+        target.refresh_from_db()
+        self.assertEqual(target.vs_r2_release["cover"], chosen)
+
+        call_command("set_vs_cover", target.pk, remove=True)
+        call_command("stage_vs_r2", target.pk, adopt=source["reference"])
+        target.refresh_from_db()
+        self.assertFalse(target.vs_r2_release["cover"])
+        self.assertTrue(target.vs_r2_release["cover_disabled"])
 
 
 @override_settings(VS_EXPORT_ENABLED=True, ROOT_URLCONF="deployment_urls")

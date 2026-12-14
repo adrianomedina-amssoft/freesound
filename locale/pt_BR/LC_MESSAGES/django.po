@@ -5331,6 +5331,9 @@ msgstr "Selecione um pacote para as faixas importadas."
 msgid "The files changed. Reload the page and review the remaining tracks."
 msgstr "Os arquivos mudaram. Recarregue a página e revise as faixas restantes."
 
+msgid "Could not move %(file)s. Try describing the file again."
+msgstr "Não foi possível mover %(file)s. Tente descrever o arquivo novamente."
+
 msgid "A pack with this name has a different artist. Select the existing pack or edit its artist."
 msgstr "Já existe um pacote com esse nome e outro vínculo de artista. Selecione o pacote existente ou edite o artista dele."
 

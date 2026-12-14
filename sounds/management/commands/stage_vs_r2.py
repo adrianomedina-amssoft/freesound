@@ -44,6 +44,11 @@ class Command(BaseCommand):
             target, _, _ = original_archive(pack, release["manifest"], sounds)
             if release.get("archive_identity") != target.stem:
                 release = store_remote_archive(pack, release["manifest"], sounds, release)
+            active = pack.vs_r2_release
+            if active.get("cover") or active.get("cover_disabled"):
+                release["cover"] = active["cover"]
+                release["cover_source"] = active.get("cover_source", "")
+                release["cover_disabled"] = active.get("cover_disabled", False)
             activate_release(pack, release)
             request_cover_after_commit(pack)
             self.stdout.write(json.dumps({"reference": release["reference"], "activated": True}))

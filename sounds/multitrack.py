@@ -253,9 +253,14 @@ def catalog(request):
         normalized = normalize_vs_artist(query)
         if normalized:
             match |= Q(vs_artist__normalized_name__contains=normalized)
-        song, _, artist_name = query.partition(" — ")
+        song, _, artist_name = query.rpartition(" — ")
         if song and artist_name:
-            match |= Q(search_title__icontains=song, vs_artist__normalized_name=normalize_vs_artist(artist_name))
+            artist_match = Q(vs_artist__normalized_name=normalize_vs_artist(artist_name))
+            name, separator, qualifier = artist_name.removesuffix(")").rpartition(" (")
+            if separator and artist_name.endswith(")"):
+                artist_match |= Q(vs_artist__normalized_name=normalize_vs_artist(name),
+                                  vs_artist__normalized_qualifier=normalize_vs_artist(qualifier))
+            match |= Q(search_title__icontains=song) & artist_match
         packs = packs.annotate(search_title=Coalesce("vs_song_title", legacy_title)).filter(match)
     cards = vs_cards(packs.order_by("-created", "-pk"))
     visible_artists = {card["pack"].vs_artist_id for card in cards if card["artist_url"]}

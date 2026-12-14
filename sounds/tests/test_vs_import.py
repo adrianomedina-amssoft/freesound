@@ -5,6 +5,7 @@ import wave
 import zlib
 from datetime import timedelta
 from pathlib import Path
+from shutil import move
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
@@ -180,6 +181,18 @@ class VSImportTests(TestCase):
             stale = self.client.post(describe_step, {**data, "0-audio_filename": "Outra faixa.wav"})
             self.assertEqual(stale.status_code, 200)
             self.assertEqual(pack.sounds.count(), 0)
+
+            def fail_first_move(source, target):
+                if Path(source).name == "Baixo.wav":
+                    raise PermissionError("mock file move failure")
+                return move(source, target)
+
+            with patch("utils.sound_upload.shutil.move", side_effect=fail_first_move):
+                partial = self.client.post(describe_step, data)
+            self.assertRedirects(partial, describe_step, fetch_redirect_response=False)
+            self.assertFalse(Sound.objects.filter(user=publisher, original_filename="Baixo.wav").exists())
+            self.assertEqual(list(pack.sounds.values_list("original_filename", flat=True)), ["Clique.wav"])
+            self.assertEqual([path.name for path in vs_import.pending_tracks(job)], ["Baixo.wav"])
             result = self.client.post(describe_step, data)
         self.assertRedirects(result, admin_job, fetch_redirect_response=False)
         self.assertEqual(set(pack.sounds.values_list("user_id", "license_id")), {(publisher.pk, site_license.pk)})

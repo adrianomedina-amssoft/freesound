@@ -44,6 +44,14 @@ class EdgeControlTests(TestCase):
         self.cache.clear()
         self.assertEqual(self.call("resume").status_code, 404)
 
+    @patch("sounds.multitrack.manifest_for", return_value={"stems": []})
+    def test_started_or_resumed_grant_rejects_stale_original_zip(self, manifest):
+        self.pack.vs_r2_release["archive_identity"] = "0" * 64
+        self.pack.save(update_fields=["vs_r2_release"])
+
+        self.assertEqual(self.call("started").status_code, 404)
+        self.assertEqual(self.call("resume", started=True).status_code, 404)
+
     @patch("sounds.vs_exports.source_snapshot")
     def test_expired_or_changed_export_cannot_renew_its_cache(self, snapshot):
         expiry = timezone.now() - timedelta(seconds=10)

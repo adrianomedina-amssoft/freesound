@@ -76,7 +76,7 @@ class UtilsTest(TestCase):
         user = User.objects.create_user("testuser", password="testpass")
         user_upload_path = os.path.join(settings.UPLOADS_PATH, str(user.id))
         os.makedirs(user_upload_path, exist_ok=True)
-        create_test_files(filenames, user_upload_path)
+        create_test_files(filenames, user_upload_path, make_valid_wav_files=True, duration=1.0)
         shutil.copyfile(os.path.join(user_upload_path, filenames[0]), os.path.join(user_upload_path, "copy.wav"))
         license = License.objects.all()[0]
         sound_fields = {
@@ -226,7 +226,7 @@ class ShouldSuggestDonationTest(TestCase):
 
 
 class BulkDescribeUtils(TestCase):
-    fixtures = ["licenses"]
+    fixtures = ["licenses", "user_groups"]
 
     @staticmethod
     def create_file_with_lines(filename, lines, base_path):
@@ -260,8 +260,10 @@ class BulkDescribeUtils(TestCase):
                     self.assertEqual(float(lines_csv[j][header_value]), float(lines_xls[j][header_value]))
                     self.assertEqual(float(lines_xls[j][header_value]), float(lines_xlsx[j][header_value]))
                 else:
-                    self.assertEqual(lines_xls[j][header_value].lower(), lines_xlsx[j][header_value].lower())
-                    self.assertEqual(lines_csv[j][header_value].lower(), lines_xls[j][header_value].lower())
+                    self.assertEqual(lines_xls[j][header_value].lower().splitlines(),
+                                     lines_xlsx[j][header_value].lower().splitlines())
+                    self.assertEqual(lines_csv[j][header_value].lower().splitlines(),
+                                     lines_xls[j][header_value].lower().splitlines())
 
         # NOTE: more advance testing of this function would mean testing with different types of "good" and "bad" files
         # for each of the formats. For the CSV case that would rather feasible as we can generate the files
@@ -278,7 +280,8 @@ class BulkDescribeUtils(TestCase):
         user_upload_path = os.path.join(settings.UPLOADS_PATH, str(user.id))
         os.makedirs(user_upload_path, exist_ok=True)
         create_test_files(
-            ["file1.wv", "file2.wav", "file3.wav", "file4.wav", "file5.wav", "file7.wav", "file8.wav"], user_upload_path
+            ["file1.wav", "file2.wav", "file3.wav", "file4.wav", "file5.wav", "file7.wav", "file8.wav"],
+            user_upload_path, make_valid_wav_files=True, duration=1.0,
         )
 
         # Create CSV files folder with descriptions
@@ -290,7 +293,7 @@ class BulkDescribeUtils(TestCase):
             "test_descriptions.csv",
             [
                 "audio_filename,name,tags,geotag,description,license,pack_name,is_explicit,bst_category",
-                'file1.wv,New name for file1.wav,"tag1 tag2 tag3","41.4065, 2.19504, 18",'
+                'file1.wav,New name for file1.wav,"tag1 tag2 tag3","41.4065, 2.19504, 18",'
                 '"Description for file",Creative Commons 0,ambient,0,fx-h',  # All fields valid
                 'file2.wav,,"tag1 tag2 tag3",,"Description for file",Creative Commons 0,,0,fx-h',  # Only mandatory fields
                 'file3.wav,,"tag1 tag2 tag3",,'
@@ -320,7 +323,7 @@ class BulkDescribeUtils(TestCase):
             "test_descriptions.csv",
             [
                 "audio_filename,name,tags,geotag,description,license,pack_name,is_explicit,bst_category",
-                'file1.wv,,"tag1 tag2 tag3",,"Description for file",Creative Commons 0,,1,fx-h',  # File exists, fields ok
+                'file1.wav,,"tag1 tag2 tag3",,"Description for file",Creative Commons 0,,1,fx-h',  # File exists, fields ok
                 'file2.wav,,"tag1 tag2 tag3",,,Creative Commons 0,,1,fx-h',  # Missing description
                 'file3.wav,,"tag1 tag2 tag3",,"Description for file",,1',  # Wrong number of columns
                 'file6.wav,,"tag1 tag2 tag3",,"Description for file",Creative Commons 0,,1,fx-h',  # Audiofile does not exist
@@ -365,7 +368,7 @@ class BulkDescribeUtils(TestCase):
             "test_descriptions.csv",
             [
                 "audio_filename,name,tags,geotag,description,license,pack_name,is_explicit,bst_category",
-                'file1.wv,,"tag1 tag2",,"Description for file",Creative Commons 0,,1,fx-h',  # Wrong tags (less than 3)
+                'file1.wav,,"tag1 tag2",,"Description for file",Creative Commons 0,,1,fx-h',  # Wrong tags (less than 3)
                 'file2.wav,,"tag1,tag2",,"Description for file",Creative Commons 0,,1,fx-h',  # Wrong tags (less than 3)
                 'file3.wav,,"tag1,tag2",gr87g,"Description for file2",Creative Commons 0,,1,fx-h',  # Wrong geotag
                 'file4.wav,,"tag1,tag2",42.34,190.45,15,"Description for file",Creative Commons 0,,1,fx-h',  # Wrong geotag
@@ -439,7 +442,7 @@ class BulkDescribeUtils(TestCase):
             "test_descriptions.csv",
             [
                 "audio_filename,name,tags,geotag,description,license,pack_name,is_explicit,bst_category,username",
-                'file1.wv,,"tag1 tag2 tag3",,"Description for file",Creative Commons 0,,1,fx-h,new_username',  # User does not exist
+                'file1.wav,,"tag1 tag2 tag3",,"Description for file",Creative Commons 0,,1,fx-h,new_username',  # User does not exist
                 'file2.wav,,"tag1 tag2 tag3",,"Description for file",Creative Commons 0,,1fx-h',  # Inlaid num columns
                 'file3.wav,,"tag1 tag2 tag3",,"Description for file",Creative Commons 0,,0,fx-h,testuser',  # All fields OK
             ],
@@ -460,7 +463,8 @@ class BulkDescribeUtils(TestCase):
         user_upload_path = os.path.join(settings.UPLOADS_PATH, str(user.id))
         os.makedirs(user_upload_path, exist_ok=True)
         create_test_files(
-            ["file1.wav", "file2.wav", "file3.wav", "file4.wav", "file5.wav", "file6.wav"], user_upload_path
+            ["file1.wav", "file2.wav", "file3.wav", "file4.wav", "file5.wav", "file6.wav"],
+            user_upload_path, make_valid_wav_files=True, duration=1.0,
         )
 
         # Create CSV files folder with descriptions

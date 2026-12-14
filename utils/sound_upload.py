@@ -34,6 +34,7 @@ import xlrd
 from django.apps import apps
 from django.conf import settings
 from django.contrib.auth.models import Group, User
+from django.db import transaction
 from django.urls import reverse
 from django.utils.translation import gettext
 
@@ -223,30 +224,26 @@ def create_sound(
     if sound_fields.get("pack") and vs_r2.stage_uploads() and (validates_vs_audio() or sound.type == "mp3"):
         vs_r2.store_original(sound.original_path)
 
-    # 2 save
-    sound.save()
-
-    # Create corresponding SoundLicenseHistory object (can't be done before Sound is saved for the first time)
-    sound.set_license(license)
-
-    # 3 move to new path
-    orig = os.path.splitext(os.path.basename(sound.original_filename))[0]  # WATCH OUT!
-    new_original_path = sound.locations("path")
-    if sound.original_path != new_original_path:
-        os.makedirs(os.path.dirname(new_original_path), exist_ok=True)
-        try:
-            shutil.move(sound.original_path, new_original_path)
-
-            # Check if user upload folder still has files and remove if empty
-            # NOTE: we first need to remove the file from the mirror locations as we do not perform
-            # a 'move' operation there.
-            remove_uploaded_file_from_mirror_locations(sound.original_path)
-            _remove_user_uploads_folder_if_empty(sound.user, sound.original_path)
-
-        except OSError:
-            raise CantMoveException(f"Failed to move file from {sound.original_path} to {new_original_path}")
-        sound.original_path = new_original_path
+    source = sound.original_path
+    with transaction.atomic():
         sound.save()
+        sound.set_license(license)
+        new_original_path = sound.locations("path")
+        if source != new_original_path:
+            try:
+                os.makedirs(os.path.dirname(new_original_path), exist_ok=True)
+                shutil.move(source, new_original_path)
+            except OSError as error:
+                raise CantMoveException(f"Failed to move file from {source} to {new_original_path}") from error
+            sound.original_path = new_original_path
+            sound.save()
+
+    if source != new_original_path:
+        try:
+            remove_uploaded_file_from_mirror_locations(source)
+            _remove_user_uploads_folder_if_empty(sound.user, source)
+        except OSError:
+            sounds_logger.warning("Could not clean the upload directory for sound %s", sound.pk, exc_info=True)
 
     # Create CDN symlink so the sound can be served via cdn.freesound.org
     create_cdn_symlink(sound)
