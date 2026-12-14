@@ -3,6 +3,7 @@
   const root = document.getElementById('vs-mixer');
   if (!root) return;
   const manifest = JSON.parse(document.getElementById('vs-manifest').textContent);
+  const previewRevision = manifest.preview_revision ? '?v=' + manifest.preview_revision : '';
   const play = root.querySelector('[data-play]');
   const playLabel = play.querySelector('[data-play-label]');
   const playIcon = play.querySelector('i');
@@ -147,7 +148,7 @@
     const pending = { audio: null, failed: false };
     buffers.set(index, pending);
     Promise.all(channels.map(async (channel) => {
-      const response = await fetch(manifest.base + channel.id + '/' + index + '/', { signal: controller.signal });
+      const response = await fetch(manifest.base + channel.id + '/' + index + '/' + previewRevision, { signal: controller.signal });
       if (!response.ok) throw new Error('Preview unavailable');
       return context.decodeAudioData(await response.arrayBuffer());
     })).then((audio) => {

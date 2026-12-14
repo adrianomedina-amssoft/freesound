@@ -3,6 +3,7 @@
 {% load license_i18n %}
 {% block title %}{{ mix_card.title }} — {{ mix_card.artist }}{% endblock %}
 {% block extrahead %}<link rel="canonical" href="{{ canonical_url }}">{% endblock %}
+{% block map_scripts %}{% endblock %}
 {% block content %}
 <main id="vs-detail" class="container navbar-space-filler v-spacing-5" aria-labelledby="vs-title">
     <a href="{% url 'vs-catalog' %}" class="bw-link--grey">{% translate 'Back to catalog' %}</a>

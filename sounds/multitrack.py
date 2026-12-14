@@ -1,3 +1,4 @@
+import hashlib
 import json
 import math
 import re
@@ -81,31 +82,62 @@ def vs_packs():
     )
 
 
+def media_revision(key):
+    return hashlib.sha256(key.encode()).hexdigest()
+
+
+def media_url(route, args, key):
+    url = reverse(route, args=args)
+    return f"{url}?v={media_revision(key)}" if key else url
+
+
+def mix_asset_key(release, display):
+    if not release:
+        return ""
+    if display == "cover.jpg":
+        return release.get("cover", "")
+    if key := release.get("assets", {}).get(display):
+        return key
+    prefix = release.get("prefix")
+    return f"{prefix}/preview/{display}" if prefix else ""
+
+
+def public_media_response(request, key, content_type, *, revision_key=None):
+    versioned = request.META.get("QUERY_STRING") == f"v={media_revision(revision_key or key)}"
+    response = vs_r2.object_response(request, key, content_type, revalidate=versioned)
+    if versioned and response.status_code in (200, 206, 304):
+        response["Cache-Control"] = "public, max-age=300, s-maxage=900"
+    return response
+
+
 def vs_cards(packs):
     cards = []
     for pack in packs:
         if manifest := manifest_for(pack):
             version = manifest["version"]
             release = pack.vs_r2_release
-            ready = bool(release) or (preview_root() / str(pack.pk) / version / mix_filename(manifest)).is_file()
-            has_cover = (bool(release.get("cover")) if release
+            mix_name = mix_filename(manifest)
+            ready = bool(release) or (preview_root() / str(pack.pk) / version / mix_name).is_file()
+            cover_key = mix_asset_key(release, "cover.jpg")
+            has_cover = (bool(cover_key) if release
                          else (preview_root() / str(pack.pk) / "cover.jpg").is_file())
+            args = [pack.pk, version]
             cards.append({
                 "pack": pack,
                 "detail_url": detail_url(pack),
                 "manifest": manifest,
-                "cover": reverse("vs-mix-display", args=[pack.pk, version, "cover.jpg"])
+                "cover": media_url("vs-mix-display", [*args, "cover.jpg"], cover_key)
                          if has_cover else "",
                 "title": pack.vs_title,
                 "artist": str(pack.vs_artist) if pack.vs_artist_id else gettext("Unknown artist"),
                 "artist_url": reverse("vs-catalog") + "?" + urlencode({"artista": pack.vs_artist_id})
                               if pack.vs_artist_id else "",
-                "mix": reverse("vs-mix", args=[pack.pk, version]) if ready else "",
+                "mix": media_url("vs-mix", args, mix_asset_key(release, mix_name)) if ready else "",
                 "mix_is_opus": manifest.get("preview_codec") == "opus",
                 "seconds": manifest["duration"],
-                "wave": reverse("vs-mix-display", args=[pack.pk, version, "wave.png"])
+                "wave": media_url("vs-mix-display", [*args, "wave.png"], mix_asset_key(release, "wave.png"))
                         if release or (preview_root() / str(pack.pk) / version / "wave.png").is_file() else "",
-                "spectrum": reverse("vs-mix-display", args=[pack.pk, version, "spectrum.jpg"])
+                "spectrum": media_url("vs-mix-display", [*args, "spectrum.jpg"], mix_asset_key(release, "spectrum.jpg"))
                             if release or (preview_root() / str(pack.pk) / version / "spectrum.jpg").is_file() else "",
                 "duration": f'{int(manifest["duration"]) // 60}:{int(manifest["duration"]) % 60:02d}',
             })
@@ -165,14 +197,16 @@ def user_collections(user):
 def pack_details(request, card):
     pack = card["pack"]
     manifest = card["manifest"]
+    if prefix := pack.vs_r2_release.get("prefix"):
+        manifest["preview_revision"] = media_revision(prefix)
     sounds = Sound.public.filter(pack=pack).in_bulk()
     if sounds.keys() != {stem["id"] for stem in manifest["stems"]}:
         raise Http404
     for stem in manifest["stems"]:
         sound = sounds.get(stem["id"])
         stem["wave"] = sound.locations("display.wave.M.url") if sound else ""
-        if "wave.png" in pack.vs_r2_release.get("track_displays", {}).get(str(stem["id"]), {}):
-            stem["wave"] = reverse("vs-track-display", args=[pack.pk, manifest["version"], stem["id"], "wave.png"])
+        if key := pack.vs_r2_release.get("track_displays", {}).get(str(stem["id"]), {}).get("wave.png"):
+            stem["wave"] = media_url("vs-track-display", [pack.pk, manifest["version"], stem["id"], "wave.png"], key)
         if 0 < sound.duration < manifest["duration"] - 0.002:
             stem["wave_width"] = f'{100 * sound.duration / manifest["duration"]:.3f}'
         label = stem["label"].casefold()
@@ -381,13 +415,11 @@ def mix(request, pack_id, version, display=None):
     display = display or mix_filename(manifest)
     if display not in content_types:
         raise Http404
-    if prefix := vs_r2.prefix_for(pack, version):
-        key = pack.vs_r2_release.get("assets", {}).get(display, f"{prefix}/preview/{display}")
-        if display == "cover.jpg":
-            key = pack.vs_r2_release["cover"] if pack.vs_r2_release else f"{prefix}/cover.jpg"
-            if not key:
-                raise Http404
-        return vs_r2.object_response(request, key, content_types[display])
+    if vs_r2.prefix_for(pack, version):
+        key = mix_asset_key(pack.vs_r2_release, display)
+        if not key:
+            raise Http404
+        return public_media_response(request, key, content_types[display])
     relative = f"{pack_id}/cover.jpg" if display == "cover.jpg" else f"{pack_id}/{version}/{display}"
     if not (preview_root() / relative).is_file():
         raise Http404
@@ -410,7 +442,8 @@ def preview(request, pack_id, version, sound_id, chunk):
     if prefix := vs_r2.prefix_for(pack, version):
         if pack.vs_r2_release:
             sound_id = next(track["source_id"] for track in pack.vs_r2_release["tracks"] if track["id"] == sound_id)
-        return vs_r2.object_response(request, f"{prefix}/preview/{sound_id}/{chunk}.{extension}", content_type)
+        key = f"{prefix}/preview/{sound_id}/{chunk}.{extension}"
+        return public_media_response(request, key, content_type, revision_key=prefix)
     relative = f"{pack_id}/{version}/{sound_id}/{chunk}.{extension}"
     if not (preview_root() / relative).is_file():
         raise Http404
@@ -429,4 +462,4 @@ def track_display(request, pack_id, version, sound_id, display):
     key = pack.vs_r2_release.get("track_displays", {}).get(str(sound_id), {}).get(display)
     if not key:
         raise Http404
-    return vs_r2.object_response(request, key, "image/png" if display == "wave.png" else "image/jpeg")
+    return public_media_response(request, key, "image/png" if display == "wave.png" else "image/jpeg")

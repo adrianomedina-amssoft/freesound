@@ -14,6 +14,7 @@ import boto3
 from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 from django.http import FileResponse, Http404, HttpResponse
+from django.utils.cache import get_conditional_response
 from django.utils.http import http_date
 
 from utils.audioprocessing import get_sound_type
@@ -167,15 +168,29 @@ def requested_range(request, metadata):
     return f"bytes={start}-{end}"
 
 
-def object_response(request, key, content_type, *, disposition=None):
+def object_response(request, key, content_type, *, disposition=None, revalidate=False):
     params = {"Bucket": bucket(), "Key": key}
     accelerate = disposition and request.method == "GET" and os.environ.get("FREEVS_R2_ACCELERATE") == "1"
+    conditional = revalidate and (request.headers.get("If-None-Match") or request.headers.get("If-Modified-Since"))
     metadata = None
     try:
-        if accelerate or request.method == "HEAD" or request.headers.get("Range"):
+        if accelerate or request.method == "HEAD" or request.headers.get("Range") or conditional:
             metadata = object_metadata(key)
             if metadata is None:
                 raise Http404
+            if conditional:
+                etag = metadata.get("ETag")
+                modified = metadata.get("LastModified")
+                last_modified = int(modified.timestamp()) if modified is not None else None
+                response = get_conditional_response(request, etag=etag, last_modified=last_modified)
+                if response is not None:
+                    response["Cache-Control"] = "private, no-store"
+                    if response.status_code == 304:
+                        if etag:
+                            response["ETag"] = etag
+                        if last_modified is not None:
+                            response["Last-Modified"] = http_date(last_modified)
+                    return response
             try:
                 byte_range = requested_range(request, metadata)
             except ValueError:

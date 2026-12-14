@@ -163,6 +163,7 @@ class R2MediaTests(SimpleTestCase):
         response = vs_r2.object_response(request, "original.zip", "application/zip", disposition="attachment")
         self.assertEqual(response.status_code, 416)
         self.assertEqual(response.headers["Content-Range"], "bytes */100")
+        self.assertEqual(response["Cache-Control"], "private, no-store")
         client.return_value.generate_presigned_url.assert_not_called()
 
     @patch.dict(os.environ, {"FREEVS_R2_BUCKET": "catalog", "FREEVS_R2_ACCELERATE": "1"})
@@ -262,6 +263,7 @@ class R2PublicationTests(TestCase):
         self.objects = {}
         self.uploads = []
         self.fail_zip = False
+        self.modified = timezone.now().replace(microsecond=0)
         _, (self.pack,), (self.sound,) = create_user_and_sounds(
             num_packs=1, type="wav", processing_state="OK", moderation_state="OK",
         )
@@ -280,7 +282,8 @@ class R2PublicationTests(TestCase):
         if Key not in self.objects:
             raise ClientError({"Error": {"Code": "404"}, "ResponseMetadata": {"HTTPStatusCode": 404}}, "HeadObject")
         data, metadata = self.objects[Key]
-        return {"ContentLength": len(data), "Metadata": metadata}
+        return {"ContentLength": len(data), "Metadata": metadata, "LastModified": self.modified,
+                "ETag": f'"{hashlib.sha256(data).hexdigest()}"'}
 
     def put_object(self, *, Key, Body, **kwargs):
         self.objects[Key] = (Body, {})
@@ -291,11 +294,111 @@ class R2PublicationTests(TestCase):
         self.uploads.append(key)
         self.objects[key] = (Path(filename).read_bytes(), ExtraArgs["Metadata"])
 
-    def get_object(self, *, Key, **kwargs):
-        return {"Body": BytesIO(self.objects[Key][0])}
+    def get_object(self, *, Key, Range=None, **kwargs):
+        data = self.objects[Key][0]
+        result = {}
+        if Range:
+            start, end = map(int, Range.removeprefix("bytes=").split("-"))
+            result["ContentRange"] = f"bytes {start}-{end}/{len(data)}"
+            data = data[start:end + 1]
+        return {**self.head_object(Key=Key), **result, "Body": BytesIO(data), "ContentLength": len(data)}
 
     def download_file(self, bucket, key, filename):
         Path(filename).write_bytes(self.objects[key][0])
+
+    def test_only_current_public_media_revision_is_cacheable(self):
+        from PIL import Image
+
+        from sounds.vs_release import activate_release
+
+        call_command("build_vs_preview", self.pack.pk)
+        cover = self.path.parent / "cover.png"
+        Image.new("RGB", (80, 80), "red").save(cover)
+        call_command("set_vs_cover", self.pack.pk, image=cover)
+        self.pack.refresh_from_db()
+        url = reverse("vs-detail", args=[self.pack.pk, "pack"])
+        page = self.client.get(url, follow=True)
+        card = page.context["mix_card"]
+        manifest = page.context["multitrack"]
+        segment = f'{manifest["base"]}{self.sound.pk}/0/?v={manifest["preview_revision"]}'
+        for asset in (card["cover"], card["wave"], card["spectrum"], card["mix"], manifest["stems"][0]["wave"], segment):
+            with self.subTest(url=asset):
+                response = self.client.head(asset)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response["Cache-Control"], "public, max-age=300, s-maxage=900")
+
+        self.assertNotIn("public", page.get("Cache-Control", ""))
+        response = self.client.get(card["mix"], HTTP_RANGE="bytes=1-6")
+        self.assertEqual(response.status_code, 206)
+        self.assertTrue(response["Content-Range"].startswith("bytes 1-6/"))
+        self.assertEqual(len(b"".join(response.streaming_content)), 6)
+        self.assertIn("public", response["Cache-Control"])
+        response = self.client.get(card["mix"], HTTP_RANGE="bytes=999999999-")
+        self.assertEqual(response.status_code, 416)
+        self.assertEqual(response["Cache-Control"], "private, no-store")
+
+        Image.new("RGB", (80, 80), "blue").save(cover)
+        call_command("set_vs_cover", self.pack.pk, image=cover)
+        self.pack.refresh_from_db()
+        mix_data = b"new rendered preview"
+        digest = hashlib.sha256(mix_data).hexdigest()
+        mix_key = f"vs-assets/{digest}/mix.ogg"
+        self.objects[mix_key] = (mix_data, {"sha256": digest})
+        activate_release(self.pack, {**self.pack.vs_r2_release, "assets": {"mix.ogg": mix_key}})
+
+        updated = self.client.get(url, follow=True).context["mix_card"]
+        for asset in ("cover", "mix"):
+            self.assertNotEqual(updated[asset], card[asset])
+            self.assertIn("public", self.client.head(updated[asset])["Cache-Control"])
+            self.assertEqual(self.client.head(card[asset])["Cache-Control"], "private, no-store")
+        self.assertEqual(self.client.head(card["wave"].split("?")[0])["Cache-Control"], "private, no-store")
+        self.assertEqual(self.client.head(card["wave"] + "&extra=1")["Cache-Control"], "private, no-store")
+
+        self.pack.is_deleted = True
+        self.pack.save(update_fields=["is_deleted"])
+        hidden = self.client.head(updated["cover"])
+        self.assertEqual(hidden.status_code, 404)
+        self.assertNotIn("public", hidden.get("Cache-Control", ""))
+
+    def test_versioned_media_revalidates_before_reading_the_object(self):
+        call_command("build_vs_preview", self.pack.pk)
+        page = self.client.get(reverse("vs-detail", args=[self.pack.pk, "pack"]), follow=True)
+        url = page.context["mix_card"]["mix"]
+        head = self.client.head(url)
+        etag = head["ETag"]
+        modified = head["Last-Modified"]
+        with patch.object(self, "get_object", wraps=self.get_object) as read:
+            for method, headers in (
+                (self.client.get, {"HTTP_IF_NONE_MATCH": f"W/{etag}", "HTTP_RANGE": "bytes=0-5"}),
+                (self.client.get, {"HTTP_IF_MODIFIED_SINCE": modified}),
+                (self.client.head, {"HTTP_IF_NONE_MATCH": etag}),
+            ):
+                with self.subTest(headers=headers):
+                    response = method(url, **headers)
+                    self.assertEqual(response.status_code, 304)
+                    self.assertEqual(response.content, b"")
+                    self.assertEqual(response["ETag"], etag)
+                    self.assertEqual(response["Last-Modified"], modified)
+                    self.assertEqual(response["Cache-Control"], "public, max-age=300, s-maxage=900")
+                    self.assertNotIn("Content-Range", response)
+            read.assert_not_called()
+
+        response = self.client.get(url, HTTP_IF_NONE_MATCH='"old"', HTTP_IF_MODIFIED_SINCE=modified,
+                                   HTTP_RANGE="bytes=0-5")
+        self.assertEqual(response.status_code, 206)
+        self.assertEqual(len(b"".join(response.streaming_content)), 6)
+
+        response = self.client.head(url.split("?")[0], HTTP_IF_NONE_MATCH=etag)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Cache-Control"], "private, no-store")
+
+        release = Pack.objects.get(pk=self.pack.pk).vs_r2_release
+        archive_key = release.get("archive", f'{release["prefix"]}/original.zip')
+        archive_etag = self.head_object(Key=archive_key)["ETag"]
+        request = RequestFactory().head("/download", HTTP_IF_NONE_MATCH=archive_etag)
+        response = vs_r2.object_response(request, archive_key, "application/zip", disposition="attachment")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Cache-Control"], "private, no-store")
 
     def test_interrupted_publication_reuses_objects_and_remote_displays(self):
         self.fail_zip = True
