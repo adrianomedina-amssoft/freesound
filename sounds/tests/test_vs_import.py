@@ -27,15 +27,15 @@ from sounds.vs_import_archive import ImportRejected, copy_bounded, extract_archi
 from utils.sound_upload import get_processing_before_describe_sound_folder
 
 
-def archive(*, names=("Pasta/Baixo.wav", "Pasta/Teclado.wav"), note="Créditos"):
+def archive(*, names=("Pasta/Baixo.wav", "Pasta/Teclado.wav"), note="Créditos", duplicate=False):
     audio = io.BytesIO()
     with wave.open(audio, "wb") as wav:
         wav.setparams((1, 2, 8000, 0, "NONE", "not compressed"))
         wav.writeframes(bytes(1600))
     packed = io.BytesIO()
     with ZipFile(packed, "w", ZIP_DEFLATED) as output:
-        for name in names:
-            output.writestr(name, audio.getvalue())
+        for index, name in enumerate(names):
+            output.writestr(name, audio.getvalue()[:-1] + bytes([0 if duplicate else index]))
         output.writestr("Creditos.txt", note.encode() if isinstance(note, str) else note)
     return packed.getvalue(), audio.getvalue()
 
@@ -86,7 +86,8 @@ class ArchiveTests(SimpleTestCase):
             with self.subTest(length=length):
                 source, target = io.BytesIO(b"x" * length), io.BytesIO()
                 if length <= 4:
-                    self.assertEqual(copy_bounded(source, target, 4, time.monotonic() + 10), length)
+                    size, digest = copy_bounded(source, target, 4, time.monotonic() + 10)
+                    self.assertEqual((size, digest), (length, hashlib.sha256(b"x" * length).digest()))
                     self.assertEqual(len(target.getvalue()), length)
                 else:
                     with self.assertRaisesMessage(ImportRejected, "size"):
@@ -340,6 +341,19 @@ class VSImportTests(TestCase):
         self.assertContains(pending_page, 'name="file2"')
         self.assertContains(pending_page, "Baixo.wav")
         self.assertContains(pending_page, "Teclado.wav")
+
+    @patch("sounds.vs_import.submit")
+    def test_renamed_identical_tracks_leave_no_pending_files(self, submit):
+        payload, _ = archive(duplicate=True)
+        data = self.create_job(len(payload), payload).json()
+        part = reverse("vs-import-part", args=[data["id"], 1])
+        self.assertEqual(self.client.put(part, payload, content_type="application/octet-stream").status_code, 200)
+        self.assertEqual(self.post_json(data["url"], {"action": "complete"}).json()["state"], "queued")
+        vs_import.run_import(data["id"])
+        job = VSImport.objects.get(pk=data["id"])
+        self.assertEqual((job.state, job.error, job.cleaned, job.dispatched), ("failed", "duplicate", True, 0))
+        self.assertFalse(vs_import.destination(job).exists())
+        self.assertFalse(vs_import.work_path(job).exists())
 
     @patch("sounds.vs_import.submit")
     def test_failed_or_expired_import_has_no_pending_files(self, submit):

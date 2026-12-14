@@ -382,6 +382,9 @@ msgstr "Buscar"
 msgid "Search VS"
 msgstr "Buscar VS"
 
+msgid "Search by song or artist"
+msgstr "Buscar música ou artista"
+
 msgid "Search sounds..."
 msgstr "Buscar sons..."
 
@@ -5249,8 +5252,8 @@ msgstr "O ZIP tem entradas demais ou um índice inválido."
 msgid "The ZIP has missing, invalid or unsupported audio."
 msgstr "O ZIP está sem áudio ou contém áudio inválido ou incompatível."
 
-msgid "Two tracks in the ZIP have the same name."
-msgstr "Duas faixas do ZIP têm o mesmo nome."
+msgid "Two tracks in the ZIP have the same name or identical file contents."
+msgstr "Duas faixas do ZIP têm o mesmo nome ou o conteúdo dos arquivos é idêntico."
 
 msgid "There is not enough temporary storage to import this ZIP."
 msgstr "Não há espaço temporário suficiente para importar este ZIP."

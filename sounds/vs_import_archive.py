@@ -1,3 +1,4 @@
+import hashlib
 import re
 import shutil
 import stat
@@ -36,6 +37,7 @@ def check_space(path, needed):
 
 def copy_bounded(source, destination, limit, deadline):
     written = 0
+    digest = hashlib.sha256()
     while block := source.read(min(BLOCK_SIZE, limit - written + 1)):
         written += len(block)
         if written > limit:
@@ -43,7 +45,8 @@ def copy_bounded(source, destination, limit, deadline):
         if time.monotonic() >= deadline:
             raise ImportRejected("timeout")
         destination.write(block)
-    return written
+        digest.update(block)
+    return written, digest.digest()
 
 
 def archive_entries(source):
@@ -119,14 +122,18 @@ def extract_archive(source, destination):
                     raise ImportRejected("audio")
                 check_space(destination, total)
                 remaining = MAX_EXTRACTED_BYTES
+                audio_hashes = set()
                 for index, (info, filename, is_audio) in enumerate(entries):
                     target = destination / filename if is_audio else destination.parent / f"notes-{index}"
                     with archive.open(info) as compressed, target.open("xb") as output:
-                        size = copy_bounded(compressed, output, min(remaining, info.file_size), deadline)
+                        size, digest = copy_bounded(compressed, output, min(remaining, info.file_size), deadline)
                     remaining -= size
                     if size != info.file_size:
                         raise ImportRejected("size")
                     if is_audio:
+                        if digest in audio_hashes:
+                            raise ImportRejected("duplicate")
+                        audio_hashes.add(digest)
                         if not is_vs_audio(target, import_check=True):
                             raise ImportRejected("audio")
                     else:

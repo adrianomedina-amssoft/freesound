@@ -1,0 +1,12 @@
+{% load static %}
+<script type="module">
+    if (document.querySelector('[data-vs-wave]')) import("{% static 'vs-wave.js' %}").catch(() => {
+        // The card player may create its image after the module fails.
+        for (const host of document.querySelectorAll('[data-vs-wave]')) {
+            const image = host.matches('img') ? host : host.querySelector('.bw-player__img');
+            if (host === image) host.dataset.wave = host.dataset.png;
+            else host.dataset.waveform = host.dataset.png;
+            if (image?.src.startsWith('data:')) image.src = host.dataset.png;
+        }
+    });
+</script>

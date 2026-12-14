@@ -208,8 +208,8 @@ msgstr "%(note)s maior"
 msgid "%(note)s minor"
 msgstr "%(note)s menor"
 
-msgid "Original · %(key)s"
-msgstr "Original · %(key)s"
+msgid "Key to confirm"
+msgstr "Tom a confirmar"
 
 msgid "%(pitch)s semitone"
 msgstr "%(pitch)s semitom"
@@ -217,8 +217,8 @@ msgstr "%(pitch)s semitom"
 msgid "Pitch preview unavailable in this browser."
 msgstr "A prévia com ajuste de tom está indisponível neste navegador."
 
-msgid "The preview uses the original key. The selected adjustment applies to the MP3 download."
-msgstr "A prévia usa o tom original. O ajuste selecionado vale para o download em MP3."
+msgid "The preview uses the original key. The selected adjustment applies to the transposed ZIP."
+msgstr "A prévia usa o tom original. O ajuste selecionado vale para o ZIP transposto."
 
 msgid "Download ZIP (%(adjustment)s)"
 msgstr "Baixar ZIP (%(adjustment)s)"

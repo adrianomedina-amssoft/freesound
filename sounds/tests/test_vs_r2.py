@@ -1,4 +1,5 @@
 import os
+import gzip
 import hashlib
 import json
 import zlib
@@ -21,11 +22,12 @@ from django.test import RequestFactory, SimpleTestCase, TestCase, override_setti
 from django.urls import reverse
 from django.utils import timezone
 
-from sounds import vs_r2
-from sounds.models import Pack, Sound, VSArtist, VSExport, VSExportRequest
+from fscollections.models import Collection
+from sounds import multitrack, vs_r2
+from sounds.models import CollectionPack, Pack, Sound, VSArtist, VSExport, VSExportRequest
 from sounds.vs_exports import clean_exports, ffmpeg, render_export, reserve_cache_space
 from sounds.vs_original import build_original_archive
-from sounds.vs_release import adopt_release, verify_release_objects
+from sounds.vs_release import adopt_release, release_files, verify_release_objects
 from utils.test_helpers import create_user_and_sounds
 
 
@@ -236,6 +238,46 @@ class R2PreviewRefreshTests(TestCase):
         }
         self.pack.save(update_fields=["vs_r2_release"])
 
+    def test_canvas_invalidates_replaced_mix_and_rejects_damaged_files(self):
+        release = self.pack.vs_r2_release
+        release["tracks"][0]["sha256"] = "e" * 64
+        self.pack.save(update_fields=["vs_r2_release"])
+        manifest = release["manifest"]
+        with TemporaryDirectory() as root, self.settings(DATA_PATH=root):
+            base = multitrack.wave_directory(self.pack, manifest)
+            base.mkdir(parents=True)
+            data = b"test"
+            name = hashlib.sha256(data).hexdigest() + ".wave"
+            (base / name).write_bytes(data)
+            index = {"sources": multitrack.wave_sources(self.pack, manifest), "main": name, "stems": "a" * 64 + ".wave"}
+            (base / "waves.json").write_text(json.dumps(index))
+            url = multitrack.vs_cards([self.pack])[0]["waves"]["main"]
+            self.assertEqual(self.client.get(url).content, data)
+            collection = Collection.objects.create(user=self.pack.user, name="Canvas", public=True)
+            CollectionPack.objects.create(collection=collection, pack=self.pack)
+            self.assertContains(self.client.get(collection.get_absolute_url()), f'data-vs-wave="{url}"')
+            (base / name).write_bytes(b"damaged")
+            self.assertEqual(self.client.get(url).status_code, 404)
+            release["assets"] = {"mix.mp3": "new-mix"}
+            self.assertEqual(multitrack.local_waves(self.pack, manifest), {})
+
+    def test_local_canvas_stays_out_of_r2_and_expires_after_mix_rebuild(self):
+        manifest = self.pack.vs_r2_release["manifest"]
+        self.pack.vs_r2_release = {}
+        with TemporaryDirectory() as root, self.settings(DATA_PATH=root):
+            output = multitrack.preview_root() / str(self.pack.pk) / manifest["version"]
+            output.mkdir(parents=True)
+            mix = output / "mix.mp3"
+            mix.write_bytes(b"first")
+            before = multitrack.wave_sources(self.pack, manifest)
+            mix.write_bytes(b"second")
+            self.assertNotEqual(before, multitrack.wave_sources(self.pack, manifest))
+            self.assertFalse(multitrack.wave_directory(self.pack, manifest).is_relative_to(output))
+            for name in ("waves.json", "old.wave", "wave.png"):
+                (output / name).touch()
+            files = release_files({"stems": []}, output, output.parent / "manifest.json", {}, None, None)
+            self.assertEqual(set(files), {"preview/manifest.json", "preview/mix.mp3", "preview/wave.png"})
+
     @patch("sounds.vs_r2.original_paths", side_effect=FileNotFoundError)
     @patch("sounds.management.commands.build_vs_preview.Command.build_remote")
     def test_displays_only_does_not_open_originals(self, build_remote, original_paths):
@@ -249,6 +291,8 @@ class R2PreviewRefreshTests(TestCase):
         self.sound.save(update_fields=["filesize"])
         with self.assertRaisesRegex(CommandError, "Rebuild the full preview"):
             call_command("build_vs_preview", self.pack.pk, mix_only=True)
+        with self.assertRaisesRegex(CommandError, "Rebuild the full preview"):
+            call_command("build_vs_waves", self.pack.pk)
         original_paths.assert_not_called()
 
 
@@ -306,6 +350,43 @@ class R2PublicationTests(TestCase):
 
     def download_file(self, bucket, key, filename):
         Path(filename).write_bytes(self.objects[key][0])
+
+    def test_sync_upgrades_an_existing_release_without_rebuilding_audio(self):
+        call_command("build_vs_preview", self.pack.pk)
+        self.pack.refresh_from_db()
+        original = self.pack.vs_r2_release
+        expected = original.pop("assets")
+        self.pack.save(update_fields=["vs_r2_release"])
+        with self.assertRaisesRegex(CommandError, "build_vs_waves"):
+            call_command("stage_vs_r2", self.pack.pk, sync_displays=True)
+        self.assertEqual(Pack.objects.get(pk=self.pack.pk).vs_r2_release, original)
+        call_command("build_vs_waves", self.pack.pk)
+        previous = list(self.uploads)
+        call_command("stage_vs_r2", self.pack.pk, sync_displays=True)
+        self.pack.refresh_from_db()
+        active = self.pack.vs_r2_release
+        self.assertEqual(self.uploads, previous)
+        self.assertEqual(active["assets"], expected)
+        self.assertEqual(active["manifest"], original["manifest"])
+        self.assertEqual(active["archive"], original["archive"])
+
+    def test_canvas_is_published_with_preview_and_preserved_on_mix_refresh(self):
+        call_command("build_vs_preview", self.pack.pk)
+        self.pack.refresh_from_db()
+        release = self.pack.vs_r2_release
+        urls = multitrack.wave_urls(self.pack, release["manifest"])
+        self.assertEqual(set(urls), {"main", "stems"})
+        for role, url in urls.items():
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response["Content-Encoding"], "gzip")
+            self.assertIn("public", response["Cache-Control"])
+            raw = gzip.decompress(b"".join(response.streaming_content))
+            self.assertEqual(raw[:4], b"VS01")
+            self.assertEqual(len(raw), 6 + (4096 if role == "main" else 2048))
+        call_command("build_vs_preview", self.pack.pk, mix_only=True)
+        self.pack.refresh_from_db()
+        self.assertEqual(release["assets"]["stems.wave"], self.pack.vs_r2_release["assets"]["stems.wave"])
 
     def test_only_current_public_media_revision_is_cacheable(self):
         from PIL import Image
@@ -487,6 +568,21 @@ class R2PublicationTests(TestCase):
         self.addCleanup(Site.objects.clear_cache)
         return source, target, track
 
+    def test_canvas_migration_rejects_incomplete_or_swapped_roles(self):
+        call_command("build_vs_preview", self.pack.pk)
+        self.pack.refresh_from_db()
+        release = self.pack.vs_r2_release
+        inventory = json.loads(self.objects[release["prefix"] + "/inventory.json"][0])
+        main = release["assets"]["main.wave"]
+        stems = release["assets"]["stems.wave"]
+        for assets in ({"main.wave": main}, {"main.wave": stems, "stems.wave": main}):
+            with self.assertRaisesRegex(CommandError, "Canvas"):
+                verify_release_objects({**release, "assets": assets}, inventory)
+        verify_release_objects({**release, "assets": {}}, inventory)
+        del self.objects[stems]
+        with self.assertRaisesRegex(CommandError, "build_vs_waves"):
+            call_command("stage_vs_r2", self.pack.pk, sync_displays=True)
+
     def test_adoption_rebuilds_credits_for_destination_before_activation(self):
         original = self.path.read_bytes()
         source, target, track = self.prepare_adoption()
@@ -496,6 +592,8 @@ class R2PublicationTests(TestCase):
         active = target.vs_r2_release
         self.assertEqual(active["prefix"], source["prefix"])
         self.assertEqual(active["manifest"]["stems"][0]["id"], track.pk)
+        for name in ("main.wave", "stems.wave"):
+            self.assertEqual(active["assets"][name], source["assets"][name])
         self.assertEqual(active["track_displays"][str(track.pk)], source["track_displays"][str(self.sound.pk)])
         with ZipFile(BytesIO(self.objects[active["archive"]][0])) as archive:
             credits = archive.read("_readme_and_license.txt").decode()

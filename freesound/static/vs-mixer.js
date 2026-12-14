@@ -3,6 +3,7 @@
   const root = document.getElementById('vs-mixer');
   if (!root) return;
   const manifest = JSON.parse(document.getElementById('vs-manifest').textContent);
+  const atEnd = value => value >= manifest.duration - 0.0001;
   const previewRevision = manifest.preview_revision ? '?v=' + manifest.preview_revision : '';
   const play = root.querySelector('[data-play]');
   const playLabel = play.querySelector('[data-play-label]');
@@ -33,10 +34,12 @@
   const pitchControls = root.querySelector('[data-vs-pitch]');
   const pitchStatus = pitchControls?.querySelector('[data-pitch-status]');
   const fallback = root.querySelector('[data-mix-fallback]');
-  const selection = pitchControls ? new URLSearchParams(location.search).get('tom') : null;
-  let pitch = pitchControls && /^[-+]?[1-6]$/.test(selection ?? '') ? Number(selection) : 0;
+  // Match Django's last query value. A literal + in a URL decodes to a space.
+  const shifts = pitchControls ? new URLSearchParams(location.search).getAll('tom') : [];
+  const selection = shifts[shifts.length - 1];
+  let pitch = /^[-+ ]?[1-6]$/.test(selection ?? '') ? Number(selection) : 0;
   let pitchReady;
-  const originalPreviewNotice = () => tr("The preview uses the original key. The selected adjustment applies to the MP3 download.");
+  const originalPreviewNotice = () => tr("The preview uses the original key. The selected adjustment applies to the transposed ZIP.");
 
   async function configurePitch(controller) {
     if (!pitch) {
@@ -186,6 +189,7 @@
     root.style.setProperty("--vs-position", (100 * value / manifest.duration) + "%");
     const whole = Math.floor(value);
     time.textContent = Math.floor(whole / 60) + ':' + String(whole % 60).padStart(2, '0');
+    seek.setAttribute('aria-valuetext', time.textContent);
   }
 
   function updateTime(value) {
@@ -271,7 +275,7 @@
       if (loadingIndex !== null && context.currentTime >= anchor + pitchDelay) clearLoading();
       const clock = playbackPosition();
       updateTime(clock);
-      if (position >= manifest.duration - 0.0001) {
+      if (atEnd(position)) {
         stop();
         updateTime(looping ? 0 : manifest.duration);
         if (looping) start();
@@ -376,19 +380,23 @@
   }
 
   if (pitchControls) {
-    const originalLabel = pitchControls.querySelector('[data-pitch-original]');
+    const symbol = pitchControls.querySelector('[data-pitch-symbol]');
     const announcement = pitchControls.querySelector('[data-pitch-announcement]');
     const key = /^([A-G])([#b]?):(maj|min)$/.exec(pitchControls.dataset.originalKey);
     const naturalNotes = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
     const noteLabels = { C: tr("C"), D: tr("D"), E: tr("E"), F: tr("F"), G: tr("G"), A: tr("A"), B: tr("B") };
     const sharps = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
     const flats = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
-    const keyName = (shift) => {
-      const [, letter, accidental, mode] = key;
+    const keyNote = (shift) => {
+      const [, letter, accidental] = key;
       const index = (naturalNotes[letter] + (accidental === '#' ? 1 : accidental === 'b' ? -1 : 0) + shift + 12) % 12;
-      const note = shift === 0 ? letter + accidental : (shift < 0 ? flats : sharps)[index];
+      return shift === 0 ? letter + accidental : (shift < 0 ? flats : sharps)[index];
+    };
+    const keyName = (shift) => {
+      if (!key) return tr("Key to confirm");
+      const note = keyNote(shift);
       const localizedNote = noteLabels[note[0]] + ({ '#': '♯', b: '♭' }[note[1]] || '');
-      const pattern = mode === 'maj' ? tr("%(note)s major") : tr("%(note)s minor");
+      const pattern = key[3] === 'maj' ? tr("%(note)s major") : tr("%(note)s minor");
       return pattern.replace('%(note)s', localizedNote);
     };
     const form = document.querySelector('[data-vs-export]');
@@ -406,11 +414,10 @@
     const originalHref = original?.getAttribute('href');
     let job;
     const refresh = () => {
-      const label = key ? keyName(pitch) : (pitch ? semitones(pitch) : tr("Original pitch"));
-      reset.textContent = key && pitch ? label + ' · ' + signedShift(pitch) : label;
-      originalLabel.hidden = !key || !pitch;
-      if (key) originalLabel.textContent = tr("Original · %(key)s").replace('%(key)s', keyName(0));
-      const spoken = key && pitch ? label + ', ' + semitones(pitch) : label;
+      const label = keyName(pitch);
+      reset.textContent = pitch ? label + ' · ' + signedShift(pitch) : label;
+      symbol.textContent = key ? keyNote(pitch) + (key[3] === 'min' ? 'm' : '') : '—';
+      const spoken = pitch ? label + ', ' + semitones(pitch) : label;
       if (announcement.textContent !== spoken) announcement.textContent = spoken;
       if (!pitch) pitchStatus.textContent = '';
       else if (!Audio) pitchStatus.textContent = fallback ? originalPreviewNotice() : tr("Pitch preview unavailable in this browser.");
@@ -629,6 +636,7 @@
     rulerButton.addEventListener('click', () => {
       rulerActive = !rulerActive;
       rulerButton.setAttribute('aria-pressed', rulerActive);
+      graph.classList.toggle('vs-main-wave--measure', rulerActive);
       readout.hidden = !rulerActive;
       if (rulerActive) updateReadout();
     });
@@ -704,12 +712,23 @@
     clearTimeout(seekTimer);
     seekPointer = event.pointerId;
   });
-  seek.addEventListener('input', () => {
-    seekDraft = Number(seek.value);
+  function previewSeek() {
+    const value = Number(seek.value);
+    seekDraft = atEnd(value) ? manifest.duration : value;
     showTime(seekDraft);
     if (seekPointer !== null) return;
     clearTimeout(seekTimer);
     seekTimer = setTimeout(commitSeek, 140);
+  }
+  seek.addEventListener('input', previewSeek);
+  // A continuous range reaches the exact end. Keep fine adjustments on the keyboard.
+  seek.addEventListener('keydown', (event) => {
+    if (seek.step !== 'any' || event.altKey || event.ctrlKey || event.metaKey) return;
+    const delta = { ArrowLeft: -0.1, ArrowDown: -0.1, ArrowRight: 0.1, ArrowUp: 0.1 }[event.key];
+    if (!delta) return;
+    event.preventDefault();
+    seek.value = Number(seek.value) + delta;
+    previewSeek();
   });
   window.addEventListener('pointerup', (event) => {
     if (event.pointerId === seekPointer) seekTimer = setTimeout(commitSeek, 0);
@@ -725,6 +744,7 @@
   });
   root.querySelectorAll('[data-wave-seek]').forEach((wave) => {
     wave.addEventListener('click', (event) => {
+      if (event.target === seek) return;
       if (event.detail === 0) {
         seek.focus();
         return;

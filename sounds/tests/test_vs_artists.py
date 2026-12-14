@@ -3,7 +3,7 @@ from django.core.exceptions import ValidationError
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from sounds.models import Pack, Sound, VSArtist
+from sounds.models import Pack, Sound, VSArtist, VSExport, VSExportRequest
 from sounds.multitrack import detail_url
 from utils.test_helpers import create_user_and_sounds
 
@@ -138,3 +138,62 @@ class VSArtistTests(TestCase):
                 self.assertEqual({artist.pk for artist in self.client.get(home, params).context["artists"]},
                                  {self.artist.pk, other_artist.pk})
         self.assertEqual(self.client.get(home, {"artista": hidden_artist.pk}).status_code, 404)
+
+    @override_settings(VS_EXPORT_ENABLED=True)
+    def test_mixer_selects_ready_export_for_signed_pitch(self):
+        self.client.force_login(self.publisher)
+        pack = self.visible_pack("Seu Sangue — Fernandinho", self.artist)
+        ready = {}
+        for shift in (1, -2):
+            job = VSExport.objects.create(pack=pack, key=str(shift), state="ready", semitones=shift)
+            VSExportRequest.objects.create(user=self.publisher, export=job)
+            ready[shift] = reverse("vs-export-status", args=[pack.pk, job.pk])
+        for query, shift in (("1", 1), ("+1", 1), ("%2B1", 1), ("-2", -2), ("-2&tom=+1", 1)):
+            with self.subTest(query=query):
+                page = self.client.get(detail_url(pack) + "?tom=" + query)
+                self.assertEqual(page.context["ready_export_url"], ready[shift])
+
+    def test_click_and_guide_first_without_reordering_audio_or_wave_indices(self):
+        _, (pack,), tracks = create_user_and_sounds(
+            user=self.publisher, num_packs=1, num_sounds=4, processing_state="OK", moderation_state="OK",
+        )
+        labels = ["Piano", "Guia", "Baixo", "Clique"]
+        pack.vs_r2_release = {
+            "prefix": "release", "assets": {"stems.wave": "waves"},
+            "manifest": {
+                "version": "a" * 32, "duration": 8, "seconds": 8, "gain": 1, "chunks": 1,
+                "stems": [{"id": sound.pk, "label": label} for sound, label in zip(tracks, labels)],
+            },
+        }
+        pack.save(update_fields=["vs_r2_release"])
+        detail = self.client.get(detail_url(pack))
+        self.assertEqual([s["label"] for s in detail.context["multitrack"]["stems"]], labels)
+        rows = detail.context["mixer_rows"]
+        self.assertEqual([(idx, s["label"]) for idx, s in rows],
+                         [(3, "Clique"), (1, "Guia"), (0, "Piano"), (2, "Baixo")])
+        for idx, stem in rows:
+            line = detail.content.decode().split(f'id="vs-stem-{stem["id"]}"')[1].split("</li>")[0]
+            self.assertIn(f'data-index="{idx}"', line)
+
+    def test_catalog_search_keeps_artist_and_mixer_has_one_seek_control(self):
+        pack = self.visible_pack("Seu Sangue — Fernandinho", self.artist)
+        page = self.client.get(reverse("vs-catalog"), {"q": "Sangue", "artista": self.artist.pk})
+        self.assertEqual([card["pack"].pk for card in page.context["cards"]], [pack.pk])
+        self.assertContains(page, 'value="Sangue"')
+        self.assertContains(page, f'value="{self.artist.pk}" selected')
+        detail = self.client.get(detail_url(pack))
+        self.assertContains(detail, 'id="vs-position"', count=1)
+        self.assertNotContains(detail, 'for="vs-position"')
+
+    def test_catalog_search_matches_titles_without_accents_and_preserves_artist(self):
+        first = self.visible_pack("Único — Fernandinho", self.artist)
+        other = VSArtist.objects.create(name="Outro artista")
+        self.visible_pack("Único — Outro artista", other)
+        for query in ("Unico", "ÚNICO", "unico — Fernandinho"):
+            with self.subTest(query=query):
+                page = self.client.get(reverse("vs-catalog"), {"q": query, "artista": self.artist.pk})
+                self.assertEqual([card["pack"].pk for card in page.context["cards"]], [first.pk])
+        first.vs_song_title = "Canção — Ao Vivo"
+        first.save(update_fields=["vs_song_title"])
+        page = self.client.get(reverse("vs-catalog"), {"q": "cancao — ao vivo — fernandinho"})
+        self.assertEqual([card["title"] for card in page.context["cards"]], ["Canção — Ao Vivo"])

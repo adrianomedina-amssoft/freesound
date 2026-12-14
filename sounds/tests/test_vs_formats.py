@@ -14,8 +14,9 @@ from django.urls import reverse
 
 from accounts.forms import validate_file_extension
 from apiv2.serializers import UploadAndDescribeAudioFileSerializer
+from sounds import vs_waves
 from sounds.models import License, Sound, VSExport
-from sounds.multitrack import detail_url, manifest_for
+from sounds.multitrack import detail_url, local_waves, manifest_for
 from sounds.vs_exports import GIB, build_export, ffmpeg, run, source_snapshot
 from sounds.vs_original import original_archive
 from sounds.vs_release import release_files, store_release
@@ -28,6 +29,19 @@ from utils.vs_audio import UPLOAD_EXTENSIONS
 class VSFormatTests(TestCase):
     fixtures = ["licenses"]
     codecs = {"mp3": "mp3", "wav": "pcm_s24le", "m4a": "aac", "aiff": "pcm_s24be", "flac": "flac"}
+
+    def test_canvas_preserves_quiet_and_opposite_channels_without_amplifying_silence(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "signal.wav"
+            for signal, peak in (("0.35*sin(2*PI*220*t)|-0.35*sin(2*PI*220*t)", 11),
+                                 ("0.01*sin(2*PI*220*t)", 8), ("0", 0)):
+                with self.subTest(signal=signal):
+                    ffmpeg("-f", "lavfi", "-i", f"aevalsrc={signal}:duration=1", path)
+                    row = vs_waves.encode(path, 2048)[2:]
+                    self.assertEqual(len(row), 2048)
+                    self.assertEqual(max(row) >> 3, peak)
+                    if peak == 8:
+                        self.assertEqual(max(vs_waves.encode(path, 4096, instrument=False)[2:]) >> 3, 1)
 
     def prepare_pack(self, duration="9.3333", aac_duration=None):
         _, packs, sounds = create_user_and_sounds(
@@ -70,6 +84,7 @@ class VSFormatTests(TestCase):
             self.assertEqual(license.icon_name, "download")
             call_command("build_vs_preview", pack.pk)
             manifest = manifest_for(pack)
+            self.assertEqual(set(local_waves(pack, manifest)), {"main", "stems"})
             self.assertEqual(manifest["preview_codec"], "opus")
             self.assertEqual(manifest["chunks"], 2)
             self.assertAlmostEqual(manifest["duration"], 9.333, places=4)

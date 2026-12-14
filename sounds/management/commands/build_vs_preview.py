@@ -10,7 +10,7 @@ from uuid import uuid4
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from sounds import vs_r2
+from sounds import vs_r2, vs_waves
 from sounds.models import Pack, Sound
 from sounds.vs_covers import request_cover_after_commit
 from sounds.multitrack import manifest_for, preview_root
@@ -203,6 +203,8 @@ class Command(BaseCommand):
                     build_displays(work, work / mix_filename(manifest))
                     for name in (mix_filename(manifest), "wave.png", "spectrum.jpg"):
                         (work / name).replace(output / name)
+                vs_waves.save_local(pack, manifest, output / mix_filename(manifest),
+                                    {s.pk: Path(s.locations("path")) for s in sounds})
             else:
                 build_displays(output, output / mix_filename(manifest))
             self.stdout.write(f"Pack {pack_id}: stereo displays ready")
@@ -219,6 +221,8 @@ class Command(BaseCommand):
             build_mix(sounds, manifest, output)
             build_displays(output, output / mix_filename(manifest))
             archive = build_original_archive(pack, manifest, {sound.pk: sound for sound in sounds})
+            vs_waves.save_local(pack, manifest, output / mix_filename(manifest),
+                                {s.pk: Path(s.locations("path")) for s in sounds})
             temporary.write_text(json.dumps(manifest), encoding="utf-8")
             temporary.replace(directory / "manifest.json")
             published = True
@@ -237,6 +241,7 @@ class Command(BaseCommand):
             mix = work / mix_filename(manifest)
             if options["mix_only"]:
                 build_mix(sounds, manifest, work, originals)
+                assets.update(vs_waves.upload(manifest, mix, None if "stems.wave" in assets else originals))
             else:
                 key = assets.get(mix.name, f'{pack.vs_r2_release["prefix"]}/preview/{mix.name}')
                 vs_r2.client().download_file(vs_r2.bucket(), key, str(mix))

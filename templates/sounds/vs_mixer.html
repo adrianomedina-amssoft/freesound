@@ -1,11 +1,12 @@
-{% load i18n %}{% load static bw_templatetags %}
+{% load i18n l10n %}{% load static bw_templatetags %}
 <section class="{% if embedded %}v-spacing-top-2{% else %}v-spacing-top-5{% endif %}" id="vs-mixer">
     {% if embedded %}
         {% if mix_card.wave %}
-        <button type="button" class="vs-stem__wave vs-main-wave w-100" data-wave-seek aria-label="{% translate 'Advance on the main waveform' %}">
-            <img src="{{ mix_card.wave }}" data-wave="{{ mix_card.wave }}" data-spectrum="{{ mix_card.spectrum }}" alt="">
+        <div class="vs-stem__wave vs-main-wave w-100" data-wave-seek>
+            <img {% if mix_card.waves.main %}data-vs-wave="{{ mix_card.waves.main }}" data-png="{{ mix_card.wave }}" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" data-wave="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="{% else %}src="{{ mix_card.wave }}" data-wave="{{ mix_card.wave }}"{% endif %} data-spectrum="{{ mix_card.spectrum }}" alt="">
             <span class="vs-stem__head" aria-hidden="true"></span>
-        </button>
+            <input id="vs-position" aria-label="{% translate 'Advance on the main waveform' %}" type="range" min="0" max="1" value="0" step="any" disabled>
+        </div>
         {% endif %}
         {% if mix_card.mix %}<audio data-mix-fallback preload="none" src="{{ mix_card.mix }}" hidden></audio>{% endif %}
     {% else %}
@@ -37,13 +38,15 @@
             <button type="button" class="btn-secondary" data-pitch-reset title="{% translate 'Restore original pitch' %}">{% translate "Original pitch" %}</button>
             <button type="button" class="btn-secondary" data-pitch-step="1" aria-label="{% translate 'Raise pitch' %}">+</button>
         </div>
-        <span data-pitch-original hidden></span>
+        <span data-pitch-symbol>—</span>
         <span data-pitch-announcement class="sr-only" role="status"></span>
         <span data-pitch-status role="status"></span>
     </div>
     {% endif %}
-    <label class="d-block v-spacing-top-2" for="vs-position">{% translate "Playback position" %}</label>
-    <input id="vs-position" class="w-100" type="range" min="0" max="1" value="0" step="0.1" disabled>
+    {% if not embedded or not mix_card.wave %}
+        <label class="d-block v-spacing-top-2" for="vs-position">{% translate "Playback position" %}</label>
+        <input id="vs-position" class="w-100" type="range" min="0" max="1" value="0" step="0.1" disabled>
+    {% endif %}
     <div class="vs-preview-feedback">
         <span data-time>0:00</span>
         <span data-status role="status"></span>
@@ -52,11 +55,11 @@
         <span data-preview-capability hidden></span>
     </div>
     <ul class="list-unstyled vs-stems">
-        {% for stem in multitrack.stems %}
+        {% for wave_index, stem in mixer_rows %}
         <li class="vs-stem" id="vs-stem-{{ stem.id }}">
             <span class="vs-stem__label">{% include "sounds/vs_stem_icon.html" %} {{ stem.label }}</span>
             <button type="button" class="vs-stem__wave" data-wave-seek aria-label="{% blocktranslate with instrument=stem.label %}Seek in the waveform for {{ instrument }}{% endblocktranslate %}">
-                {% if stem.wave %}<img src="{{ stem.wave }}" loading="lazy" alt=""{% if stem.wave_width %} style="width: {{ stem.wave_width }}%;"{% endif %}>{% endif %}
+                {% if stem.wave %}<img {% if mix_card.waves.stems %}data-vs-wave="{{ mix_card.waves.stems }}" data-index="{{ wave_index|unlocalize }}" data-png="{{ stem.wave }}" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="{% else %}src="{{ stem.wave }}"{% endif %} loading="lazy" alt=""{% if stem.wave_width %} style="width: {{ stem.wave_width }}%;"{% endif %}>{% endif %}
                 <span class="vs-stem__head" aria-hidden="true"></span>
             </button>
             <span class="vs-stem__controls">

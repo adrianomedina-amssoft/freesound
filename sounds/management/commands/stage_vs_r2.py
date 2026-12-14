@@ -4,11 +4,14 @@ from pathlib import Path
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
+from sounds import vs_waves
 from sounds.models import Pack, Sound
-from sounds.multitrack import manifest_for, preview_root
+from sounds.multitrack import local_waves, manifest_for, preview_root, wave_directory
 from sounds.vs_covers import request_cover_after_commit
 from sounds.vs_original import build_original_archive, original_archive, store_remote_archive, validate_original_archive
-from sounds.vs_release import activate_release, adopt_release, release_files, store_release, store_track_displays
+from sounds.vs_release import (
+    activate_release, adopt_release, release_files, store_release, store_track_displays, validate_wave_assets,
+)
 from utils.vs_audio import mix_filename
 
 
@@ -34,8 +37,18 @@ class Command(BaseCommand):
                 raise CommandError("Pack has no active R2 release.")
             if set(sounds) != {track["id"] for track in pack.vs_r2_release["tracks"]}:
                 raise CommandError("Pack tracks changed. Rebuild the full preview.")
+            manifest = pack.vs_r2_release["manifest"]
+            waves = local_waves(pack, manifest)
+            assets = dict(pack.vs_r2_release.get("assets", {}))
+            if waves and len(waves) != 2:
+                raise CommandError("Incomplete Canvas data. Run build_vs_waves again.")
+            if not waves:
+                validate_wave_assets(assets, check_remote=True)
             displays = store_track_displays(sounds, pack.vs_r2_release)
-            release = {**pack.vs_r2_release, "track_displays": displays}
+            for role, filename in waves.items():
+                path = wave_directory(pack, manifest) / filename
+                assets[role + ".wave"] = vs_waves.upload_asset(path, role)
+            release = {**pack.vs_r2_release, "track_displays": displays, "assets": assets}
             activate_release(pack, release)
             self.stdout.write(json.dumps({"reference": release["reference"], "activated": True}))
             return

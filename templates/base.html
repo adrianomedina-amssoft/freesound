@@ -81,6 +81,7 @@
     {% url 'javascript-catalog' as js_catalog %}
     {% if js_catalog %}<script src="{{ js_catalog }}"></script>{% endif %}
     <script src="{% static 'bw-frontend/dist/index.js' %}"></script>
+    {% include "sounds/vs_wave_script.html" %}
     {% block extrabody %}
     {% endblock %}
 </body>

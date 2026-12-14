@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% load i18n %}
-{% load bw_templatetags l10n %}
+{% load bw_templatetags l10n static %}
 {% block title %}{% translate 'VS Catalog' %}{% endblock %}
 {% block map_scripts %}{% endblock %}
 {% block navbar %}{% include 'molecules/navbar_front_page.html' %}{% endblock %}
@@ -8,22 +8,23 @@
     <div class="bw-front__hero-container">
         <header><h1>{% translate 'VS Catalog' %}</h1></header>
         <div class="bw-front__hero-container--search">
-            <form method="get" action="{% url 'vs-catalog' %}">
-                <div class="input-wrapper">
-                    <input name="q" type="search" class="bw-front__hero-search" aria-label="{% translate "Search VS" %}"
-                           placeholder="{% translate "Search VS" %}" value="{{ query }}">
-                </div>
+            <form class="vs-catalog-search" role="search" method="get" action="{% url 'vs-catalog' %}">
+                <input name="q" type="search" class="bw-front__hero-search" maxlength="120"
+                       aria-label="{% translate 'Search by song or artist' %}"
+                       placeholder="{% translate 'Search by song or artist' %}" value="{{ query }}">
                 {% if artists %}
-                    <label for="vs-artist-filter">{% translate "Artist or band" %}</label>
-                    <select id="vs-artist-filter" name="artista">
+                    <select id="vs-artist-filter" name="artista" data-native-select aria-label="{% translate 'Artist or band' %}">
                         <option value="">{% translate "All artists" %}</option>
                         {% for artist in artists %}
                             <option value="{{ artist.pk|unlocalize }}"{% if selected_artist.pk == artist.pk %} selected{% endif %}>{{ artist }}</option>
                         {% endfor %}
                     </select>
-                    <button type="submit" class="btn-secondary">{% translate "Filter" %}</button>
                 {% endif %}
+                <button type="submit" class="btn-primary" aria-label="{% translate 'Search' %}">
+                    <i class="bw-icon-search" aria-hidden="true"></i>
+                </button>
             </form>
+            <script src="{% static 'vs-catalog.js' %}" defer></script>
         </div>
     </div>
     <div class="row">

@@ -504,13 +504,13 @@ const createspectrogramButton = (
   const spectrogramButton = createControlButton('spectrogram');
   spectrogramButton.setAttribute('title', (window.gettext || (message => message))('Spectrogram/Waveform'));
   spectrogramButton.setAttribute('aria-label', (window.gettext || (message => message))('Spectrogram/Waveform'));
-  const { spectrum, waveform } = parentNode.dataset;
+  const { spectrum } = parentNode.dataset;
   if (startWithSpectrum) {
     spectrogramButton.classList.add('text-red-important');
   }
   spectrogramButton.addEventListener('pointerup', evt => evt.stopPropagation());
   spectrogramButton.addEventListener('click', evt => {
-    toggleSpectrogramWaveform(playerImgNode, waveform, spectrum, playerSize);
+    toggleSpectrogramWaveform(playerImgNode, parentNode.dataset.waveform, spectrum, playerSize);
     evt.stopPropagation();
   });
   return spectrogramButton;
@@ -598,7 +598,7 @@ const createPlayerImage = (parentNode, audioElement, playerSize) => {
     imageContainer.addEventListener('pointerup', evt => {
       // We use "pointerup" here so we can distinguish between mouse and touch events
       if (evt.altKey) {
-        toggleSpectrogramWaveform(playerImage, waveform, spectrum, playerSize);
+        toggleSpectrogramWaveform(playerImage, parentNode.dataset.waveform, spectrum, playerSize);
       } else {
         const clickPosition = evt.offsetX;
         const width = evt.target.clientWidth;

@@ -6,7 +6,7 @@ from pathlib import Path
 
 from django.core.management.base import CommandError
 
-from sounds import vs_r2
+from sounds import vs_r2, vs_waves
 from utils.audioprocessing import get_sound_type
 from utils.vs_audio import CONTENT_TYPES, mix_filename, segment_extension
 
@@ -57,6 +57,10 @@ def store_release(
     if track_displays:
         release["track_displays"] = track_displays
     if upload:
+        release["assets"] = vs_waves.upload(
+            manifest, files["preview/" + mix_filename(manifest)],
+            {track["id"]: files[track["original"]] for track in tracks},
+        )
         with ThreadPoolExecutor(max_workers=8) as pool:
             originals = {track["original"]: track for track in tracks} if shared_originals else {}
             uploads = []
@@ -122,6 +126,20 @@ def adopt_release(prefix, sounds):
     return release
 
 
+def validate_wave_assets(assets, *, check_remote=False):
+    names = ("main.wave", "stems.wave")
+    if not check_remote and not any(name in assets for name in names):
+        return  # Releases created before Canvas only contain the PNG fallback.
+    for name in names:
+        key = assets.get(name)
+        if not isinstance(key, str) or not re.fullmatch(r"vs-assets/[0-9a-f]{64}/" + re.escape(name), key):
+            raise CommandError(f"Missing or invalid Canvas asset {name}. Run build_vs_waves and sync displays.")
+        if check_remote:
+            metadata = vs_r2.object_metadata(key)
+            if not metadata or metadata["Metadata"].get("sha256") != Path(key).parent.name:
+                raise CommandError(f"Unavailable Canvas data for {name}. Run build_vs_waves again.")
+
+
 def verify_release_objects(release, inventory):
     prefix = release["prefix"]
     manifest = release["manifest"]
@@ -145,6 +163,10 @@ def verify_release_objects(release, inventory):
         include("cover.jpg", release["cover"])
     for name in (mix_filename(manifest), "wave.png", "spectrum.jpg"):
         include(f"preview/{name}", release.get("assets", {}).get(name))
+    validate_wave_assets(release.get("assets", {}))
+    for name in ("main.wave", "stems.wave"):
+        if key := release.get("assets", {}).get(name):
+            include(name, key)
     for assets in release.get("track_displays", {}).values():
         for name, key in assets.items():
             include(name, key)
@@ -220,7 +242,8 @@ def release_files(manifest, output, manifest_path, originals, archive, cover):
     if archive:
         files["original.zip"] = archive
     for path in output.rglob("*"):
-        if path.is_file():
+        # Earlier local pilots stored their Canvas cache alongside the audio.
+        if path.is_file() and path.name != "waves.json" and path.suffix != ".wave":
             files[f"preview/{path.relative_to(output).as_posix()}"] = path
     if cover and cover.is_file():
         files["cover.jpg"] = cover

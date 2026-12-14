@@ -12,7 +12,7 @@
                 {% if card.mix %}
                 <div class="bw-player" data-size="{% if card.wave and card.spectrum %}small{% else %}minimal{% endif %}"
                      data-vs-preview="true" {% if card.mix_is_opus %}data-ogg="{{ card.mix }}"{% else %}data-mp3="{{ card.mix }}"{% endif %} data-title="{{ card.title }} — {{ card.artist }}"
-                     data-duration="{{ card.seconds|unlocalize }}" data-waveform="{{ card.wave }}" data-spectrum="{{ card.spectrum }}"
+                     data-duration="{{ card.seconds|unlocalize }}" {% if card.waves.main %}data-vs-wave="{{ card.waves.main }}" data-png="{{ card.wave }}" data-waveform="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="{% else %}data-waveform="{{ card.wave }}"{% endif %} data-spectrum="{{ card.spectrum }}"
                      data-collection="false" data-bookmark="false" data-similar-sounds="false" data-remix-group="false"></div>
                 {% endif %}
                 <a class="bw-link--grey" href="{{ card.detail_url }}#faixas">{% translate "Open tracks" %}</a>
