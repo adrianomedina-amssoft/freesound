@@ -25,14 +25,10 @@ function getSoundsLocations(url, callback) {
   oReq.onload = function (oEvent) {
     var raw_data = new Int32Array(oReq.response);
 
-    var id = null;
-    var lat = null;
-    var lon = null;
-
     for (var i = 0; i < raw_data.length; i += 3) {
-      id = raw_data[i];
-      lat = raw_data[i + 1] / 1000000;
-      lon = raw_data[i + 2] / 1000000;
+      const id = raw_data[i];
+      const lat = raw_data[i + 1] / 1000000;
+      const lon = raw_data[i + 2] / 1000000;
       resp.push([id, lat, lon]);
     }
     callback(resp);

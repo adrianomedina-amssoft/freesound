@@ -18,13 +18,10 @@
 #     See AUTHORS file.
 #
 
-from future import standard_library
-standard_library.install_aliases()
-from builtins import str
-from builtins import object
-from django.conf import settings
 import json
 import urllib.request
+
+from django.conf import settings
 
 _BASE_URL = 'http://%s:%i/' % (settings.TAGRECOMMENDATION_ADDRESS, settings.TAGRECOMMENDATION_PORT)
 _URL_RECOMMEND_TAGS = 'recommend_tags/'

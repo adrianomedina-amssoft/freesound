@@ -27,7 +27,10 @@ class ImportRejected(Exception):
 
 
 def check_space(path, needed):
-    if shutil.disk_usage(path).free < needed + MIN_FREE_BYTES:
+    from sounds.vs_exports import minimum_free_bytes
+
+    volume = shutil.disk_usage(path)
+    if volume.free < needed + max(MIN_FREE_BYTES, minimum_free_bytes(volume.total)):
         raise ImportRejected("disk")
 
 
@@ -127,7 +130,10 @@ def extract_archive(source, destination):
                         if not is_vs_audio(target, import_check=True):
                             raise ImportRejected("audio")
                     else:
-                        notes.append(target.read_text(encoding="utf-8-sig", errors="replace"))
+                        raw = target.read_bytes()
+                        encoding = "utf-16" if raw.startswith((b"\xff\xfe", b"\xfe\xff")) else "utf-8-sig"
+                        # PostgreSQL text cannot store embedded NULs.
+                        notes.append(raw.decode(encoding, errors="replace").replace("\x00", "\ufffd"))
                         target.unlink()
     except (zipfile.BadZipFile, zipfile.LargeZipFile, RuntimeError, EOFError, UnicodeError, zlib.error) as error:
         raise ImportRejected("archive") from error

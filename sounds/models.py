@@ -2926,6 +2926,7 @@ class VSImport(models.Model):
     size = models.PositiveBigIntegerField()
     source = models.CharField(max_length=5)
     remote_id = models.TextField(blank=True)
+    part_hashes = models.JSONField(null=True, blank=True)
     state = models.CharField(max_length=12, default="uploading", db_index=True)
     error = models.CharField(max_length=40, blank=True)
     tracks = models.JSONField(default=list)

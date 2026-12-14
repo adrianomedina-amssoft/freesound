@@ -1,4 +1,3 @@
-/* eslint-disable import/prefer-default-export */
 import { createPlayer } from './player-ui';
 
 export const simultaneousPlaybackDisallowed = () => {

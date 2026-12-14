@@ -14,7 +14,7 @@ function makeSelect(container) {
     const alreadyWrapped =
       selectElement.parentElement.classList.contains('select-dropdown');
     if (!alreadyWrapped) {
-      let selected_index_text = '';
+      let selected_index_text;
       if (selectElement.selectedIndex > -1) {
         selected_index_text =
           selectElement.options[selectElement.selectedIndex].text;

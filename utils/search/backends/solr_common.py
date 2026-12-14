@@ -358,7 +358,7 @@ class SolrQuery:
 def make_solr_query_url(solr_query_params, debug=False):
     if debug:
         solr_query_params["debugQuery"] = "true"
-    query_params = urllib.parse.urlencode(solr_query_params, doseq=True, safe=':/?&",\{\}*^')
+    query_params = urllib.parse.urlencode(solr_query_params, doseq=True, safe=r':/?&",\{\}*^')
     return f"{settings.SEARCH_LOG_SLOW_QUERIES_QUERY_BASE_URL}?{query_params}"
 
 

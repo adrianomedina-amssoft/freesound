@@ -39,10 +39,7 @@ const prepareAddSoundsModalAndFields = container => {
       selectedSoundsDestinationElement.parentNode.parentNode.getElementsByTagName(
         'label'
       )[0];
-    const itemCountElementInLabel =
-      soundsLabel === (null || undefined)
-        ? null
-        : soundsLabel.querySelector('#element-count');
+    const itemCountElementInLabel = soundsLabel?.querySelector('#element-count');
 
     const maxSounds = selectedSoundsDestinationElement.dataset.maxElements;
     const maxSoundsHelpText =

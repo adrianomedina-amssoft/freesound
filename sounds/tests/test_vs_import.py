@@ -1,3 +1,4 @@
+import hashlib
 import io
 import json
 import time
@@ -7,13 +8,14 @@ from datetime import timedelta
 from pathlib import Path
 from shutil import move
 from tempfile import TemporaryDirectory
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from urllib.parse import parse_qs, urlsplit
 from zipfile import ZIP_DEFLATED, ZipFile
 
 import boto3
 from botocore.config import Config
-from botocore.exceptions import ClientError
+from botocore.exceptions import ClientError, ReadTimeoutError
+from botocore.response import StreamingBody
 from django.contrib.auth.models import User
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
@@ -34,7 +36,7 @@ def archive(*, names=("Pasta/Baixo.wav", "Pasta/Teclado.wav"), note="Créditos")
     with ZipFile(packed, "w", ZIP_DEFLATED) as output:
         for name in names:
             output.writestr(name, audio.getvalue())
-        output.writestr("Creditos.txt", note.encode())
+        output.writestr("Creditos.txt", note.encode() if isinstance(note, str) else note)
     return packed.getvalue(), audio.getvalue()
 
 
@@ -102,7 +104,7 @@ class ArchiveTests(SimpleTestCase):
             self.assertEqual((tracks, notes), (["Baixo.wav", "Teclado.wav"], ""))
 
 
-@override_settings(ROOT_URLCONF="deployment_urls", VS_IMPORT_STORAGE="local",
+@override_settings(ROOT_URLCONF="deployment_urls", VS_IMPORT_STORAGE="local", VS_IMPORT_PILOT_USER="publisher",
                    ALLOWED_AUDIOFILE_EXTENSIONS=["wav"], UPLOAD_AND_DESCRIPTION_ENABLED=True)
 class VSImportTests(TestCase):
     fixtures = ["licenses"]
@@ -121,12 +123,94 @@ class VSImportTests(TestCase):
         self.user = User.objects.create_superuser("publisher", "test@example.invalid")
         self.client.force_login(self.user)
         self.start = reverse("vs-import-start")
+        app = self.enterContext(patch("sounds.vs_import.current_app"))
+        self.broker = app.connection_for_write.return_value.__enter__.return_value
+        self.broker.connection_errors = (OSError,)
+        self.broker.channel_errors = ()
+        self.declare = self.broker.channel.return_value.__enter__.return_value.queue_declare
+        self.declare.return_value.consumer_count = 1
 
     def post_json(self, url, payload):
         return self.client.post(url, json.dumps(payload), content_type="application/json")
 
-    def create_job(self, size):
-        return self.post_json(self.start, {"size": size, "filename": "Música.zip"})
+    def create_job(self, size, payload=None):
+        width = vs_import.PART_BYTES
+        hashes = [hashlib.sha256(payload[i:i + width]).hexdigest() if payload else "0" * 64
+                  for i in range(0, size, width)]
+        return self.post_json(self.start, {"size": size, "filename": "Música.zip", "part_hashes": hashes})
+
+    @override_settings(VS_IMPORT_STORAGE="r2")
+    @patch("sounds.vs_r2.enabled", return_value=True)
+    def test_pilot_requires_publisher_permission_and_exact_account(self, enabled):
+        for pilot in [None, "", "other"]:
+            with override_settings(VS_IMPORT_PILOT_USER=pilot):
+                self.assertEqual(self.create_job(1000).status_code, 403)
+        data = self.create_job(1000).json()
+        self.assertEqual(data["state"], "uploading")
+        with override_settings(VS_IMPORT_PILOT_USER="other"):
+            self.assertEqual(self.post_json(data["url"], {"action": "part", "part": 1}).status_code, 403)
+        self.client.force_login(User.objects.create_user("other"))
+        with override_settings(VS_IMPORT_PILOT_USER="other"):
+            self.assertEqual(self.create_job(1000).status_code, 403)
+
+    @override_settings(VS_EXPORT_ENABLED=True)
+    def test_import_queue_separate_from_exports(self):
+        from freesound.celery import schedule_vs_export_cleanup
+
+        for task, args in [(vs_import.run_import, ("job",)), (vs_import.clean_imports, ())]:
+            with patch.object(task, "apply_async") as submit:
+                vs_import.submit(task, *args)
+                submit.assert_called_once_with(args=args, queue="vs_import_queue", retry=False)
+        sender = Mock()
+        schedule_vs_export_cleanup(sender)
+        sender.signature.assert_any_call("sounds.vs_import.clean", queue="vs_import_queue")
+        sender.signature.assert_any_call("sounds.vs_exports.clean_exports", queue="vs_export_queue")
+
+    @override_settings(VS_IMPORT_STORAGE="r2")
+    @patch("sounds.vs_r2.enabled", return_value=True)
+    @patch("sounds.vs_r2.client")
+    def test_admission_requires_import_consumer(self, storage, enabled):
+        self.declare.return_value.consumer_count = 0
+        for error in [None, OSError(), vs_import.OperationalError()]:
+            with self.subTest(error=error):
+                self.declare.side_effect = error
+                response = self.create_job(1024)
+                self.assertEqual(response.status_code, 503)
+                self.assertEqual(response.json()["error"], "queue")
+                self.assertFalse(VSImport.objects.exists())
+        self.declare.assert_called_with(queue="vs_import_queue", passive=True)
+        storage.assert_not_called()
+
+    @patch("sounds.vs_r2.client")
+    @patch("sounds.vs_r2.bucket", return_value="test-bucket")
+    def test_storage_switch_blocks_remote_operations_but_allows_cancel(self, bucket, storage):
+        data = self.create_job(1000).json()
+        VSImport.objects.filter(pk=data["id"]).update(source="r2", remote_id="existing")
+        self.assertEqual(self.client.get(self.start).json()["error"], "transport")
+        for action in ["part", "resume", "complete"]:
+            with self.subTest(action=action):
+                result = self.post_json(data["url"], {"action": action, "part": 1, "part_hashes": ["0" * 64]})
+                self.assertEqual(result.status_code, 409)
+                self.assertEqual(result.json()["error"], "transport")
+        storage.assert_not_called()
+        self.assertEqual(self.post_json(data["url"], {"action": "cancel"}).json()["state"], "canceled")
+
+    @patch("general.tasks.process_before_description.apply_async")
+    def test_late_previews_retry_only_undispatched_pending_tracks(self, send):
+        job = self.official_pending_job()
+        VSImport.objects.filter(pk=job.pk).update(updated=timezone.now() - timedelta(days=8), dispatched=1)
+        send.side_effect = [vs_import.OperationalError(), None]
+        vs_import.clean_imports()
+        job.refresh_from_db()
+        self.assertEqual(job.dispatched, 1)
+        vs_import.clean_imports()
+        vs_import.clean_imports()
+        job.refresh_from_db()
+        self.assertEqual(job.dispatched, 2)
+        self.assertEqual(send.call_count, 2)
+        for call in send.call_args_list:
+            self.assertEqual(call.kwargs["kwargs"]["audio_file_path"], str(vs_import.destination(job) / "Clique.wav"))
+        self.assertEqual(len(vs_import.pending_tracks(job)), 2)
 
     def official_pending_job(self):
         user = User.objects.create_user(vs_import.CATALOG_PUBLISHER)
@@ -211,7 +295,8 @@ class VSImportTests(TestCase):
         response = self.client.post(license_step, {"license": site_license.pk})
         self.assertTrue(response.context["form"].errors)
 
-    def test_old_import_keeps_notes_until_its_last_pending_track_leaves(self):
+    @patch("general.tasks.process_before_description.apply_async")
+    def test_old_import_keeps_notes_until_its_last_pending_track_leaves(self, send):
         job = self.official_pending_job()
         VSImport.objects.filter(pk=job.pk).update(updated=timezone.now() - timedelta(days=8))
         paths = vs_import.pending_tracks(job)
@@ -227,7 +312,7 @@ class VSImportTests(TestCase):
     @patch("general.tasks.process_before_description.apply_async")
     def test_local_import_goes_to_pending_description_and_removes_source(self, previews, submit):
         payload, audio = archive()
-        data = self.create_job(len(payload)).json()
+        data = self.create_job(len(payload), payload).json()
         self.assertEqual(data["state"], "uploading")
         self.assertEqual(self.create_job(len(payload)).status_code, 409)
         part = reverse("vs-import-part", args=[data["id"], 1])
@@ -239,6 +324,12 @@ class VSImportTests(TestCase):
         job = VSImport.objects.get(pk=data["id"])
         self.assertEqual((job.state, job.cleaned, job.dispatched), ("ready", True, 2))
         self.assertFalse(vs_import.work_path(job).exists())
+        with ZipFile(io.BytesIO(payload)) as source:
+            for name in job.tracks:
+                entry = source.getinfo("Pasta/" + name)
+                content = (vs_import.destination(job) / name).read_bytes()
+                self.assertEqual((len(content), zlib.crc32(content)), (entry.file_size, entry.CRC))
+                self.assertEqual(hashlib.sha256(content).digest(), hashlib.sha256(source.read(entry)).digest())
         pending = vs_import.destination(job) / "Baixo.wav"
         self.assertEqual(pending.read_bytes(), audio)
         self.assertEqual(previews.call_count, 2)
@@ -253,7 +344,7 @@ class VSImportTests(TestCase):
     @patch("sounds.vs_import.submit")
     def test_failed_or_expired_import_has_no_pending_files(self, submit):
         payload, _ = archive(names=("Baixo.pdf",))
-        data = self.create_job(len(payload)).json()
+        data = self.create_job(len(payload), payload).json()
         part = reverse("vs-import-part", args=[data["id"], 1])
         self.client.put(part, payload, content_type="application/octet-stream")
         self.post_json(data["url"], {"action": "complete"})
@@ -270,6 +361,12 @@ class VSImportTests(TestCase):
 
     def test_limits_and_permissions_are_server_side(self):
         self.assertEqual(self.create_job(2_000_000_001).status_code, 413)
+        self.client.logout()
+        self.assertEqual(self.create_job(1000).status_code, 403)
+        self.client.force_login(self.user)
+        for hashes in [None, [], ["bad"], ["0" * 64] * 2]:
+            result = self.post_json(self.start, {"size": 10, "filename": "a.zip", "part_hashes": hashes})
+            self.assertEqual(result.status_code, 400)
         response = self.create_job(2_000_000_000)
         self.assertEqual(response.status_code, 200)
         url = response.json()["url"]
@@ -277,13 +374,14 @@ class VSImportTests(TestCase):
         self.client.force_login(other)
         self.assertEqual(self.client.get(url).status_code, 404)
         self.assertEqual(self.post_json(url, {"action": "cancel"}).status_code, 404)
+        self.assertEqual(self.post_json(url, {"action": "resume", "part_hashes": ["0" * 64] * 60}).status_code, 404)
         self.client.force_login(User.objects.create_user("customer"))
         self.assertEqual(self.create_job(1000).status_code, 403)
 
     @patch("sounds.vs_import.submit")
     def test_decompression_error_releases_job_and_quarantine(self, submit):
         payload, _ = archive()
-        data = self.create_job(len(payload)).json()
+        data = self.create_job(len(payload), payload).json()
         part = reverse("vs-import-part", args=[data["id"], 1])
         self.client.put(part, payload, content_type="application/octet-stream")
         self.post_json(data["url"], {"action": "complete"})
@@ -388,3 +486,184 @@ class VSImportTests(TestCase):
         s3.head_object.return_value = {"ContentLength": 1000, "Metadata": {"vs-import": data["id"].replace("-", "")}}
         self.assertEqual(self.post_json(data["url"], {"action": "complete"}).json()["state"], "queued")
         s3.complete_multipart_upload.assert_not_called()
+
+    @patch("sounds.vs_import.PART_BYTES", 4)
+    def test_resume_local_handles_gaps_and_legacy_sessions(self):
+        data = self.create_job(10, b"abcdefghij").json()
+        job = VSImport.objects.get(pk=data["id"])
+        body = {"action": "resume", "part_hashes": job.part_hashes}
+        for part, payload in [(1, b"abcd"), (3, b"ij")]:
+            url = reverse("vs-import-part", args=[job.pk, part])
+            self.assertEqual(self.client.put(url, payload, content_type="application/octet-stream").status_code, 200)
+        self.assertEqual(self.post_json(data["url"], body).json()["received"], [1, 3])
+        self.assertEqual(self.client.put(url, b"xx", content_type="application/octet-stream").status_code, 400)
+        VSImport.objects.filter(pk=job.pk).update(part_hashes=None)
+        self.assertEqual(self.post_json(data["url"], body).json()["error"], "changed")
+        VSImport.objects.filter(pk=job.pk).update(expires=timezone.now())
+        self.assertEqual(self.post_json(data["url"], body).json()["state"], "canceled")
+
+    @override_settings(VS_IMPORT_STORAGE="r2")
+    @patch("sounds.vs_r2.enabled", return_value=True)
+    @patch("sounds.vs_import_archive.shutil.disk_usage")
+    def test_space_at_admission_and_processing(self, volume, enabled):
+        volume.return_value.total = 100_000_000_000
+        volume.return_value.free = 20_999_999_998
+        self.assertEqual(self.create_job(1_999_999_999).status_code, 507)
+        self.assertFalse(VSImport.objects.exists())
+        volume.return_value.free += 1
+        data = self.create_job(1_999_999_999).json()
+        VSImport.objects.filter(pk=data["id"]).update(state="queued")
+        volume.return_value.free -= 1
+        vs_import.run_import(data["id"])
+        job = VSImport.objects.get(pk=data["id"])
+        self.assertEqual((job.error, job.cleaned), ("disk", True))
+        self.assertFalse(vs_import.destination(job).exists())
+
+    @override_settings(VS_IMPORT_STORAGE="r2")
+    @patch("sounds.vs_import.submit")
+    @patch("sounds.vs_r2.bucket", return_value="test-bucket")
+    @patch("sounds.vs_r2.enabled", return_value=True)
+    @patch("sounds.vs_r2.client")
+    def test_resume_ten_parts_and_complete_once(self, storage, enabled, bucket, submit):
+        width = vs_import.PART_BYTES
+        data = self.create_job(width * 10 + 7).json()
+        query = VSImport.objects.filter(pk=data["id"])
+        query.update(remote_id="test-upload")
+        s3 = storage.return_value
+        parts = [{"PartNumber": n, "Size": width, "ETag": str(n)} for n in range(1, 11)]
+        s3.list_parts.return_value = {"Parts": parts}
+        body = {"action": "resume", "part_hashes": ["0" * 64] * 11}
+        changed = {**body, "part_hashes": ["1" * 64] + body["part_hashes"][1:]}
+        self.assertEqual(self.post_json(data["url"], changed).json()["error"], "changed")
+        s3.list_parts.assert_not_called()
+        self.assertEqual(self.post_json(data["url"], body).json()["received"], list(range(1, 11)))
+        parts.append({"PartNumber": 11, "Size": 7, "ETag": "last"})
+        s3.head_object.return_value = {"ContentLength": data["size"], "Metadata": {"vs-import": query.get().pk.hex}}
+        with self.captureOnCommitCallbacks(execute=True):
+            for _ in range(2):
+                self.assertEqual(self.post_json(data["url"], {"action": "complete"}).json()["state"], "queued")
+        s3.complete_multipart_upload.assert_called_once()
+        submit.assert_called_once_with(vs_import.run_import, data["id"])
+
+    @override_settings(VS_IMPORT_STORAGE="r2")
+    @patch("sounds.vs_import.PART_BYTES", 100)
+    @patch("sounds.vs_r2.bucket", return_value="test-bucket")
+    @patch("sounds.vs_r2.enabled", return_value=True)
+    @patch("sounds.vs_r2.client")
+    @patch("general.tasks.process_before_description.apply_async")
+    def test_remote_integrity_and_cleanup_retry(self, previews, storage, enabled, bucket):
+        payload, audio = archive()
+        s3 = storage.return_value
+        for valid in [False, True]:
+            data = self.create_job(len(payload), payload).json()
+            query = VSImport.objects.filter(pk=data["id"])
+            query.update(remote_id="test-upload", state="queued")
+            key = query.get().pk.hex
+            s3.get_object.return_value = {
+                "ContentLength": len(payload), "Metadata": {"vs-import": key},
+                "Body": io.BytesIO(payload if valid else payload[:-1] + b"x"),
+            }
+            s3.delete_object.side_effect = [OSError(), None]
+            vs_import.run_import(data["id"])
+            self.assertFalse(query.get().cleaned)
+            vs_import.clean_imports()
+            job = query.get()
+            self.assertTrue(job.cleaned)
+            s3.delete_object.assert_called_with(Bucket="test-bucket", Key=f"vs-incoming/{key}.zip")
+            if valid:
+                self.assertEqual(job.state, "ready")
+                self.assertEqual((vs_import.destination(job) / "Baixo.wav").read_bytes(), audio)
+            else:
+                self.assertEqual(job.error, "integrity")
+                self.assertFalse(vs_import.destination(job).exists())
+
+    @patch("general.tasks.process_before_description.apply_async")
+    def test_windows_credits_survive_database_save(self, previews):
+        for text, expected in [("Créditos João".encode("utf-16"), "Créditos João"), (b"A\x00B", "A�B")]:
+            with self.subTest(expected=expected):
+                payload, _ = archive(note=text)
+                data = self.create_job(len(payload), payload).json()
+                part = reverse("vs-import-part", args=[data["id"], 1])
+                self.assertEqual(self.client.put(part, payload, content_type="application/octet-stream").status_code, 200)
+                self.assertEqual(self.post_json(data["url"], {"action": "complete"}).json()["state"], "queued")
+                vs_import.run_import(data["id"])
+                job = VSImport.objects.get(pk=data["id"])
+                self.assertEqual((job.state, job.notes, job.cleaned), ("ready", expected, True))
+                self.assertEqual(len(vs_import.pending_tracks(job)), 2)
+
+    @override_settings(VS_IMPORT_STORAGE="r2")
+    @patch("sounds.vs_import.submit")
+    @patch("sounds.vs_r2.bucket", return_value="test-bucket")
+    @patch("sounds.vs_r2.enabled", return_value=True)
+    @patch("sounds.vs_r2.client")
+    def test_completion_timeout_checks_object_before_queueing(self, storage, enabled, bucket, submit):
+        data = self.create_job(1000).json()
+        jobs = VSImport.objects.filter(pk=data["id"])
+        jobs.update(remote_id="upload")
+        s3 = storage.return_value
+        s3.list_parts.return_value = {"Parts": [{"PartNumber": 1, "Size": 1000, "ETag": "ok"}]}
+        s3.complete_multipart_upload.side_effect = ReadTimeoutError(endpoint_url="test")
+        s3.head_object.side_effect = [
+            ClientError({"Error": {"Code": "404"}}, "HeadObject"),
+            {"ContentLength": 1000, "Metadata": {"vs-import": "another"}},
+            {"ContentLength": 999, "Metadata": {"vs-import": jobs.get().pk.hex}},
+            {"ContentLength": 1000, "Metadata": {"vs-import": jobs.get().pk.hex}},
+        ]
+        with self.captureOnCommitCallbacks(execute=True):
+            for status in [503, 400, 400]:
+                self.assertEqual(self.post_json(data["url"], {"action": "complete"}).status_code, status)
+                self.assertEqual(jobs.get().state, "uploading")
+            for _ in range(2):
+                self.assertEqual(self.post_json(data["url"], {"action": "complete"}).json()["state"], "queued")
+        submit.assert_called_once_with(vs_import.run_import, data["id"])
+
+    @override_settings(VS_IMPORT_STORAGE="r2")
+    @patch("sounds.vs_r2.bucket", return_value="test-bucket")
+    @patch("sounds.vs_r2.enabled", return_value=True)
+    @patch("sounds.vs_r2.client")
+    @patch("general.tasks.process_before_description.apply_async")
+    def test_remote_read_retry_preserves_source_until_success(self, previews, storage, enabled, bucket):
+        payload, _ = archive()
+        data = self.create_job(len(payload), payload).json()
+        jobs = VSImport.objects.filter(pk=data["id"])
+        jobs.update(remote_id="upload", state="queued")
+        s3 = storage.return_value
+        metadata = {"ContentLength": len(payload), "Metadata": {"vs-import": jobs.get().pk.hex}}
+        s3.get_object.side_effect = [
+            {**metadata, "Body": StreamingBody(io.BytesIO(payload[:-1]), len(payload))},
+            {**metadata, "Body": StreamingBody(io.BytesIO(payload), len(payload))},
+        ]
+        vs_import.run_import(data["id"])
+        job = jobs.get()
+        self.assertEqual((job.state, job.attempts, job.cleaned), ("queued", 1, False))
+        self.assertFalse(vs_import.destination(job).exists())
+        s3.delete_object.assert_not_called()
+        with patch("sounds.vs_import.submit") as submit:
+            vs_import.clean_imports()
+            submit.assert_called_once_with(vs_import.run_import, data["id"])
+        vs_import.run_import(data["id"])
+        job = jobs.get()
+        self.assertEqual((job.state, job.attempts, job.cleaned), ("ready", 2, True))
+        self.assertEqual(len(vs_import.pending_tracks(job)), 2)
+        s3.delete_object.assert_called_once()
+
+    @override_settings(VS_IMPORT_STORAGE="r2")
+    @patch("sounds.vs_r2.bucket", return_value="test-bucket")
+    @patch("sounds.vs_r2.enabled", return_value=True)
+    @patch("sounds.vs_r2.client")
+    def test_remote_retry_budget_and_permanent_error(self, storage, enabled, bucket):
+        s3 = storage.return_value
+        for status, attempts in [(503, 2), (403, 1)]:
+            with self.subTest(status=status):
+                data = self.create_job(1000).json()
+                jobs = VSImport.objects.filter(pk=data["id"])
+                jobs.update(remote_id="upload", state="queued")
+                s3.get_object.side_effect = ClientError(
+                    {"Error": {"Code": str(status)}, "ResponseMetadata": {"HTTPStatusCode": status}}, "GetObject")
+                for _ in range(3):
+                    vs_import.run_import(data["id"])
+                job = jobs.get()
+                self.assertEqual((job.state, job.attempts, job.cleaned), ("failed", attempts, True))
+                self.assertFalse(vs_import.destination(job).exists())
+                s3.delete_object.assert_called_once()
+                s3.reset_mock()

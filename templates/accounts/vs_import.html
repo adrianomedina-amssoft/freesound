@@ -17,8 +17,15 @@
           data-duplicate="{% translate 'Two tracks in the ZIP have the same name.' %}"
           data-disk="{% translate 'There is not enough temporary storage to import this ZIP.' %}"
           data-parts="{% translate 'Some parts could not be confirmed. Try sending the ZIP again.' %}"
+          data-queue="{% translate 'ZIP processing is temporarily unavailable. Try again later.' %}"
+          data-transport="{% translate 'The storage mode changed. Cancel this import and start again.' %}"
           data-busy="{% translate 'The import queue is full or your account already has an active import.' %}"
-          data-reselect="{% translate 'Choose the same ZIP to restart the transfer, or cancel this import.' %}">
+          data-reselect="{% translate 'Choose the same ZIP to resume the transfer, or cancel this import.' %}"
+          data-checking="{% translate 'Checking ZIP contents…' %}"
+          data-resuming="{% translate 'Resuming from confirmed parts…' %}"
+          data-changed="{% translate 'The ZIP differs or the previous transfer cannot resume. Cancel the import to start over.' %}"
+          data-integrity="{% translate 'The ZIP failed the integrity check. Select the original file and start over.' %}"
+          data-unsupported="{% translate 'Use an up-to-date browser with a secure connection to verify the ZIP.' %}">
         {% csrf_token %}
         <input type="file" accept=".zip,application/zip" aria-label="{% translate 'Choose a VS ZIP' %}" required>
         <button class="btn-primary" type="submit">{% translate "Send ZIP" %}</button>

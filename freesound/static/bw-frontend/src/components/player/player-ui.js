@@ -131,7 +131,7 @@ const createProgressIndicator = (
         const imgHeight = playerImgNode.clientHeight;
         const showingSpectrogram =
           playerImgNode.src.indexOf(parentNode.dataset.waveform) === -1;
-        let readout = '';
+        let readout;
         const posY = Math.min(evt.offsetY, imgHeight);
         const height2 = imgHeight / 2;
         if (showingSpectrogram) {

@@ -12,6 +12,7 @@ x-app: &app
     FREEVS_R2_SECRET_ACCESS_KEY: ${FREEVS_R2_SECRET_ACCESS_KEY:-}
     FREEVS_R2_ENABLED: ${FREEVS_R2_ENABLED:-0}
     FREEVS_R2_IMPORT_ENABLED: ${FREEVS_R2_IMPORT_ENABLED:-0}
+    FREEVS_R2_IMPORT_USER: ${FREEVS_R2_IMPORT_USER:-}
     FREEVS_EDGE_ORIGIN: ${FREEVS_EDGE_ORIGIN:-}
     FREEVS_EDGE_SECRET: ${FREEVS_EDGE_SECRET:-}
     FREEVS_EDGE_CANARY_USER: ${FREEVS_EDGE_CANARY_USER:-}
@@ -112,7 +113,7 @@ services:
     command: ["celery", "-A", "freesound", "worker", "--concurrency=1", "-l", "info", "-Q", "async_tasks_queue,sound_processing_queue,sound_analysis_old_queue,clustering_queue"]
   export-worker:
     <<: *app
-    profiles: ["vs-exports"]
+    profiles: ["vs-exports", "vs-imports"]
     init: true
     restart: unless-stopped
     cpus: 0.75
@@ -122,6 +123,16 @@ services:
       rabbitmq: {condition: service_healthy}
       redis: {condition: service_started}
     command: ["celery", "-A", "freesound", "worker", "--concurrency=1", "--prefetch-multiplier=1", "--beat", "--schedule=/tmp/vs-export-beat", "-l", "info", "-Q", "vs_export_queue"]
+  import-worker:
+    <<: *app
+    profiles: ["vs-imports"]
+    init: true
+    restart: unless-stopped
+    cpus: 0.75
+    mem_limit: 512m
+    depends_on:
+      export-worker: {condition: service_started}
+    command: ["celery", "-A", "freesound", "worker", "--concurrency=1", "--prefetch-multiplier=1", "-l", "info", "-Q", "vs_import_queue"]
   indexer:
     <<: *app
     restart: unless-stopped

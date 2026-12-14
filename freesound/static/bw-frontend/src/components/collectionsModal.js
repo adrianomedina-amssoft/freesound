@@ -36,7 +36,7 @@ const addSoundToLastCollectionWithoutModal = (addSoundToCollectionUrl) => {
       showToast((window.gettext || (message => message))("Some errors occurred while adding the sound to the collection."));
     }
   );
-}
+};
 
 
 const initCollectionFormModal = () => {

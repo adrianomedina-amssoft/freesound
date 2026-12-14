@@ -61,4 +61,6 @@ def schedule_vs_export_cleanup(sender, **kwargs):
     if getattr(settings, "VS_EXPORT_ENABLED", False):
         sender.add_periodic_task(3600.0, sender.signature("sounds.vs_exports.clean_exports", queue="vs_export_queue"))
     if getattr(settings, "VS_IMPORT_STORAGE", ""):
-        sender.add_periodic_task(300.0, sender.signature("sounds.vs_import.clean", queue="vs_export_queue"))
+        from sounds.vs_import import QUEUE as import_queue
+
+        sender.add_periodic_task(300.0, sender.signature("sounds.vs_import.clean", queue=import_queue))

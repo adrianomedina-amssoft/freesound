@@ -30,13 +30,15 @@
   }
 
   function updateControls() {
-    send.disabled = Boolean(controller || checkingStatus || canceling || pending.includes(job?.state));
+    send.disabled = Boolean(!job || controller || checkingStatus || canceling ||
+      job.error === 'transport' || pending.includes(job.state));
     fileInput.disabled = send.disabled;
     cancel.disabled = checkingStatus || canceling;
     cancel.hidden = job?.state !== 'uploading';
   }
 
   function render(data) {
+    if (job?.state === 'uploading' && data.state !== 'uploading') fileInput.value = '';
     job = data;
     updateControls();
     describe.hidden = data.state !== 'ready';
@@ -72,33 +74,53 @@
     updateControls();
     let uploadJob;
     try {
-      if (job?.state === 'uploading') {
-        if (job.size !== file.size || job.filename !== file.name.normalize('NFC')) throw new Error('reselect');
-        uploadJob = job;
-        // Completion may already have reached R2 before the browser lost its response.
-        try {
-          render(await json(uploadJob.url, {action: 'complete'}, signal));
-          return;
-        } catch (error) {
-          if (error.message !== 'parts') throw error;
-        }
-      } else {
-        uploadJob = await json(form.dataset.start, {filename: file.name, size: file.size}, signal);
+      const resuming = job.state === 'uploading';
+      if (!file.size || file.size > job.max_size) throw new Error('size');
+      if (resuming && (job.size !== file.size || job.filename !== file.name.normalize('NFC'))) {
+        throw new Error('changed');
       }
+      if (!window.crypto?.subtle) throw new Error('unsupported');
+      status.textContent = form.dataset.checking;
+      const hashes = [];
+      for (let offset = 0; offset < file.size; offset += job.part_bytes) {
+        const bytes = await file.slice(offset, offset + job.part_bytes).arrayBuffer();
+        const hash = await window.crypto.subtle.digest('SHA-256', bytes);
+        if (signal.aborted) return;
+        hashes.push(Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join(''));
+      }
+      const resume = url => json(url, {action: 'resume', part_hashes: hashes}, signal);
+      uploadJob = resuming ? await resume(job.url) :
+        await json(form.dataset.start, {filename: file.name, size: file.size, part_hashes: hashes}, signal);
       render(uploadJob);
+      if (uploadJob.state !== 'uploading') return;
+      const received = new Set(uploadJob.received);
+      const chunkFor = part => file.slice((part - 1) * uploadJob.part_bytes, part * uploadJob.part_bytes);
+      let confirmed = 0;
+      for (const part of received) confirmed += chunkFor(part).size;
       progress.hidden = false;
-      progress.value = 0;
-      for (let offset = 0, part = 1; offset < file.size; offset += uploadJob.part_bytes, part += 1) {
-        const chunk = file.slice(offset, offset + uploadJob.part_bytes);
-        const put = uploadJob.local ? uploadJob.url + 'part/' + part + '/' :
-          (await json(uploadJob.url, {action: 'part', part}, signal)).put;
-        if (!put) throw new Error('parts');
-        const response = await fetch(put, {
-          method: 'PUT', body: chunk, signal,
-          ...(uploadJob.local ? {headers: {'X-CSRFToken': csrf}} : {credentials: 'omit'}),
-        });
-        if (!response.ok) throw new Error('parts');
-        progress.value = (offset + chunk.size) * 100 / file.size;
+      progress.value = confirmed * 100 / file.size;
+      if (received.size) status.textContent = form.dataset.resuming;
+      for (let part = 1; part <= hashes.length; part += 1) {
+        if (received.has(part)) continue;
+        const chunk = chunkFor(part);
+        for (let attempt = 0; ; attempt += 1) {
+          const put = uploadJob.local ? uploadJob.url + 'part/' + part + '/' :
+            (await json(uploadJob.url, {action: 'part', part}, signal)).put;
+          if (!put) throw new Error('parts');
+          const response = await fetch(put, {
+            method: 'PUT', body: chunk, signal,
+            ...(uploadJob.local ? {headers: {'X-CSRFToken': csrf}} : {credentials: 'omit'}),
+          }).catch(() => null);
+          if (signal.aborted) return;
+          if (response?.ok) break;
+          if (uploadJob.local && response?.status === 400) throw new Error((await response.json()).error);
+          const current = await resume(uploadJob.url);
+          if (current.state !== 'uploading') return render(current);
+          if (current.received.includes(part)) break;
+          if (attempt) throw new Error('parts');
+        }
+        confirmed += chunk.size;
+        progress.value = confirmed * 100 / file.size;
       }
       render(await json(uploadJob.url, {action: 'complete'}, signal));
     } catch (error) {

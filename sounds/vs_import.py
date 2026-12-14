@@ -1,9 +1,12 @@
 import fcntl
+import hashlib
 import json
 import logging
 import os
+import re
 import shutil
 import time
+from contextlib import closing
 from datetime import timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -11,11 +14,14 @@ from unicodedata import normalize
 from uuid import UUID, uuid4
 
 from billiard.exceptions import SoftTimeLimitExceeded
-from botocore.exceptions import BotoCoreError, ClientError
-from celery import shared_task
+from botocore.exceptions import (
+    BotoCoreError, ClientError, ConnectionError as BotoConnectionError, HTTPClientError, IncompleteReadError,
+)
+from celery import current_app, shared_task
 from django.conf import settings
 from django.core.exceptions import PermissionDenied
 from django.db import connection, transaction
+from django.db.models import Func, IntegerField
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
@@ -27,14 +33,14 @@ from kombu.exceptions import OperationalError
 from sounds import vs_r2
 from sounds.models import VSImport
 from sounds.vs_import_archive import (
-    MAX_ZIP_BYTES, ImportRejected, check_space, copy_bounded, extract_archive,
+    BLOCK_SIZE, MAX_EXTRACTED_BYTES, MAX_ZIP_BYTES, ImportRejected, check_space, extract_archive,
 )
 
 
 logger = logging.getLogger(__name__)
 PART_BYTES = 32 * 1024 * 1024
 ACTIVE = ("uploading", "queued", "processing")
-QUEUE = "vs_export_queue"
+QUEUE = "vs_import_queue"
 SESSION_LIFETIME = timedelta(hours=24)
 STALE_WORK = timedelta(minutes=25)
 MAX_SESSIONS = 4
@@ -50,7 +56,10 @@ def storage_mode():
 
 
 def can_import(user):
-    return bool(storage_mode() and settings.UPLOAD_AND_DESCRIPTION_ENABLED and user.has_perm("sounds.add_pack"))
+    mode = storage_mode()
+    if not mode or not settings.UPLOAD_AND_DESCRIPTION_ENABLED or not user.has_perm("sounds.add_pack"):
+        return False
+    return mode == "local" or user.get_username() == getattr(settings, "VS_IMPORT_PILOT_USER", None)
 
 
 def work_root():
@@ -114,39 +123,82 @@ def verify_remote_size(job):
         raise ImportRejected("size")
 
 
-def complete_upload(job):
+def uploaded_parts(job):
     sizes = part_sizes(job)
     if job.source == "local":
+        parts = []
         for number, size in enumerate(sizes, 1):
-            part = work_path(job) / f"{number}.part"
-            if not part.is_file() or part.stat().st_size != size:
-                raise ImportRejected("parts")
-        return
+            path = work_path(job) / f"{number}.part"
+            if path.is_file() and path.stat().st_size == size:
+                parts.append({"PartNumber": number})
+        return parts
     if not job.remote_id:
-        raise ImportRejected("parts")
-    client = vs_r2.client()
+        return []
     try:
-        result = client.list_parts(**multipart(job))
+        result = vs_r2.client().list_parts(**multipart(job))
     except ClientError as error:
         if error.response["Error"]["Code"] != "NoSuchUpload":
             raise
-        verify_remote_size(job)  # A completion response can be lost after R2 commits.
-        return
+        verify_remote_size(job)
+        return None  # R2 committed the object but the completion response was lost.
     parts = result.get("Parts", [])
-    if result.get("IsTruncated") or [(p["PartNumber"], p["Size"]) for p in parts] != list(enumerate(sizes, 1)):
+    previous = 0
+    for part in parts:
+        number = part["PartNumber"]
+        if not previous < number <= len(sizes) or part["Size"] != sizes[number - 1]:
+            raise ImportRejected("parts")
+        previous = number
+    if result.get("IsTruncated"):
         raise ImportRejected("parts")
-    client.complete_multipart_upload(**multipart(job), MultipartUpload={
-        "Parts": [{"PartNumber": part["PartNumber"], "ETag": part["ETag"]} for part in parts],
-    })
+    return parts
+
+
+def transient_remote_error(error):
+    if isinstance(error, ClientError):
+        status = error.response.get("ResponseMetadata", {}).get("HTTPStatusCode", 0)
+        return status in (408, 429) or 500 <= status < 600
+    return isinstance(error, (BotoConnectionError, HTTPClientError, IncompleteReadError, TimeoutError, ConnectionError))
+
+
+def complete_upload(job):
+    parts = uploaded_parts(job)
+    if parts is None:
+        return
+    if len(parts) != len(part_sizes(job)):
+        raise ImportRejected("parts")
+    if job.source == "local":
+        return
+    try:
+        vs_r2.client().complete_multipart_upload(**multipart(job), MultipartUpload={
+            "Parts": [{"PartNumber": part["PartNumber"], "ETag": part["ETag"]} for part in parts],
+        })
+    except (BotoCoreError, ClientError, OSError) as error:
+        # The final request or an SDK retry may have committed the object already.
+        missing = isinstance(error, ClientError) and error.response["Error"]["Code"] == "NoSuchUpload"
+        if not missing and not transient_remote_error(error):
+            raise
     verify_remote_size(job)
 
 
-def report(job):
+def import_consumer_available():
+    options = {"max_retries": 0, "read_timeout": 2, "write_timeout": 2}
+    with current_app.connection_for_write(connect_timeout=2, transport_options=options) as broker:
+        try:
+            with broker.channel() as channel:
+                return channel.queue_declare(queue=QUEUE, passive=True).consumer_count > 0
+        except (OperationalError, *broker.connection_errors, *broker.channel_errors):
+            logger.warning("Unable to check the VS import queue")
+            return False
+
+
+def report(job, **extra):
+    changed = job.state == "uploading" and job.source != storage_mode()
     return JsonResponse({
-        "id": job.pk, "filename": job.filename, "size": job.size, "state": job.state, "error": job.error,
+        "id": job.pk, "filename": job.filename, "size": job.size, "state": job.state,
+        "error": "transport" if changed else job.error,
         "tracks": len(job.tracks), "notes": job.notes if job.state == "ready" else "",
         "url": reverse("vs-import-job", args=[job.pk]),
-        "part_bytes": PART_BYTES, "local": job.source == "local",
+        "part_bytes": PART_BYTES, "max_size": MAX_ZIP_BYTES, "local": job.source == "local", **extra,
     })
 
 
@@ -158,7 +210,7 @@ def start(request):
     if request.method == "GET":
         job = (VSImport.objects.filter(user=request.user, state__in=ACTIVE).first()
                or VSImport.objects.filter(user=request.user).order_by("-updated").first())
-        return report(job) if job else JsonResponse({"state": ""})
+        return report(job) if job else JsonResponse({"state": "", "part_bytes": PART_BYTES, "max_size": MAX_ZIP_BYTES})
     try:
         data = json.loads(request.body)
         size, filename = data["size"], normalize("NFC", data["filename"])
@@ -170,6 +222,12 @@ def start(request):
         return JsonResponse({"error": "archive"}, status=400)
     if type(size) is not int or not 0 < size <= MAX_ZIP_BYTES:
         return JsonResponse({"error": "size"}, status=413)
+    hashes = data.get("part_hashes")
+    if (not isinstance(hashes, list) or len(hashes) != (size + PART_BYTES - 1) // PART_BYTES
+            or any(not isinstance(h, str) or not re.fullmatch("[0-9a-f]{64}", h) for h in hashes)):
+        return JsonResponse({"error": "integrity"}, status=400)
+    if not import_consumer_available():
+        return JsonResponse({"error": "queue"}, status=503)
     try:
         with transaction.atomic():
             with connection.cursor() as cursor:
@@ -177,10 +235,11 @@ def start(request):
             reserved = VSImport.objects.filter(cleaned=False)
             if reserved.filter(user=request.user).exists() or reserved.count() >= MAX_SESSIONS:
                 return JsonResponse({"error": "busy"}, status=409)
-            job = VSImport.objects.create(user=request.user, size=size, filename=filename,
-                                          source=storage_mode(), expires=timezone.now() + SESSION_LIFETIME)
-            if job.source == "local":
-                check_space(work_root(), size)
+            source = storage_mode()
+            # One extraction at a time. Local uploads also retain the individual parts.
+            check_space(work_root(), MAX_EXTRACTED_BYTES + size * (2 if source == "local" else 1))
+            job = VSImport.objects.create(user=request.user, size=size, filename=filename, part_hashes=hashes,
+                                          source=source, expires=timezone.now() + SESSION_LIFETIME)
     except ImportRejected as error:
         return JsonResponse({"error": str(error)}, status=507)
     except (ClientError, BotoCoreError, OSError):
@@ -221,6 +280,15 @@ def job_status(request, job_id):
                 job.state = "canceled"
                 job.save(update_fields=["state", "updated"])
                 transaction.on_commit(lambda: submit(clean_imports))
+            elif job.source != storage_mode():
+                return JsonResponse({"error": "transport"}, status=409)
+            elif action == "resume":
+                if not job.part_hashes or data.get("part_hashes") != job.part_hashes:
+                    raise ImportRejected("changed")
+                parts = uploaded_parts(job)
+                received = (list(range(1, len(job.part_hashes) + 1)) if parts is None
+                            else [part["PartNumber"] for part in parts])
+                return report(job, received=received)
             elif action == "part" and job.source == "r2":
                 number = data.get("part")
                 sizes = part_sizes(job)
@@ -267,9 +335,8 @@ def local_part(request, job_id, number):
         try:
             check_space(root, sizes[number - 1])
             with temporary.open("xb") as output:
-                written = copy_bounded(request, output, sizes[number - 1], time.monotonic() + 120)
-            if written != sizes[number - 1]:
-                raise ImportRejected("parts")
+                copy_verified(request, output, [sizes[number - 1]], (job.part_hashes or [])[number - 1:number],
+                              time.monotonic() + 120)
             temporary.replace(root / f"{number}.part")
         except ImportRejected as error:
             return JsonResponse({"error": str(error)}, status=400)
@@ -280,22 +347,39 @@ def local_part(request, job_id, number):
     return JsonResponse({"state": "uploaded"})
 
 
+def copy_verified(stream, output, sizes, hashes, deadline):
+    for index, size in enumerate(sizes):
+        digest = hashlib.sha256()
+        while size:
+            if time.monotonic() >= deadline:
+                raise ImportRejected("timeout")
+            block = stream.read(min(BLOCK_SIZE, size))
+            if not block:
+                raise ImportRejected("size")
+            digest.update(block)
+            output.write(block)
+            size -= len(block)
+        if hashes and digest.hexdigest() != hashes[index]:
+            raise ImportRejected("integrity")
+    if stream.read(1):
+        raise ImportRejected("size")
+
+
 def stage_archive(job, archive):
-    check_space(archive.parent, job.size)
+    check_space(archive.parent, job.size + MAX_EXTRACTED_BYTES)
     deadline = time.monotonic() + 600
     with archive.open("xb") as output:
         if job.source == "r2":
             result = vs_r2.client().get_object(**r2_object(job))
-            with result["Body"] as stream:
+            # StreamingBody.__enter__ exposes the raw stream and bypasses length and error checks.
+            with closing(result["Body"]) as stream:
                 if result["ContentLength"] != job.size or result["Metadata"].get("vs-import") != job.pk.hex:
                     raise ImportRejected("size")
-                if copy_bounded(stream, output, job.size, deadline) != job.size:
-                    raise ImportRejected("size")
+                copy_verified(stream, output, part_sizes(job), job.part_hashes, deadline)
         else:
             for number, size in enumerate(part_sizes(job), 1):
                 with (work_path(job) / f"{number}.part").open("rb") as part:
-                    if copy_bounded(part, output, size, deadline) != size:
-                        raise ImportRejected("size")
+                    copy_verified(part, output, [size], (job.part_hashes or [])[number - 1:number], deadline)
 
 
 def clean_files(job):
@@ -389,7 +473,13 @@ def run_import(job_id):
             failure = str(error)
         except SoftTimeLimitExceeded:
             failure = "timeout"
-        except (OSError, BotoCoreError, ClientError):
+        except (OSError, BotoCoreError, ClientError) as error:
+            if (job.source == "r2" and transient_remote_error(error) and job.attempts < MAX_ATTEMPTS
+                    and job.expires > timezone.now() and not moved_to_description(job)):
+                job.state = "queued"
+                job.save(update_fields=["state", "updated"])
+                logger.warning("VS import %s will retry after a temporary read failure", job.pk)
+                return  # Periodic maintenance resubmits queued imports.
             logger.warning("VS import %s could not be read or written", job.pk, exc_info=True)
             failure = "storage"
         if not failure or moved_to_description(job):
@@ -426,12 +516,12 @@ def clean_imports():
                 clean_files(job)
             except (OSError, BotoCoreError, ClientError):
                 logger.warning("VS import %s cleanup deferred", job.pk, exc_info=True)
-        for job in VSImport.objects.filter(state="ready", updated__gte=now - SESSION_LIFETIME):
-            if job.dispatched < len(job.tracks):
-                try:
-                    dispatch_previews(job)
-                except OperationalError:
-                    break
+        track_count = Func("tracks", function="jsonb_array_length", output_field=IntegerField())
+        for job in VSImport.objects.filter(state="ready", dispatched__lt=track_count).iterator():
+            try:
+                dispatch_previews(job)
+            except OperationalError:
+                break
         old = VSImport.objects.exclude(state__in=ACTIVE).filter(cleaned=True, updated__lt=now - timedelta(days=7))
         retained = [job.pk for job in old.filter(state="ready").only("id", "user_id", "tracks").iterator()
                     if pending_tracks(job)]

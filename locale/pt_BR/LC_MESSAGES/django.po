@@ -5258,11 +5258,32 @@ msgstr "Não há espaço temporário suficiente para importar este ZIP."
 msgid "Some parts could not be confirmed. Try sending the ZIP again."
 msgstr "Algumas partes não foram confirmadas. Tente enviar o ZIP novamente."
 
+msgid "ZIP processing is temporarily unavailable. Try again later."
+msgstr "O processamento de ZIP está temporariamente indisponível. Tente novamente mais tarde."
+
+msgid "The storage mode changed. Cancel this import and start again."
+msgstr "O modo de armazenamento mudou. Cancele esta importação e inicie um novo envio."
+
 msgid "The import queue is full or your account already has an active import."
 msgstr "A fila está cheia ou sua conta já tem uma importação em andamento."
 
-msgid "Choose the same ZIP to restart the transfer, or cancel this import."
-msgstr "Escolha o mesmo ZIP para reiniciar o envio ou cancele a importação."
+msgid "Choose the same ZIP to resume the transfer, or cancel this import."
+msgstr "Selecione o mesmo ZIP para retomar o envio ou cancele a importação."
+
+msgid "Checking ZIP contents…"
+msgstr "Conferindo o conteúdo do ZIP…"
+
+msgid "Resuming from confirmed parts…"
+msgstr "Retomando a partir das partes confirmadas…"
+
+msgid "The ZIP differs or the previous transfer cannot resume. Cancel the import to start over."
+msgstr "O ZIP é diferente ou o envio anterior não permite retomada. Cancele a importação para começar de novo."
+
+msgid "The ZIP failed the integrity check. Select the original file and start over."
+msgstr "A integridade do ZIP não foi confirmada. Selecione o arquivo original e reinicie o envio."
+
+msgid "Use an up-to-date browser with a secure connection to verify the ZIP."
+msgstr "Use um navegador atualizado com conexão segura para conferir o ZIP."
 
 msgid "Choose a VS ZIP"
 msgstr "Escolher um ZIP de VS"

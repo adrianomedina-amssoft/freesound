@@ -5,7 +5,7 @@ import { showToast } from './toast';
 
 const fetchTagSuggestions = async inputElement => {
   const inputWrapperElement = inputElement.parentNode;
-  let allTags = '';
+  let allTags;
   if (inputWrapperElement.dataset.currentTags !== '') {
     allTags =
       inputWrapperElement.dataset.currentTags + ' ' + inputElement.value;
@@ -131,7 +131,7 @@ const tagAlreadtyExistsInCurrentTagsOfInputElement = (inputElement, tagToCheck) 
   const currentTagsStr = inputElement.parentNode.dataset.currentTags;
   const currentTagsArray = currentTagsStr.split(' ');
   return currentTagsArray.includes(tagToCheck);
-}
+};
 
 
 const updateTags = (inputElement, newTagsStr) => {
@@ -250,7 +250,7 @@ const prepareTagsFormFields = container => {
     // Add click event listeners to the "add tag buttons" (if any). When clicked, these buttons will automatically add the tag to tge list
     [...tagsFieldElement.getElementsByClassName('add-tag-button')].forEach(button => {
         button.addEventListener('click', evt => {
-          const tag = button.innerText  
+          const tag = button.innerText;
           if (!tagAlreadtyExistsInCurrentTagsOfInputElement(inputElement, tag)) {
             updateTags(inputElement, tag);
           } 
