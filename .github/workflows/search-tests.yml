@@ -2,7 +2,7 @@ name: Freesound Search Tests
 
 on:
   push:
-    branches: [ master ]
+    branches: [ amssoft-vs ]
     paths:
       - 'utils/search/**'
       - 'freesound/settings.py'

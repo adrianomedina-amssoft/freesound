@@ -2,9 +2,9 @@ name: Python Lint
 
 on:
   push:
-    branches: ["master"]
+    branches: ["amssoft-vs"]
   pull_request:
-    branches: ["master"]
+    branches: ["amssoft-vs"]
 
 jobs:
   ruff-format:

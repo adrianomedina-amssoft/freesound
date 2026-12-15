@@ -2,7 +2,7 @@ name: Freesound Tests
 
 on:
   push:
-    branches: [ master, amssoft-vs ]
+    branches: [ amssoft-vs ]
   pull_request:
     branches: [ '*' ]
 
