@@ -320,6 +320,23 @@ class TestDownloadViews(TestCase):
             "HTTP_AUTHORIZATION": f"Bearer {resp.json()['access_token']}",
         }
 
+    @mock.patch("sounds.multitrack.manifest_for")
+    @mock.patch("sounds.vs_edge.enabled", return_value=False)
+    @mock.patch("sounds.vs_download_queue.dispatch")
+    def test_changed_vs_archive_is_not_dispatched(self, dispatch, edge, manifest):
+        from django.http import HttpResponse
+
+        pack = self.packs[0]
+        manifest.return_value = {"stems": [{"id": sound.pk, "label": "Guitar"} for sound in pack.sounds.all()]}
+        pack.vs_r2_release = {"archive_identity": "0" * 64, "prefix": "test", "archive_index": {}}
+        pack.save(update_fields=["vs_r2_release"])
+        dispatch.return_value = HttpResponse()
+        response = self.client.get(reverse("apiv2-pack-download", kwargs={"pk": pack.pk}),
+                                   secure=True, **self.auth_headers)
+        self.assertEqual(response.status_code, 404)
+        dispatch.assert_not_called()
+        self.assertFalse(PackDownloadAPI.objects.exists())
+
     @override_settings(USE_CDN_FOR_DOWNLOADS=True, USE_CDN_FOR_API_DOWNLOADS=False)
     @mock.patch("apiv2.views.sendfile", return_value=HttpResponse("Dummy response"))
     @mock.patch("apiv2.views.os.path.exists", return_value=True)
@@ -372,6 +389,7 @@ class TestDownloadViews(TestCase):
         resp = self.client.get(reverse("apiv2-pack-download", kwargs={"pk": pack.id}), secure=True, **self.auth_headers)
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp["X-Archive-Files"], "zip")
+        self.assertNotIn(b"_readme_and_license.txt", resp.content)
 
         self.assertEqual(PackDownloadAPI.objects.count(), 1)
         pack_download_api = PackDownloadAPI.objects.get()

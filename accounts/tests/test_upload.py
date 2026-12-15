@@ -200,9 +200,12 @@ class UserUploadAndDescribeSounds(TestCase):
 
         # Check that post redirected to first describe page with confirmation message on sounds described
         self.assertRedirects(resp, "/home/sounds/manage/processing/")
-        self.assertEqual(
-            "Successfully finished sound description round" in list(resp.context["messages"])[2].message, True
+        expected = (
+            "Etapa 1 de 1 da descrição de faixas concluída!"
+            if resp["Content-Language"] == "pt-br"
+            else "Successfully finished sound description round 1 of 1!"
         )
+        self.assertIn(expected, [str(message) for message in resp.context["messages"]])
 
         # Check that sounds have been created along with related tags, geotags and packs
         self.assertEqual(user.sounds.all().count(), 2)

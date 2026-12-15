@@ -13,7 +13,7 @@ from utils.vs_audio import CONTENT_TYPES, mix_filename, segment_extension
 
 def store_release(
     manifest, files, sounds, upload=True, shared_originals=False, *,
-    archive_identity=None, track_displays=None, existing_archive=None,
+    archive_identity=None, track_displays=None, existing_archive=None, existing_index=None,
 ):
     manifest = {name: value for name, value in manifest.items() if name != "base"}
     inventory = {}
@@ -54,22 +54,28 @@ def store_release(
         release["archive"] = existing_archive[0]
     elif shared_originals and "original.zip" in inventory:
         release["archive"] = f'vs-assets/{inventory["original.zip"]["sha256"]}/original.zip'
+    if existing_archive:
+        if not existing_index:
+            raise CommandError("Missing index for the original ZIP.")
+        release["archive_index"] = existing_index
+    elif "original.zip" in files:
+        from sounds.vs_original import index_archive
+        release["archive_index"] = index_archive(files["original.zip"], tracks)
     if track_displays:
         release["track_displays"] = track_displays
+    if "archive_index" in release:
+        validate_archive_index(release, inventory["original.zip"]["size"])
     if upload:
         release["assets"] = vs_waves.upload(
             manifest, files["preview/" + mix_filename(manifest)],
             {track["id"]: files[track["original"]] for track in tracks},
         )
         with ThreadPoolExecutor(max_workers=8) as pool:
-            originals = {track["original"]: track for track in tracks} if shared_originals else {}
             uploads = []
             for name, entry in inventory.items():
-                if name in originals:
-                    digest = entry["sha256"]
-                    originals[name]["key"] = f"vs-originals/{digest}{Path(name).suffix}"
-                    uploads.append(pool.submit(vs_r2.store_original, files[name], digest))
-                elif name == "original.zip" and release.get("archive"):
+                if name in release.get("archive_index", {}):
+                    continue
+                if name == "original.zip" and release.get("archive"):
                     if not existing_archive:
                         uploads.append(pool.submit(vs_r2.upload_file, release["archive"], files[name], entry["sha256"]))
                 else:
@@ -140,6 +146,24 @@ def validate_wave_assets(assets, *, check_remote=False):
                 raise CommandError(f"Unavailable Canvas data for {name}. Run build_vs_waves again.")
 
 
+def validate_archive_index(release, size):
+    index = release["archive_index"]
+    tracks = release["tracks"]
+    if not isinstance(index, dict) or len(index) != len(tracks) or set(index) != {t["original"] for t in tracks}:
+        raise CommandError("Invalid ZIP track list.")
+    spans = []
+    for track in tracks:
+        start = index[track["original"]]
+        if type(start) is not int or start < 30 or track["size"] <= 0:
+            raise CommandError("Invalid ZIP track offset.")
+        spans.append((start, start + track["size"]))
+    previous = 0
+    for start, end in sorted(spans):
+        if start < previous or end > size:
+            raise CommandError("Invalid ZIP track boundaries.")
+        previous = end
+
+
 def verify_release_objects(release, inventory):
     prefix = release["prefix"]
     manifest = release["manifest"]
@@ -181,7 +205,8 @@ def verify_release_objects(release, inventory):
         original_key = f"vs-originals/{entry['sha256']}{extension}"
         if track.get("key", original_key) != original_key:
             raise CommandError("Invalid key for an R2 original track.")
-        expected[track.get("key", f"{prefix}/{source}")] = entry
+        if "archive_index" not in release:
+            expected[track.get("key", f"{prefix}/{source}")] = entry
         for chunk in range(manifest["chunks"]):
             include(f'preview/{track["source_id"]}/{chunk}.{segment_extension(manifest)}')
 
@@ -190,6 +215,8 @@ def verify_release_objects(release, inventory):
         if (not remote or remote["Metadata"].get("sha256") != entry["sha256"]
                 or ("size" in entry and remote["ContentLength"] != entry["size"])):
             raise CommandError(f"R2 object is missing or failed verification: {key}")
+        if "archive_index" in release and key == (release.get("archive") or f"{prefix}/original.zip"):
+            validate_archive_index(release, remote["ContentLength"])
 
     with ThreadPoolExecutor(max_workers=8) as pool:
         results = [pool.submit(verify, key, entry) for key, entry in expected.items()]

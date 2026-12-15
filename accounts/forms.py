@@ -60,7 +60,7 @@ def validate_file_extension(file_):
         from utils.vs_audio import MAX_AUDIO_UPLOAD
 
         if file_.size > MAX_AUDIO_UPLOAD:
-            raise forms.ValidationError(gettext_lazy("Up to 200 MB per audio file."))
+            raise forms.ValidationError(gettext("Up to %(limit)s MB per audio file.") % {"limit": MAX_AUDIO_UPLOAD // 1000000})
         if is_vs_audio(file_):
             return
         raise forms.ValidationError(gettext_lazy("Uploaded file format not supported or not an audio file."))

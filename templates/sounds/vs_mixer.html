@@ -70,5 +70,6 @@
         {% endfor %}
     </ul>
     {{ multitrack|json_script:"vs-manifest" }}
+    <script src="{% static 'vs-key.js' %}" defer></script>
     <script src="{% static 'vs-mixer.js' %}" defer></script>
 </section>

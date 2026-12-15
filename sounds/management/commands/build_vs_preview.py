@@ -264,8 +264,9 @@ class Command(BaseCommand):
         )
         build_mix(sounds, manifest, output, originals)
         build_displays(output, output / mix_filename(manifest))
-        archive_target, _, _ = original_archive(pack, manifest, sounds_by_id)
-        existing_archive = reusable_remote_archive(pack, archive_target.stem, sounds_by_id)
+        archive_target, _ = original_archive(pack, manifest, sounds_by_id)
+        existing_index = pack.vs_r2_release.get("archive_index")
+        existing_archive = reusable_remote_archive(pack, archive_target.stem, sounds_by_id) if existing_index else None
         archive = None if existing_archive else build_original_archive(
             pack, manifest, sounds_by_id, originals, work / "original.zip",
         )
@@ -288,7 +289,7 @@ class Command(BaseCommand):
         displays = store_track_displays(sounds_by_id, pack.vs_r2_release, render=render_track)
         release, _ = store_release(
             manifest, files, sounds_by_id, shared_originals=True, archive_identity=archive_target.stem,
-            track_displays=displays, existing_archive=existing_archive,
+            track_displays=displays, existing_archive=existing_archive, existing_index=existing_index,
         )
         if previous:
             if cover is None:

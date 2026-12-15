@@ -56,7 +56,7 @@ def storage_mode():
 
 
 def can_import(user):
-    return bool(storage_mode() and settings.UPLOAD_AND_DESCRIPTION_ENABLED and user.has_perm("sounds.add_pack"))
+    return bool(storage_mode() and settings.UPLOAD_AND_DESCRIPTION_ENABLED and user.is_authenticated and user.is_active)
 
 
 def work_root():
@@ -97,8 +97,15 @@ def description_job(request, session_key_prefix, *, lock=False):
     return review_job(request, job_id, lock=lock) if job_id else None
 
 
+ARCHIVE_TYPES = {".zip": "application/zip", ".rar": "application/vnd.rar", ".7z": "application/x-7z-compressed"}
+
+
+def archive_suffix(job):
+    return Path(job.filename).suffix.lower()
+
+
 def object_key(job):
-    return f"vs-incoming/{job.pk.hex}.zip"
+    return f"vs-incoming/{job.pk.hex}{archive_suffix(job)}"
 
 
 def part_sizes(job):
@@ -189,11 +196,20 @@ def import_consumer_available():
 
 
 def report(job, **extra):
+    tone = {"state": "unavailable"}
+    if job.state == "ready":
+        from sounds.vs_tonality import reusable
+        result = job.key_analysis or {}
+        if result.get("state") == "pending" and (timezone.now() - job.updated).total_seconds() < 360:
+            tone = {"state": "pending"}
+        elif result.get("signature") and reusable(result, result["signature"]):
+            tone = {"state": "estimated" if result["key"] else "uncertain", "key": result["key"]}
+    error, _, extension = job.error.partition(":")
     changed = job.state == "uploading" and job.source != storage_mode()
     return JsonResponse({
         "id": job.pk, "filename": job.filename, "size": job.size, "state": job.state,
-        "error": "transport" if changed else job.error,
-        "tracks": len(job.tracks), "notes": job.notes if job.state == "ready" else "",
+        "error": "transport" if changed else error, "unsupported_extension": extension,
+        "tone": tone, "tracks": len(job.tracks), "notes": job.notes if job.state == "ready" else "",
         "url": reverse("vs-import-job", args=[job.pk]),
         "part_bytes": PART_BYTES, "max_size": MAX_ZIP_BYTES, "local": job.source == "local", **extra,
     })
@@ -214,7 +230,7 @@ def start(request):
         name_bytes = len(filename.encode("utf-8"))
     except (ValueError, KeyError, TypeError):
         return JsonResponse({"error": "archive"}, status=400)
-    if (not filename.lower().endswith(".zip") or not 4 < name_bytes <= 180
+    if (Path(filename).suffix.lower() not in ARCHIVE_TYPES or not 3 < name_bytes <= 180
             or any(ord(character) < 32 or character in "/\\" for character in filename)):
         return JsonResponse({"error": "archive"}, status=400)
     if type(size) is not int or not 0 < size <= MAX_ZIP_BYTES:
@@ -294,7 +310,7 @@ def job_status(request, job_id):
                 client = vs_r2.client()
                 if not job.remote_id:
                     job.remote_id = client.create_multipart_upload(
-                        **r2_object(job), ContentType="application/zip", Metadata={"vs-import": job.pk.hex},
+                        **r2_object(job), ContentType=ARCHIVE_TYPES[archive_suffix(job)], Metadata={"vs-import": job.pk.hex},
                     )["UploadId"]
                     job.save(update_fields=["remote_id"])
                 signing = {**multipart(job), "PartNumber": number, "ContentLength": sizes[number - 1]}
@@ -407,7 +423,9 @@ def dispatch_previews(job):
 def close_job(job, state, error="", *, hashes=None):
     job.state = state
     job.error = error
-    job.save(update_fields=["state", "error", "updated"])
+    if state == "ready":
+        job.key_analysis = {"state": "pending"}
+    job.save(update_fields=["state", "error", "updated", "key_analysis"])
     try:
         clean_files(job)
     except (BotoCoreError, ClientError, OSError):
@@ -421,6 +439,7 @@ def close_job(job, state, error="", *, hashes=None):
         from sounds.vs_tonality import analysis_inputs, detect
 
         paths = {path.name: path for path in pending_tracks(job)}
+        analysis = {}
         if paths and len(paths) == len(job.tracks):
             try:
                 # Recovery after an interrupted move has no in-memory extraction hashes.
@@ -428,9 +447,11 @@ def close_job(job, state, error="", *, hashes=None):
                     hashes = {name: vs_r2.checksum(path) for name, path in paths.items()}
                 inputs = analysis_inputs((name, path.stem, hashes[name]) for name, path in paths.items())
                 analysis = detect(paths, *inputs)
-                VSImport.objects.filter(pk=job.pk).update(key_analysis=analysis)
             except OSError:
                 logger.warning("VS import %s will retry tonal analysis at publication", job.pk)
+
+
+        VSImport.objects.filter(pk=job.pk).update(key_analysis=analysis or {"state": "unavailable"})
 
 
 def moved_to_description(job):
@@ -473,7 +494,7 @@ def run_import(job_id):
                     shutil.rmtree(leftover)
             with TemporaryDirectory(dir=work, prefix="extract-") as scratch:
                 scratch = Path(scratch)
-                archive = scratch / "source.zip"
+                archive = scratch / ("source" + archive_suffix(job))
                 stage_archive(job, archive)
                 tracks_dir = scratch / "tracks"
                 tracks_dir.mkdir()

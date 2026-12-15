@@ -219,11 +219,6 @@ def create_sound(
 
             raise AlreadyExistsException(msg)
 
-    from sounds import vs_r2
-
-    if sound_fields.get("pack") and vs_r2.stage_uploads() and (validates_vs_audio() or sound.type == "mp3"):
-        vs_r2.store_original(sound.original_path)
-
     source = sound.original_path
     with transaction.atomic():
         sound.save()

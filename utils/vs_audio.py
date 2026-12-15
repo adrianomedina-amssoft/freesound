@@ -5,6 +5,7 @@ import subprocess
 from fractions import Fraction
 
 UPLOAD_EXTENSIONS = ["mp3", "wav", "m4a", "aiff", "aif", "flac"]
+MAX_IMPORT_SECONDS = 1800
 MAX_AUDIO_UPLOAD = 200_000_000
 CONTENT_TYPES = {
     "mp3": "audio/mpeg", "wav": "audio/wav", "m4a": "audio/mp4",

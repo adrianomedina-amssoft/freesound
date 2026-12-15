@@ -32,7 +32,7 @@ from django.core.exceptions import ValidationError
 
 from utils.tags import clean_and_split_tags, validate_normalized_tags
 from utils.text import clean_html, is_shouting
-from utils.vs_audio import MAX_AUDIO_UPLOAD
+from utils.vs_audio import MAX_AUDIO_UPLOAD, MAX_IMPORT_SECONDS
 
 
 def filename_has_valid_extension(filename):
@@ -79,7 +79,7 @@ def is_vs_audio(source, *, import_check=False):
         if import_check:
             stream = audio[0]
             duration = float(stream.get("duration") or data.get("format", {}).get("duration", "nan"))
-            if (not math.isfinite(duration) or not 0 < duration <= 1800
+            if (not math.isfinite(duration) or not 0 < duration <= MAX_IMPORT_SECONDS
                     or not 1 <= int(stream.get("channels", 0)) <= 8
                     or not 1 <= int(stream.get("sample_rate", 0)) <= 192000):
                 return False

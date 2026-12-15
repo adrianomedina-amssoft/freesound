@@ -720,20 +720,18 @@ class DownloadPack(DownloadAPIView):
             )
 
         sounds_list = pack.sounds.filter(processing_state="OK", moderation_state="OK").select_related("user", "license")
-        licenses_url = reverse("pack-licenses", args=[pack.user.username, pack.id])
-        licenses_content = pack.get_attribution(sound_qs=sounds_list)
         remote_response = None
         if pack.vs_r2_release:
             from django.utils.http import content_disposition_header
-            from sounds import vs_download_queue, vs_r2
+            from sounds import vs_download_queue, vs_edge, vs_r2
             from sounds.multitrack import manifest_for
+            from sounds.vs_original import current_r2_archive
 
             manifest = manifest_for(pack)
-            if not manifest:
+            originals = Sound.public.filter(pack=pack).select_related("license").in_bulk()
+            key = current_r2_archive(pack, manifest, originals) if manifest else None
+            if not key:
                 raise NotFoundException(resource=self)
-            release = pack.vs_r2_release
-            key = release.get("archive", f'{release["prefix"]}/original.zip')
-            from sounds import vs_edge
             if vs_edge.enabled(request.user) and request.method == "GET":
                 return vs_edge.offer(request, pack, key, pack.friendly_filename())
             if response := vs_download_queue.dispatch(request, pack, original_key=key):
@@ -758,7 +756,7 @@ class DownloadPack(DownloadAPIView):
 
         if remote_response is not None:
             return remote_response
-        return download_sounds(licenses_url, licenses_content, sounds_list, pack.friendly_filename())
+        return download_sounds(sounds_list, pack.friendly_filename())
 
 
 ##################

@@ -86,6 +86,8 @@ ENV PATH="/opt/venv/bin:$PATH"
 
 COPY docker/dev-entrypoint.sh /usr/local/bin
 
+RUN apt-get update && apt-get install -y --no-install-recommends libarchive13t64 && rm -rf /var/lib/apt/lists/*
+
 FROM freesound AS freesound_test
 
 # Copy source code (skips frontend build, collectstatic, and API docs for faster CI)

@@ -99,8 +99,9 @@ class VSFormatTests(TestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(response["Content-Type"], "audio/ogg")
 
-            target, names, _ = original_archive(pack, manifest, sounds)
+            target, names = original_archive(pack, manifest, sounds)
             with ZipFile(target) as archive:
+                self.assertEqual(archive.namelist(), list(names.values()))
                 for pk, name in names.items():
                     self.assertEqual(archive.read(name), originals[pk].read_bytes())
 
@@ -116,6 +117,7 @@ class VSFormatTests(TestCase):
             export = VSExport.objects.create(pack=pack, key=key, semitones=2, state="processing")
             build_export(export, manifest, sounds, names, root, originals)
             with ZipFile(root / f"{key}.zip") as archive:
+                self.assertEqual(archive.namelist(), list(names.values()))
                 for pk, name in names.items():
                     adjusted = root / name
                     adjusted.write_bytes(archive.read(name))
@@ -165,7 +167,7 @@ class VSFormatTests(TestCase):
             pcm = run("ffmpeg", "-v", "error", "-i", str(output / str(short.pk) / "1.ogg"),
                       "-ar", "24000", "-ac", "2", "-f", "s16le", "pipe:1")
             self.assertEqual(pcm, bytes(4 * 24000 * 4))
-            archive, names, _ = original_archive(pack, manifest, sounds)
+            archive, names = original_archive(pack, manifest, sounds)
             with ZipFile(archive) as zip_file:
                 self.assertEqual(zip_file.read(names[short.pk]), original_bytes)
             page = self.client.get(detail_url(pack))

@@ -141,7 +141,9 @@ def download_bookmark_category(request, category_id):
         return download_limit_reached_response(request)
     licenses_url = reverse("category-licenses", args=[category_id])
     licenses_content = category.get_attribution(sound_qs=sounds_list)
-    response = download_sounds(licenses_url, licenses_content, sounds_list, category.download_filename)
+    response = download_sounds(
+        sounds_list, category.download_filename, licenses_file_url=licenses_url, licenses_file_content=licenses_content,
+    )
     if response.status_code < 400:
         count_download_and_set_sentinel(request, DownloadType.BOOKMARK_CATEGORY, category.id)
     return response

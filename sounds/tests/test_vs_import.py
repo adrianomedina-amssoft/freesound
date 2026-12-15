@@ -1,3 +1,4 @@
+import base64
 import hashlib
 import io
 import json
@@ -17,7 +18,7 @@ import numpy as np
 from botocore.config import Config
 from botocore.exceptions import ClientError, ReadTimeoutError
 from botocore.response import StreamingBody
-from django.contrib.auth.models import Permission, User
+from django.contrib.auth.models import User
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -41,8 +42,127 @@ def archive(*, names=("Pasta/Baixo.wav", "Pasta/Teclado.wav"), note="Créditos",
     return packed.getvalue(), audio.getvalue()
 
 
+def native_samples(root):
+    import libarchive
+
+    # WinRAR 5 format, two synthetic mono WAVs (800 samples each).
+    rar = base64.b64decode(
+        "UmFyIRoHAQDz4YLrCwEFBwAGAQGAgIAAJM7sZSECAwvAAATsDCDGg7TsgAMABTEud2F2CgMClOYz8UCM3QHFoj0lVDL6M4tD"
+        "c4GuJItDAbWhboEGtrmAO9SYy1f444OP5V4PZbnAicADdtX51JxBRzSsl31FrwXkyQqs3fPQIdHYgyECAwvAAATsDCDE0Bf3"
+        "gAMABTIud2F2CgMCx/4z8UCM3QHFoj0lVDL6M4tDc4GuJItDAbWhboEGtrmAO9SYy1f444OP5V4PZbnAicADdtX51JxBRzSs"
+        "l31FrwXkyQqs3/PQHXdWUQMFBAA="
+    )
+    (root / "one.rar").write_bytes(rar)
+    with libarchive.file_writer(str(root / "two.7z"), "7zip") as writer:
+        for index in (1, 2):
+            sample = archive()[1][:-1] + bytes([index])
+            writer.add_file_from_memory(f"{index}.wav", len(sample), sample)
+
+
 @override_settings(ALLOWED_AUDIOFILE_EXTENSIONS=["wav"])
 class ArchiveTests(SimpleTestCase):
+    def test_known_companions_never_become_pending_files(self):
+        import libarchive
+
+        audio = archive()[1]
+        files = {
+            "VS/Album.JPG": b"cover", "VS/Desktop.ini": b"ini", "VS/MultiTrack.als": b"project",
+            "VS/Ableton Project Info/MTicon.icns": b"icon", "VS/Ableton Project Info/MTicon.ico": b"icon",
+            "VS/Ableton Project Info/Project8_1.cfg": b"config", "VS/Ableton Project Info/Thumbs.db": b"thumb",
+            "VS/MultiTracks/Bass.wav": audio, "VS/Notas.txt": b"notes",
+        }
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with ZipFile(root / "test.zip", "w", ZIP_DEFLATED) as output:
+                for name, data in files.items():
+                    output.writestr(name, data)
+            with libarchive.file_writer(str(root / "test.7z"), "7zip") as output:
+                for name, data in files.items():
+                    output.add_file_from_memory(name, len(data), data)
+            for ext in ("zip", "7z"):
+                folder = root / ext
+                folder.mkdir()
+                tracks, notes, hashes = extract_archive(root / ("test." + ext), folder)
+                self.assertEqual((tracks, notes), (["Bass.wav"], "notes"))
+                self.assertEqual(list(folder.iterdir()), [folder / "Bass.wav"])
+                self.assertEqual(hashes["Bass.wav"], hashlib.sha256(audio).hexdigest())
+
+    def test_companions_do_not_bypass_archive_rules(self):
+        from zipfile import ZipInfo
+
+        link = ZipInfo("Album.jpg")
+        link.create_system = 3
+        link.external_attr = 0o120777 << 16
+        for item, reason in (("Album.jpg", "audio"), ("../Album.jpg", "entry"), (link, "entry"),
+                             ("album.jpg.exe", "entry"), ("unknown.cfg", "entry"), ("backup.zip", "entry")):
+            with self.subTest(name=item), TemporaryDirectory() as tmp:
+                folder = Path(tmp) / "out"
+                folder.mkdir()
+                path = Path(tmp) / "test.zip"
+                with ZipFile(path, "w") as output:
+                    output.writestr(item, b"data")
+                with self.assertRaisesRegex(ImportRejected, reason):
+                    extract_archive(path, folder)
+                self.assertFalse(list(folder.iterdir()))
+
+    def test_companion_counts_towards_limit(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "test.zip"
+            path.write_bytes(archive()[0])
+            with ZipFile(path, "a") as output:
+                output.writestr("Desktop.ini", b"x" * 400)
+            with patch("sounds.vs_import_archive.MAX_EXTRACTED_BYTES", 3400):
+                with self.assertRaisesMessage(ImportRejected, "size"):
+                    extract_archive(path, root)
+            self.assertEqual(list(root.iterdir()), [path])
+
+    def test_limit_on_last_zip_entry_rejects_before_extraction(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "music.zip"
+            output = root / "tracks"
+            output.mkdir()
+            source.write_bytes(archive()[0])
+            with patch("sounds.vs_import_archive.MAX_TRACKS", 1):
+                with self.assertRaisesMessage(ImportRejected, "size"):
+                    extract_archive(source, output)
+            self.assertFalse(list(output.iterdir()))
+
+    def test_rar5_and_7zip(self):
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            native_samples(root)
+            for filename in ("one.rar", "two.7z"):
+                with self.subTest(filename=filename):
+                    output = root / (filename + "-out")
+                    output.mkdir()
+                    tracks, _, hashes = extract_archive(root / filename, output)
+                    self.assertEqual(set(tracks), {"1.wav", "2.wav"})
+                    self.assertEqual(hashes["1.wav"], hashlib.sha256((output / "1.wav").read_bytes()).hexdigest())
+            for name in ("invalid.rar", "invalid.7z"):
+                (root / name).write_bytes(archive()[0])
+                with self.assertRaises(ImportRejected):
+                    extract_archive(root / name, root)
+
+    def test_7zip_rejects_unsafe_paths_and_duplicates(self):
+        import libarchive
+
+        for names, reason in (
+            (["../a.wav"], "entry"), (["nested/a.exe"], "entry"),
+            (["a.wav", "A.wav"], "duplicate"), (["a.wav", "b.wav"], "duplicate"),
+        ):
+            with self.subTest(names=names), TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                (root / "tracks").mkdir()
+                with libarchive.file_writer(str(root / "x.7z"), "7zip") as writer:
+                    for name in names:
+                        writer.add_file_from_memory(name, 3, b"abc")
+                with self.assertRaisesRegex(ImportRejected, reason):
+                    extract_archive(root / "x.7z", root / "tracks")
+                self.assertFalse((root / "a.wav").exists())
+
     def test_accepts_nested_audio_and_text_and_preserves_bytes(self):
         payload, audio = archive()
         with TemporaryDirectory() as directory:
@@ -142,21 +262,52 @@ class VSImportTests(TestCase):
                   for i in range(0, size, width)]
         return self.post_json(self.start, {"size": size, "filename": "Música.zip", "part_hashes": hashes})
 
+    def test_upload_methods_and_disabled_post(self):
+        url = reverse("accounts-upload")
+        self.assertContains(self.client.get(url), "data-vs-import")
+        self.client.force_login(User.objects.create_user("ordinary"))
+        response = self.client.get(url)
+        self.assertContains(response, 'id="upload-form"')
+        self.assertContains(response, "data-vs-import")
+        with override_settings(UPLOAD_AND_DESCRIPTION_ENABLED=False):
+            self.assertNotContains(self.client.get(url), 'id="upload-form"')
+            self.assertEqual(self.client.post(url).status_code, 403)
+
+    @override_settings(VS_VALIDATE_AUDIO_UPLOADS=True)
+    @patch("accounts.views.handle_uploaded_file", return_value=True)
+    def test_audio_limits_and_json(self, handle):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        audio = archive()[1]
+
+        def send():
+            return self.client.post(reverse("accounts-upload"), {
+                "files": [SimpleUploadedFile("instrument.wav", audio, "audio/wav")],
+            }, HTTP_ACCEPT="application/json").json()
+
+        with override_settings(UPLOAD_MAX_FILE_SIZE_COMBINED=len(audio)):
+            self.assertTrue(send()["errors"])
+        with patch("utils.vs_audio.MAX_AUDIO_UPLOAD", len(audio) - 1):
+            self.assertTrue(send()["errors"])
+        handle.assert_not_called()
+        with patch("utils.vs_audio.MAX_AUDIO_UPLOAD", len(audio)):
+            self.assertEqual(send(), {"uploaded": ["instrument.wav"], "errors": []})
+        handle.assert_called_once()
+
     @override_settings(VS_IMPORT_STORAGE="r2")
     @patch("sounds.vs_r2.enabled", return_value=True)
     def test_r2_publishers_are_isolated_and_permissions_rechecked(self, enabled):
         first = self.create_job(1000).json()
         other = User.objects.create_user("other")
         self.client.force_login(other)
-        self.assertEqual(self.create_job(1000).status_code, 403)
-        other.user_permissions.add(Permission.objects.get(content_type__app_label="sounds", codename="add_pack"))
+        self.assertFalse(other.has_perm("sounds.add_pack"))
         second = self.create_job(1000).json()
         self.assertEqual(second["state"], "uploading")
         self.assertEqual(self.client.get(self.start).json()["id"], second["id"])
         self.assertEqual(self.client.get(first["url"]).status_code, 404)
         for action in ("part", "resume", "complete", "cancel"):
             self.assertEqual(self.post_json(first["url"], {"action": action}).status_code, 404)
-        other.user_permissions.clear()
+        self.client.logout()
         self.assertEqual(self.client.get(second["url"]).status_code, 403)
         self.assertEqual(self.post_json(second["url"], {"action": "part", "part": 1}).status_code, 403)
 
@@ -317,6 +468,32 @@ class VSImportTests(TestCase):
 
     @patch("sounds.vs_import.submit")
     @patch("general.tasks.process_before_description.apply_async")
+    def test_common_account_imports_rar_and_7z_to_pending(self, previews, submit):
+        root = Path(self.directory.name)
+        native_samples(root)
+        for name in ("one.rar", "two.7z"):
+            with self.subTest(name=name):
+                user = User.objects.create_user("ordinary-" + name, name + "@example.invalid")
+                self.client.force_login(user)
+                payload = (root / name).read_bytes()
+                data = self.post_json(self.start, {
+                    "size": len(payload), "filename": name.upper(),
+                    "part_hashes": [hashlib.sha256(payload).hexdigest()],
+                }).json()
+                part = reverse("vs-import-part", args=[data["id"], 1])
+                self.assertEqual(self.client.put(part, payload, content_type="application/octet-stream").status_code, 200)
+                self.assertEqual(self.post_json(data["url"], {"action": "complete"}).json()["state"], "queued")
+                vs_import.run_import(data["id"])
+                job = VSImport.objects.get(pk=data["id"], user=user)
+                self.assertEqual((job.state, job.cleaned, job.dispatched), ("ready", True, 2))
+                self.assertTrue(vs_import.object_key(job).endswith(Path(name).suffix))
+                self.assertFalse(vs_import.work_path(job).exists())
+                page = self.client.get(reverse("accounts-manage-sounds", args=["pending_description"]))
+                for track in ("1.wav", "2.wav"):
+                    self.assertContains(page, track)
+
+    @patch("sounds.vs_import.submit")
+    @patch("general.tasks.process_before_description.apply_async")
     def test_local_import_goes_to_pending_description_and_removes_source(self, previews, submit):
         payload, audio = archive()
         data = self.create_job(len(payload), payload).json()
@@ -331,6 +508,7 @@ class VSImportTests(TestCase):
         job = VSImport.objects.get(pk=data["id"])
         self.assertEqual((job.state, job.cleaned, job.dispatched), ("ready", True, 2))
         self.assertEqual(job.key_analysis["confidence"], "low")
+        self.assertEqual(self.client.get(data["url"]).json()["tone"]["state"], "uncertain")
         self.assertFalse(vs_import.work_path(job).exists())
         with ZipFile(io.BytesIO(payload)) as source:
             for name in job.tracks:
@@ -372,6 +550,13 @@ class VSImportTests(TestCase):
         vs_import.run_import(job["id"])
         saved = VSImport.objects.get(pk=job["id"])
         self.assertEqual(saved.key_analysis["key"], "A:maj")
+        self.assertEqual(self.client.get(job["url"]).json()["tone"], {"state": "estimated", "key": "A:maj"})
+        for analysis, expected in [({"state": "pending"}, "pending"), ({}, "unavailable")]:
+            VSImport.objects.filter(pk=saved.pk).update(key_analysis=analysis)
+            report = self.client.get(job["url"]).json()
+            self.assertEqual(report["state"], "ready")
+            self.assertEqual(report["tone"], {"state": expected})
+        VSImport.objects.filter(pk=saved.pk).update(key_analysis=saved.key_analysis)
         pack = Pack.objects.create(user=self.user, name="Music")
         paths = dict(enumerate(vs_import.pending_tracks(saved)))
         manifest = {"stems": [{"id": pk, "label": path.stem} for pk, path in paths.items()]}
@@ -407,7 +592,9 @@ class VSImportTests(TestCase):
         self.post_json(data["url"], {"action": "complete"})
         vs_import.run_import(data["id"])
         job = VSImport.objects.get(pk=data["id"])
-        self.assertEqual((job.state, job.error), ("failed", "entry"))
+        self.assertEqual((job.state, job.error), ("failed", "entry:pdf"))
+        result = self.client.get(data["url"]).json()
+        self.assertEqual((result["error"], result["unsupported_extension"]), ("entry", "pdf"))
         self.assertFalse(vs_import.destination(job).exists())
         self.assertFalse(vs_import.work_path(job).exists())
         expired = self.create_job(len(payload)).json()
@@ -433,7 +620,7 @@ class VSImportTests(TestCase):
         self.assertEqual(self.post_json(url, {"action": "cancel"}).status_code, 404)
         self.assertEqual(self.post_json(url, {"action": "resume", "part_hashes": ["0" * 64] * 60}).status_code, 404)
         self.client.force_login(User.objects.create_user("customer"))
-        self.assertEqual(self.create_job(1000).status_code, 403)
+        self.assertEqual(self.create_job(1000).status_code, 200)
 
     @patch("sounds.vs_import.submit")
     def test_decompression_error_releases_job_and_quarantine(self, submit):

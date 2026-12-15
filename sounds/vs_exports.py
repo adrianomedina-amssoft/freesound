@@ -74,7 +74,7 @@ def source_snapshot(pack, semitones):
         for label in manifest["stems"] for pk in [label["id"]]
     ]
     profile = "mp3-cbr320-v2" if all(sound.type == "mp3" for sound in sounds.values()) else "original-formats-v1"
-    key = hashlib.sha256(json.dumps([profile, pack.pk, pack.name, pack.description,
+    key = hashlib.sha256(json.dumps([profile, pack.pk,
                                     manifest["version"], semitones, source]).encode()).hexdigest()
     return key, manifest, sounds, names
 
@@ -458,8 +458,6 @@ def build_export(job, manifest, sounds, names, root, originals):
         work = Path(directory)
         target = work / "export.zip"
         with ZipFile(target, "w", compression=ZIP_STORED) as archive:
-            credits = job.pack.get_attribution(sound_qs=list(sounds.values()), archive_names=names)
-            archive.writestr("_readme_and_license.txt", f"Pitch adjustment / Ajuste de tom: {job.semitones:+d} semitons. Clique e Guia: original.\n\n" + credits)
             for number, stem in enumerate(manifest["stems"], 1):
                 pk = stem["id"]
                 volume = shutil.disk_usage(root)
@@ -494,7 +492,7 @@ def build_export(job, manifest, sounds, names, root, originals):
                 for path in (decoded, shifted, encoded):
                     path.unlink(missing_ok=True)
         with ZipFile(target) as archive:
-            if archive.testzip() is not None or len(archive.namelist()) != len(sounds) + 1:
+            if archive.testzip() is not None or archive.namelist() != list(names.values()):
                 raise ValueError("Invalid VS archive")
         job.pack.refresh_from_db()
         actual_size = target.stat().st_size

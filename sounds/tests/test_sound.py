@@ -533,7 +533,7 @@ class SoundPackDownloadTestCase(TestCase):
         self.assertEqual(response.status_code, 200)
         with ZipFile(BytesIO(b"".join(response.streaming_content))) as archive:
             self.assertIsNone(archive.testzip())
-            self.assertIn("_readme_and_license.txt", archive.namelist())
+            self.assertEqual(archive.namelist(), [self.sound.friendly_filename()])
             self.assertEqual(archive.read(self.sound.friendly_filename()), self.original_bytes)
 
     @override_settings(ALLOWED_AUDIOFILE_EXTENSIONS=["mp3"])
@@ -549,14 +549,14 @@ class SoundPackDownloadTestCase(TestCase):
     @mock.patch("sounds.vs_download_queue.dispatch", return_value=None)
     @mock.patch("sounds.vs_r2.enabled", return_value=True)
     @mock.patch("sounds.vs_r2.object_response", return_value=HttpResponse())
-    def test_original_r2_zip_must_match_current_pack_credits(self, serve, r2_enabled, dispatch):
+    def test_original_r2_zip_must_match_current_track_licenses(self, serve, r2_enabled, dispatch):
         from sounds.models import License
         from sounds.vs_download_queue import has_supported_originals
         from sounds.vs_original import original_archive
 
         manifest = {"version": "a" * 32, "duration": 8, "seconds": 8, "gain": 1, "chunks": 1,
                     "stems": [{"id": self.sound.pk, "label": "Baixo"}]}
-        target, _, _ = original_archive(self.pack, manifest, {self.sound.pk: self.sound})
+        target, _ = original_archive(self.pack, manifest, {self.sound.pk: self.sound})
         self.pack.vs_r2_release = {"prefix": "pack", "archive": "original.zip", "manifest": manifest,
                                    "archive_identity": target.stem}
         self.pack.save(update_fields=["vs_r2_release"])
@@ -572,7 +572,7 @@ class SoundPackDownloadTestCase(TestCase):
         serve.assert_called_once()
         dispatch.assert_called_once()
 
-        target, _, _ = original_archive(self.pack, manifest, {self.sound.pk: self.sound})
+        target, _ = original_archive(self.pack, manifest, {self.sound.pk: self.sound})
         self.pack.vs_r2_release["archive_identity"] = target.stem
         self.pack.save(update_fields=["vs_r2_release"])
         self.assertEqual(self.client.head(url).status_code, 200)

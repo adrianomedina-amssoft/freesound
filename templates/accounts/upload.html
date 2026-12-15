@@ -1,101 +1,70 @@
-{% extends "simple_page.html" %}{% load i18n %}
-{% load static %}
-{% load absurl %}
-{% load bw_templatetags %}
-{% block page-title %}{% translate "Upload Sound Files" %}{% endblock %}
-{% block title %}{% translate "Upload Sound Files" %}{% endblock %}
-
+{% extends "simple_page.html" %}
+{% load i18n static l10n %}
+{% block title %}{% translate "Upload VS" %}{% endblock %}
+{% block page-title %}{% translate "Upload VS" %}{% endblock %}
 {% block page-content %}
-
+{% if uploads_enabled %}
 <div class="bw-upload">
-    <div class="v-spacing-3">
-        <h4 class="text-light-grey">{% translate "Please note before uploading..." %}</h4>
-    </div>
-    <div class="row no-gutters v-spacing-4">
-        <div class="col-md-6 col-lg-3">
-            <div class="padding-right-2">
-                <h5>{% translate "Legality" %}</h5>
-                <p>{% translate "Only upload sounds created or recorded" %} <strong>{% translate "by you" %}</strong>. <a href="{% url "wiki-page" "faq" %}#what-sounds-are-legal-to-put-on-freesound">{% translate "More details..." %}</a></p>
-            </div>
-        </div>
-        <div class="col-md-6 col-lg-3">
-            <div class="padding-right-2">
-                <h5>{% translate "Sounds only" %}</h5>
-                <p>{% translate "Free VS Gospel is for" %} <strong>{% translate "sounds" %}</strong> {% translate "only. Self-created" %} <strong>{% translate "music fragments/samples/loops" %}</strong> {% translate "are also ok, but not complete songs or compositions." %}</p>
-            </div>
-        </div>
-        <div class="col-md-6 col-lg-3">
-            <div class="padding-right-2">
-                <h5>{% translate "Moderation" %}</h5>
-                <p>{% translate "All files are" %} <strong>{% translate "moderated" %}</strong>{% translate ". If you upload illegal files or files that don't follow the" %} <a href="{% url "wiki-page" "faq" %}#sounds">{% translate "guidelines" %}</a> {% translate "they will be removed." %}</p>
-            </div>
-        </div>
-        <div class="col-md-6 col-lg-3">
-            <div class="padding-right-2">
-                <h5>{% translate "Formats" %}</h5>
-                {% if mp3_only %}<p>{% translate "Upload a valid MP3 file. Convert other formats to MP3 before uploading." %}</p>{% else %}<p>{% translate "We prefer" %} {% for ext in lossless_file_extensions %}<strong>{{ ext }}</strong>{% if not forloop.last %}{% if forloop.revcounter == 2 %} {% translate "and" %} {% else %}, {% endif %}{% else %}{% endif %}{% endfor %}{% translate ", but we support" %} {% for ext in lossy_file_extensions %}<strong>{{ ext }}</strong>{% if not forloop.last %}{% if forloop.revcounter == 2 %} {% translate "and" %} {% else %}, {% endif %}{% else %}{% endif %}{% endfor %} {% translate "too. For very large files, please use some compressed format." %}</p>{% endif %}
-            </div>
-        </div>
-    </div>
-    <div class="row no-gutters v-spacing-4">
-        {% if uploads_enabled %}
-
-        {% if vs_archive_enabled %}
-        {% include "accounts/vs_import.html" %}
-        {% endif %}
-        <div class="col-md-6">
-            <form method="POST" enctype="multipart/form-data" class="html_upload_form" id="upload-form" data-max-file-size="{{ max_file_size }}" data-max-file-size-mb="{{ max_file_size_in_MB }}" data-upload-url="{% url 'accounts-upload' %}" data-accepted-extensions="{{ all_file_extensions|join:',' }}" data-format-error="{% translate 'Uploaded file format not supported or not an audio file.' %}">{% csrf_token %}
-                {{ form.as_p }}
-                {% if max_audio_bytes %}<p class="text-grey">{% translate "Up to 200 MB per audio file." %}</p>{% endif %}
-                
-                <div id="drag-tip">
-                    <h1 class="text-light-grey">{% translate "Drag files here..." %}</h1>
-                    <p>{% translate "...or click on 'Add files' (valid file extensions:" %} {% for ext in all_file_extensions %}<strong>{{ ext }}</strong>{% if not forloop.last %}{% if forloop.revcounter == 2 %} {% translate "and" %} {% else %}, {% endif %}{% else %}{% endif %}{% endfor %}).</p>
-                </div>
-                <ul id="file-list" class="file-list"></ul>
-                <div class="progress-container h-spacing-2" id="progress-container"></div>
-                <div>
-                    {% if successes %}
-                    <p>
-                        <b>{{ successes|bw_intcomma }} {% translate "file" %}{{ successes|pluralize }} {% translate "uploaded successfully!" %}</b>
-                    </p>
-                    {% endif %}
-                    {% if errors %}
-                    <p>
-                        <b>{% translate "There were errors uploading the files:" %}</b>
-                        <ul>{% for file in errors %}<li>{{ file }}</li>{% endfor %}</ul>
-                    </p>
-                    {% endif %}
-                </div>
-                <div class="v-spacing-top-1">
-                    <input class="btn-secondary cursor-pointer" type="button" id="add-files-btn" value="+ Add files" />
-                    <input class="btn-primary cursor-pointer" type="submit" value="Upload" id="html_upload_button" />
-                    <input class="btn-inverse cursor-pointer" type="button" id="abort" value="Abort" />
-                </div>
-            </form>            
-            <div class="drop-area" id="drop-area"></div>
-        </div>
-        <div class="col-md-6 middle">
-            <div class="text-center">
-                <div class="text-grey v-spacing-4 h-padding-7">
-                    {% translate "Once sounds are uploaded, you'll have to describe them before they can show up in the website." %}
-                </div>
-                <div>
-                    <a class="btn-blue no-hover" href="{% url 'accounts-manage-sounds' 'pending_description' %}" title="{% translate 'Describe Your Sounds Link' %}">{% translate "Describe sounds" %}</a>
-                </div>
-            </div>
-        </div>
-        {% else %}
-        <div class="v-spacing-3 v-spacing-top-6 w-100 text-center">
-            <h5>{% translate "Uploads disabled... &#128543" %}</h5>
-            <p class="text-grey v-spacing-2">{% translate "We're deeply sorry: uploading and describing sounds is" %} <b>{% translate "temporarily disabled" %}</b>{% translate ". We'll enable it again as soon as possible." %}</p>
-        </div>
-        {% endif %}
-    </div>
-</div>    
+  <p>{% translate "Send each song once, in its original key. We analyze the tracks to estimate the key automatically." %}</p>
+  <label class="drop">
+    {% if vs_archive_enabled %}{% translate "Drop a ZIP, RAR, 7Z or separate multitracks here, or click to select" %}{% else %}{% translate "Drop or select audio files" %}{% endif %}
+    <input data-picker type="file" multiple accept="{% if vs_archive_enabled %}.zip,.rar,.7z,{% endif %}{% for ext in extensions %}.{{ ext }}{% if not forloop.last %},{% endif %}{% endfor %}">
+  </label>
+  <div role="status" data-selection></div>
+  <p><strong>{% if vs_archive_enabled %}ZIP · RAR · 7Z · {% endif %}{{ extensions|join:" · "|upper }}</strong></p>
+  <div class="upload-grid">
+    {% if vs_archive_enabled %}{% include "accounts/vs_import.html" %}{% endif %}
+    <section>
+      <h2>{% translate "Separate multitracks" %}</h2>
+      <p>{{ audio_mb }} MB {% translate "per track" %} · {% translate "Batch below" %} {{ batch_mib|unlocalize }} MiB</p>
+      <form id="upload-form" method="post" enctype="multipart/form-data"
+            data-mixed="{% translate 'Select one archive at a time, separately from audio files.' %}"
+            data-busy="{% translate 'This transfer is busy. Wait or cancel before selecting another file.' %}"
+            data-limit="{{ max_file_size|unlocalize }}" data-max="{{ max_audio_bytes|unlocalize }}"
+            data-ext="{{ extensions|join:',' }}" data-format="{% translate "Unsupported format" %}"
+            data-large="{% translate "Track too large" %}" data-batch="{% translate "Split the files into smaller batches." %}"
+            data-duplicate="{% translate "Already selected" %}" data-remove="{% translate "Remove" %}"
+            data-failed="{% translate "Upload failed. Check pending tracks before retrying." %}"
+            data-stop="{% translate "Transfer stopped. Check pending tracks." %}"
+            data-done="{% translate "Tracks received" %}">
+        {% csrf_token %}
+        <input id="id_files" name="files" type="file" multiple hidden>
+        <small>{% translate "Tracks selected" %} · <span data-count>0</span></small>
+        <ul data-list hidden></ul>
+        <button class="btn-primary" type="submit">{% translate "Send tracks" %}</button>
+        <button class="btn-inverse" type="button" data-abort hidden>{% translate "Cancel transfer" %}</button>
+        <progress max="100" hidden aria-label="{% translate "Transfer progress" %}"></progress>
+        <div role="status">{% if successes %}{% translate "Tracks received" %} · {{ successes|length }}{% endif %} {{ errors|join:", " }}</div>
+      </form>
+    </section>
+  </div>
+  <p class="between middle"><a href="{% url 'accounts-manage-sounds' 'pending_description' %}">{% translate "Pending description" %} →</a></p>
+  <details>
+    <summary>{% translate "How to prepare your tracks" %}</summary>
+    <p>{% translate "Export each instrument separately with the same start and duration. Name the files clearly, for example Click.wav, Guide.wav and Bass.wav. Avoid duplicates." %}</p>
+    <p>{% translate "Use PCM for WAV and AIFF, and AAC for M4A." %}</p>
+    {% if vs_archive_enabled %}
+    <p>{% translate "One song per archive, without a password or split volumes. Include audio and optional TXT notes. Known cover, Ableton and Windows files are ignored. ZIP contents are checked before upload. RAR and 7Z are checked on the server." %}</p>
+    <p>{{ max_tracks }} {% translate "tracks maximum" %} · {{ minutes }} min {% translate "per track" %} · {{ extracted_gb }} GB {% translate "after extraction" %} · {{ entries }} {% translate "entries including folders" %} · TXT {{ notes_kib }} KiB {% translate "in total" %}</p>
+    {% endif %}
+  </details>
+  <details open>
+    <summary>{% translate "What happens after upload?" %}</summary>
+    <ol>
+      <li>{% translate "We validate the audio and prepare previews. Uploading does not publish the song." %}</li>
+      <li>{% translate "Open Pending description, group the tracks of each song in one pack and choose a license." %}</li>
+      <li>{% translate "When the VS is ready, the player shows the estimated key or “Key to confirm”. Listen in sync, follow the waveforms and adjust volume, mute or solo each track." %}</li>
+    </ol>
+    <h3>{% translate "One VS, multiple keys" %}</h3>
+    <p>{% translate "Shift the preview by up to six semitones up or down. When available, download the original or transposed ZIP. Click and guide tracks keep their original pitch." %}</p>
+  </details>
+  <p>{% translate "Only share material you are authorized to distribute." %} <a href="{% url 'terms' %}">{% translate "Terms of use" %}</a></p>
+</div>
+{% else %}<p>{% translate "Uploads are temporarily disabled." %}</p>{% endif %}
 {% endblock %}
-
 {% block extrabody %}
-<script src="{% static 'bw-frontend/dist/pages/upload.js' %}"></script>
-{% if vs_archive_enabled %}<script src="{% static 'vs-import.js' %}" defer></script>{% endif %}
+{% if uploads_enabled %}
+<script src="{% static 'bw-frontend/dist/pages/upload.js' %}" defer></script>
+{% if vs_archive_enabled %}<script src="{% static 'vs-key.js' %}" defer></script><script src="{% static 'vs-import.js' %}" defer></script>{% endif %}
+{% endif %}
 {% endblock %}

@@ -55,7 +55,7 @@ class Command(BaseCommand):
             return
         if adopt:
             release = adopt_release(adopt, sounds)
-            target, _, _ = original_archive(pack, release["manifest"], sounds)
+            target, _ = original_archive(pack, release["manifest"], sounds)
             if release.get("archive_identity") != target.stem:
                 release = store_remote_archive(pack, release["manifest"], sounds, release)
             active = pack.vs_r2_release
@@ -74,7 +74,7 @@ class Command(BaseCommand):
         if not manifest:
             raise CommandError("A valid, active VS preview is required.")
         preview = preview_root() / str(pack_id)
-        archive, names, credits = original_archive(pack, manifest, sounds)
+        archive, names = original_archive(pack, manifest, sounds)
         originals = {pk: Path(sound.locations("path")) for pk, sound in sounds.items()}
         active = preview / manifest["version"]
         if not active.is_dir() or not (active / mix_filename(manifest)).is_file():
@@ -83,7 +83,7 @@ class Command(BaseCommand):
             archive = build_original_archive(pack, manifest, sounds)
         if not archive.is_file():
             raise CommandError("The local original ZIP is missing.")
-        validate_original_archive(archive, names, credits, sounds)
+        validate_original_archive(archive, names, sounds)
         files = release_files(manifest, active, preview / "manifest.json", originals, archive, preview / "cover.jpg")
         displays = store_track_displays(sounds) if upload or activate else None
         release, inventory = store_release(

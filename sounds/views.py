@@ -26,7 +26,8 @@ import uuid
 from operator import itemgetter
 from urllib.parse import urlencode, urlparse
 
-from django.utils.translation import gettext_lazy
+from django.utils.html import format_html
+from django.utils.translation import gettext, gettext_lazy
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -323,7 +324,7 @@ def pack_download(request, username, pack_id):
         sounds_by_id = {sound.pk: sound for sound in sounds_list}
         if not manifest or set(sounds_by_id) != {stem["id"] for stem in manifest["stems"]}:
             return download_unavailable(request)
-        target, _, _ = original_archive(pack, manifest, sounds_by_id)
+        target, _ = original_archive(pack, manifest, sounds_by_id)
         prefix = prefix_for(pack, manifest["version"])
         remote_key = current_r2_archive(pack, manifest, sounds_by_id, target=target) if prefix else None
         if prefix and not remote_key:
@@ -348,10 +349,8 @@ def pack_download(request, username, pack_id):
         response["Content-Disposition"] = disposition
         response["Cache-Control"] = "private, no-store"
     else:
-        licenses_url = reverse("pack-licenses", args=[pack.user.username, pack_id])
-        licenses_content = pack.get_attribution(sound_qs=sounds_list)
         try:
-            response = download_sounds(licenses_url, licenses_content, sounds_list, pack.friendly_filename())
+            response = download_sounds(sounds_list, pack.friendly_filename())
         except FileNotFoundError:
             return download_unavailable(request)
     if archive_names is not None and request.method != "HEAD":
@@ -460,7 +459,8 @@ def edit_and_describe_sounds_helper(request, describing=False, session_key_prefi
                     messages.add_message(
                         request,
                         messages.INFO,
-                        'File <a href="{}">{}</a> has been described and has been added to freesound.'.format(
+                        format_html(
+                            gettext('File <a href="{}">{}</a> has been described and has been added to Free VS Gospel.'),
                             sound.get_absolute_url(), sound.original_filename
                         ),
                     )
@@ -468,7 +468,8 @@ def edit_and_describe_sounds_helper(request, describing=False, session_key_prefi
                     messages.add_message(
                         request,
                         messages.INFO,
-                        'File <a href="{}">{}</a> has been described and is now awaiting processing and moderation.'.format(
+                        format_html(
+                            gettext('File <a href="{}">{}</a> has been described and is now awaiting processing and moderation.'),
                             sound.get_absolute_url(), sound.original_filename
                         ),
                     )
@@ -482,7 +483,7 @@ def edit_and_describe_sounds_helper(request, describing=False, session_key_prefi
                 messages.add_message(
                     request,
                     messages.ERROR,
-                    f"Something went wrong with accessing the file {form.cleaned_data['name']}.",
+                    format_html(gettext("Could not access the file {name}."), name=form.cleaned_data["name"]),
                 )
             except AlreadyExistsException as e:
                 messages.add_message(request, messages.WARNING, str(e))
@@ -560,7 +561,10 @@ def edit_and_describe_sounds_helper(request, describing=False, session_key_prefi
         messages.add_message(
             request,
             messages.INFO,
-            f'Sound <a href="{sound.get_absolute_url()}">{sound.original_filename}</a> successfully edited!',
+            format_html(
+                gettext('Track <a href="{}">{}</a> successfully edited!'),
+                sound.get_absolute_url(), sound.original_filename,
+            ),
         )
 
         for pack_to_process in packs_to_process:
@@ -743,7 +747,9 @@ def edit_and_describe_sounds_helper(request, describing=False, session_key_prefi
             messages.add_message(
                 request,
                 messages.INFO,
-                f"Successfully finished sound description round {current_round} of {num_rounds}!",
+                gettext("Successfully finished sound description round {current_round} of {num_rounds}!").format(
+                    current_round=current_round, num_rounds=num_rounds
+                ),
             )
             if not request.session[f"{session_key_prefix}-describe_sounds"]:
                 clear_session_describe_data(request, session_key_prefix=session_key_prefix)
@@ -768,7 +774,9 @@ def edit_and_describe_sounds_helper(request, describing=False, session_key_prefi
                 return HttpResponseRedirect(redirect_to)
 
             messages.add_message(
-                request, messages.INFO, f"Successfully finished sound editing round {current_round} of {num_rounds}!"
+                request, messages.INFO, gettext("Successfully finished sound editing round {current_round} of {num_rounds}!").format(
+                    current_round=current_round, num_rounds=num_rounds
+                )
             )
             if not request.session[f"{session_key_prefix}-edit_sounds"]:
                 # If no more sounds to edit, redirect to manage sounds page

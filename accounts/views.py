@@ -1440,17 +1440,6 @@ def handle_uploaded_file(user_id, f):
             upload_logger.warning("file upload (%s) - failed writing uploaded file error: %s", user_id, str(e))
             return False
 
-    from sounds import vs_r2
-
-    if vs_r2.stage_uploads() and (
-        getattr(settings, "VS_VALIDATE_AUDIO_UPLOADS", False) or settings.ALLOWED_AUDIOFILE_EXTENSIONS == ["mp3"]
-    ):
-        try:
-            vs_r2.store_original(dest_path.decode())
-        except Exception:
-            upload_logger.exception("Could not store uploaded MP3 in R2 for user %s", user_id)
-            return False
-
     # trigger processing of uploaded files before description
     tasks.process_before_description.delay(audio_file_path=dest_path.decode())
     upload_logger.info(
@@ -1468,40 +1457,42 @@ def handle_uploaded_file(user_id, f):
 @login_required
 def upload(request):
     from sounds.vs_import import can_import
-    from utils.vs_audio import MAX_AUDIO_UPLOAD
+    from utils.vs_audio import MAX_AUDIO_UPLOAD, MAX_IMPORT_SECONDS
+    from sounds.vs_import_archive import MAX_ZIP_BYTES, MAX_EXTRACTED_BYTES, MAX_TRACKS, MAX_ENTRIES, MAX_TEXT_BYTES, archive_rules
 
-    form = UploadFileForm()
-    successes = 0
-    errors = []
-    uploaded_file = None
+    enabled = settings.UPLOAD_AND_DESCRIPTION_ENABLED
+    limit = settings.UPLOAD_MAX_FILE_SIZE_COMBINED
+    maximum = MAX_AUDIO_UPLOAD if getattr(settings, "VS_VALIDATE_AUDIO_UPLOADS", False) else limit
+    successes, errors = [], []
     if request.method == "POST":
-        form = UploadFileForm(request.POST, request.FILES)
-        if form.is_valid():
-            submitted_files = request.FILES.getlist("files")
-            for file_ in submitted_files:
-                if handle_uploaded_file(request.user.id, file_):
-                    uploaded_file = file_
-                    successes += 1
-                else:
-                    errors.append(file_)
+        if not enabled:
+            return JsonResponse({"error": gettext("Uploads are temporarily disabled.")}, status=403)
+        files = request.FILES.getlist("files")
+        if sum(item.size for item in files) >= limit:
+            errors.append(gettext("Split the files into smaller batches."))
+        else:
+            form = UploadFileForm(request.POST, request.FILES)
+            if not form.is_valid() or not files:
+                errors.extend(str(error) for group in form.errors.values() for error in group)
+                if not errors:
+                    errors.append(gettext("Choose audio files."))
+            else:
+                for item in files:
+                    if handle_uploaded_file(request.user.id, item):
+                        successes.append(item.name)
+                    else:
+                        errors.append(item.name)
+        if request.headers.get("Accept") == "application/json":
+            return JsonResponse({"uploaded": successes, "errors": errors})
     tvars = {
-        "form": form,
-        "uploaded_file": uploaded_file,
-        "successes": successes,
-        "errors": errors,
-        "max_file_size": settings.UPLOAD_MAX_FILE_SIZE_COMBINED,
-        "max_file_size_in_MB": int(round(settings.UPLOAD_MAX_FILE_SIZE_COMBINED * 1.0 / (1024 * 1024))),
-        "lossless_file_extensions": [
-            ext for ext in settings.ALLOWED_AUDIOFILE_EXTENSIONS if ext not in settings.LOSSY_FILE_EXTENSIONS
-        ],
-        "lossy_file_extensions": [
-            ext for ext in settings.ALLOWED_AUDIOFILE_EXTENSIONS if ext in settings.LOSSY_FILE_EXTENSIONS
-        ],
-        "all_file_extensions": settings.ALLOWED_AUDIOFILE_EXTENSIONS,
-        "mp3_only": settings.ALLOWED_AUDIOFILE_EXTENSIONS == ["mp3"],
-        "uploads_enabled": settings.UPLOAD_AND_DESCRIPTION_ENABLED,
-        "vs_archive_enabled": can_import(request.user),
-        "max_audio_bytes": MAX_AUDIO_UPLOAD if getattr(settings, "VS_VALIDATE_AUDIO_UPLOADS", False) else 0,
+        "successes": successes, "errors": errors, "uploads_enabled": enabled,
+        "vs_archive_enabled": can_import(request.user), "archive_rules": archive_rules(),
+        "max_file_size": limit, "batch_mib": limit // 1048576,
+        "max_audio_bytes": maximum, "audio_mb": maximum // 1000000,
+        "zip_gb": MAX_ZIP_BYTES // 1000000000, "extracted_gb": MAX_EXTRACTED_BYTES // 1000000000,
+        "max_tracks": MAX_TRACKS, "entries": MAX_ENTRIES, "notes_kib": MAX_TEXT_BYTES // 1024,
+        "minutes": MAX_IMPORT_SECONDS // 60,
+        "extensions": settings.ALLOWED_AUDIOFILE_EXTENSIONS,
     }
     return render(request, "accounts/upload.html", tvars)
 

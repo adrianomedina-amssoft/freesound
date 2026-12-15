@@ -27,7 +27,7 @@ from sounds import multitrack, vs_r2
 from sounds.models import CollectionPack, Pack, Sound, VSArtist, VSExport, VSExportRequest
 from sounds.vs_exports import clean_exports, ffmpeg, render_export, reserve_cache_space
 from sounds.vs_original import build_original_archive
-from sounds.vs_release import adopt_release, release_files, verify_release_objects
+from sounds.vs_release import adopt_release, release_files, validate_archive_index, verify_release_objects
 from utils.test_helpers import create_user_and_sounds
 
 
@@ -135,28 +135,53 @@ class AutomaticCoverTests(TestCase):
 
 
 class R2MediaTests(SimpleTestCase):
+    def test_changed_track_cannot_be_served_from_a_previous_zip(self):
+        from django.http import Http404
+
+        track = {"id": 9, "md5": "old", "crc": "old", "size": 10, "original": "a.wav", "sha256": "old"}
+        pack = SimpleNamespace(vs_r2_release={"archive": "a.zip", "archive_index": {"a.wav": 50}, "tracks": [track]})
+        sound = SimpleNamespace(pk=9, pack_id=1, pack=pack, md5="new", crc="new", filesize=12)
+        with self.assertRaises(Http404):
+            vs_r2.track_key(sound)
+
+    @patch("sounds.vs_r2.object_metadata")
+    def test_head_checks_indexed_file_exists(self, metadata):
+        source = vs_r2.StoredTrack("original.zip", 40, 200, "abcdef")
+        request = self.factory.head("/track", HTTP_RANGE="bytes=10-19")
+        for size, expected in ((None, 404), (120, 502), (350, 200)):
+            with self.subTest(size=size):
+                metadata.return_value = {"ContentLength": size} if size else None
+                response = vs_r2.object_response(request, source, "audio/wav")
+                self.assertEqual(response.status_code, expected)
+                if expected == 200:
+                    self.assertNotIn("Content-Range", response)
+                    self.assertEqual(response["Content-Length"], "200")
+
+    def test_zip_index_boundaries_and_legacy_key(self):
+        release = {"prefix": "vs-staging/test", "tracks": [{"original": n, "size": 128} for n in ("a", "b")]}
+        self.assertEqual(vs_r2.track_source(release, release["tracks"][0]), "vs-staging/test/a")
+        validate_archive_index({**release, "archive_index": {"a": 35, "b": 200}}, 400)
+        for index in ({"a": 35, "b": 52}, {"a": 35, "b": 300}, {"a": 35}, {"a": 35, "b": False}):
+            with self.subTest(index=index), self.assertRaises(CommandError):
+                validate_archive_index({**release, "archive_index": index}, 400)
+
     def setUp(self):
         self.factory = RequestFactory()
         self.metadata = {"ContentLength": 100, "ETag": '"current"'}
 
     @patch("accounts.views.copy_uploaded_file_to_mirror_locations")
     @patch("accounts.views.tasks.process_before_description.delay")
-    @patch("sounds.vs_r2.store_original")
+    @patch("sounds.vs_r2.upload_file")
     @override_settings(ALLOWED_AUDIOFILE_EXTENSIONS=["mp3"])
     def test_upload_stays_on_local_disk_until_catalog_publication(self, store, process, mirror):
         from accounts.views import handle_uploaded_file
 
         with TemporaryDirectory() as directory, override_settings(UPLOADS_PATH=directory):
             path = Path(directory) / "42" / "test.mp3"
-            for enabled in ("0", "1"):
-                store.reset_mock()
-                with self.subTest(stage_uploads=enabled), patch.dict(
-                    os.environ, {"FREEVS_R2_ENABLED": "1", "FREEVS_R2_STAGE_UPLOADS": enabled}
-                ):
-                    self.assertTrue(handle_uploaded_file(42, SimpleUploadedFile("test.mp3", b"test audio")))
-                    self.assertEqual(path.read_bytes(), b"test audio")
-                    self.assertEqual(store.call_count, int(enabled))
-                    process.assert_called_with(audio_file_path=str(path))
+            self.assertTrue(handle_uploaded_file(42, SimpleUploadedFile("test.mp3", b"test audio")))
+            self.assertEqual(path.read_bytes(), b"test audio")
+            store.assert_not_called()
+            process.assert_called_with(audio_file_path=str(path))
 
     @patch.dict(os.environ, {"FREEVS_R2_BUCKET": "catalog", "FREEVS_R2_ACCELERATE": "1"})
     @patch("sounds.vs_r2.client")
@@ -340,16 +365,34 @@ class R2PublicationTests(TestCase):
         self.objects[key] = (Path(filename).read_bytes(), ExtraArgs["Metadata"])
 
     def get_object(self, *, Key, Range=None, **kwargs):
+        metadata = self.head_object(Key=Key)
         data = self.objects[Key][0]
         result = {}
         if Range:
             start, end = map(int, Range.removeprefix("bytes=").split("-"))
             result["ContentRange"] = f"bytes {start}-{end}/{len(data)}"
             data = data[start:end + 1]
-        return {**self.head_object(Key=Key), **result, "Body": BytesIO(data), "ContentLength": len(data)}
+        return {**metadata, **result, "Body": BytesIO(data), "ContentLength": len(data)}
 
     def download_file(self, bucket, key, filename):
         Path(filename).write_bytes(self.objects[key][0])
+
+    def test_stored_zip_only_and_relative_ranges(self):
+        call_command("build_vs_preview", self.pack.pk)
+        self.pack.refresh_from_db()
+        release = self.pack.vs_r2_release
+        self.assertTrue(release["archive_index"])
+        self.assertFalse(any(k.startswith("vs-originals/") or "/originals/" in k for k in self.uploads))
+        source = vs_r2.track_source(release, release["tracks"][0])
+        expected = self.path.read_bytes()
+        self.path.unlink()
+        with vs_r2.original_paths(self.pack, {self.sound.pk: self.sound}) as paths:
+            self.assertEqual(paths[self.sound.pk].read_bytes(), expected)
+        request = RequestFactory().get("/track", HTTP_RANGE="bytes=1-21")
+        response = vs_r2.object_response(request, source, "audio/wav")
+        self.assertEqual(response.status_code, 206)
+        self.assertEqual(response["Content-Range"], f"bytes 1-21/{len(expected)}")
+        self.assertEqual(b"".join(response.streaming_content), expected[1:22])
 
     def test_sync_upgrades_an_existing_release_without_rebuilding_audio(self):
         call_command("build_vs_preview", self.pack.pk)
@@ -583,7 +626,7 @@ class R2PublicationTests(TestCase):
         with self.assertRaisesRegex(CommandError, "build_vs_waves"):
             call_command("stage_vs_r2", self.pack.pk, sync_displays=True)
 
-    def test_adoption_rebuilds_credits_for_destination_before_activation(self):
+    def test_adoption_uses_destination_filenames_and_reuses_index(self):
         original = self.path.read_bytes()
         source, target, track = self.prepare_adoption()
 
@@ -597,11 +640,7 @@ class R2PublicationTests(TestCase):
             self.assertEqual(active["assets"][name], source["assets"][name])
         self.assertEqual(active["track_displays"][str(track.pk)], source["track_displays"][str(self.sound.pk)])
         with ZipFile(BytesIO(self.objects[active["archive"]][0])) as archive:
-            credits = archive.read("_readme_and_license.txt").decode()
-            self.assertIn("downloaded from Free VS Gospel", credits)
-            self.assertIn("https://production.example.com" + reverse("short-sound-link", args=[track.pk]), credits)
-            self.assertNotIn("dev.example.com", credits)
-            entry = archive.namelist()[1]
+            entry, = archive.namelist()
             self.assertTrue(entry.endswith(" - publisher.wav"))
             self.assertEqual(archive.read(entry), original)
 
@@ -610,6 +649,10 @@ class R2PublicationTests(TestCase):
             call_command("stage_vs_r2", target.pk, adopt=source["reference"])
             call_command("build_vs_original", target.pk)
         target.refresh_from_db()
+        track.refresh_from_db()
+        self.assertEqual(target.vs_r2_release["archive_index"], active["archive_index"])
+        with vs_r2.original_paths(target, {track.pk: track}) as paths:
+            self.assertEqual(paths[track.pk].read_bytes(), original)
         self.assertEqual(target.vs_r2_release["archive"], active["archive"])
 
         del self.objects[active["archive"]]

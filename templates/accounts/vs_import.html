@@ -1,40 +1,55 @@
 {% load i18n %}
-<section class="w-100 v-spacing-4" aria-labelledby="vs-import-title">
-    <h4 id="vs-import-title">{% translate "Import a VS ZIP" %}</h4>
-    <p>{% translate "Up to 2 GB per ZIP, 4 GB after extraction and 200 MB per track." %}</p>
+<section aria-labelledby="vs-import-title">
+    <h2 id="vs-import-title">{% translate "Compressed VS" %}</h2>
+    <p>{{ zip_gb }} GB {% translate "per archive" %} · {{ audio_mb }} MB {% translate "per track" %} · {{ max_tracks }} {% translate "tracks" %}</p>
+    {{ archive_rules|json_script:"vs-archive-rules" }}
     <form data-vs-import data-start="{% url 'vs-import-start' %}"
-          data-uploading="{% translate 'Uploading ZIP…' %}"
+          data-pending-key="{% translate "Estimating key…" %}"
+          data-estimate="{% translate "Estimated key" %}"
+          data-unknown="{% translate "Key to confirm" %}"
+          data-later="{% translate "Check the key in the player after publication." %}"
+          data-permission="{% translate 'Archive import is unavailable for this account.' %}"
+          data-archive="{% translate "Choose a valid archive with a short file name." %}"
+          data-uploading="{% translate 'Uploading archive…' %}"
           data-queued="{% translate 'Waiting for validation' %}"
-          data-processing="{% translate 'Validating ZIP and audio tracks…' %}"
+          data-processing="{% translate 'Validating archive and audio tracks…' %}"
           data-ready="{% translate 'Tracks ready to describe' %}"
           data-canceled="{% translate 'Import canceled or expired.' %}"
-          data-failed="{% translate 'Could not import the ZIP.' %}"
-          data-timeout="{% translate 'The ZIP did not finish validation in time.' %}"
-          data-size="{% translate 'The ZIP exceeds a size or track count limit.' %}"
-          data-entry="{% translate 'The ZIP contains an unsupported file or folder.' %}"
-          data-index="{% translate 'Too many entries or an invalid ZIP index.' %}"
-          data-audio="{% translate 'The ZIP has missing, invalid or unsupported audio.' %}"
-          data-duplicate="{% translate 'Two tracks in the ZIP have the same name or identical file contents.' %}"
-          data-disk="{% translate 'There is not enough temporary storage to import this ZIP.' %}"
-          data-parts="{% translate 'Some parts could not be confirmed. Try sending the ZIP again.' %}"
-          data-queue="{% translate 'ZIP processing is temporarily unavailable. Try again later.' %}"
+          data-failed="{% translate 'Could not import the archive.' %}"
+          data-timeout="{% translate 'The archive did not finish validation in time.' %}"
+          data-size="{% translate 'The archive exceeds a size or track count limit.' %}"
+          data-entry="{% translate 'The archive contains an unsupported file or folder.' %}"
+          data-index="{% translate 'Too many entries or an invalid archive index.' %}"
+          data-audio="{% translate 'The archive has missing, invalid or unsupported audio.' %}"
+          data-duplicate="{% translate 'Two tracks in the archive have the same name or identical file contents.' %}"
+          data-disk="{% translate 'There is not enough temporary storage to import this archive.' %}"
+          data-parts="{% translate 'Some parts could not be confirmed. Try sending the archive again.' %}"
+          data-queue="{% translate 'Archive processing is temporarily unavailable. Try again later.' %}"
           data-transport="{% translate 'The storage mode changed. Cancel this import and start again.' %}"
           data-busy="{% translate 'The import queue is full or your account already has an active import.' %}"
-          data-reselect="{% translate 'Choose the same ZIP to resume the transfer, or cancel this import.' %}"
-          data-checking="{% translate 'Checking ZIP contents…' %}"
+          data-reselect="{% translate 'Choose the same archive to resume the transfer, or cancel this import.' %}"
+          data-tracks-found="{% translate 'Audio tracks found' %}"
+          data-ignored="{% translate 'Auxiliary files to ignore' %}"
+          data-remove-files="{% translate 'Remove the following files or select the audio tracks directly.' %}"
+          data-invalid-zip="{% translate 'Could not read the ZIP directory. Use a single ZIP without a password or select the tracks directly.' %}"
+          data-checking="{% translate 'Checking archive contents…' %}"
           data-resuming="{% translate 'Resuming from confirmed parts…' %}"
-          data-changed="{% translate 'The ZIP differs or the previous transfer cannot resume. Cancel the import to start over.' %}"
-          data-integrity="{% translate 'The ZIP failed the integrity check. Select the original file and start over.' %}"
-          data-unsupported="{% translate 'Use an up-to-date browser with a secure connection to verify the ZIP.' %}">
+          data-changed="{% translate 'The archive differs or the previous transfer cannot resume. Cancel the import to start over.' %}"
+          data-integrity="{% translate 'The archive failed the integrity check. Select the original file and start over.' %}"
+          data-unsupported="{% translate 'Use an up-to-date browser with a secure connection to verify the archive.' %}">
         {% csrf_token %}
-        <input type="file" accept=".zip,application/zip" aria-label="{% translate 'Choose a VS ZIP' %}" required>
-        <button class="btn-primary" type="submit">{% translate "Send ZIP" %}</button>
+        <input type="file" hidden accept=".zip,.rar,.7z" aria-label="{% translate 'Choose a VS archive' %}">
+        <small data-file></small>
+        <small data-inspection role="status" hidden></small>
+        <button class="btn-inverse" type="button" data-clear hidden>{% translate "Remove" %}</button>
+        <div data-tone role="status"></div>
+        <button class="btn-primary" type="submit">{% translate "Send archive" %}</button>
         <button class="btn-secondary" type="button" data-cancel hidden>{% translate "Cancel import" %}</button>
         <p data-status role="status" class="v-spacing-top-1"></p>
-        <progress data-progress max="100" value="0" aria-label="{% translate 'ZIP transfer progress' %}" hidden></progress>
+        <progress data-progress max="100" value="0" aria-label="{% translate 'Archive transfer progress' %}" hidden></progress>
         <a data-describe hidden href="{% url 'accounts-manage-sounds' 'pending_description' %}">{% translate "Describe sounds" %}</a>
         <details data-notes hidden>
-            <summary>{% translate "Notes included in the ZIP" %}</summary>
+            <summary>{% translate "Notes included in the archive" %}</summary>
             <pre class="text-grey"></pre>
         </details>
     </form>

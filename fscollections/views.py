@@ -403,7 +403,9 @@ def download_collection(request, collection):
     licenses_url = collection.licenses_url
     licenses_content = collection.get_attribution(sound_qs=sounds_list)
     try:
-        response = download_sounds(licenses_url, licenses_content, sounds_list, collection.download_filename)
+        response = download_sounds(
+            sounds_list, collection.download_filename, licenses_file_url=licenses_url, licenses_file_content=licenses_content,
+        )
     except FileNotFoundError:
         return download_unavailable(request)
     if response.status_code >= 400:

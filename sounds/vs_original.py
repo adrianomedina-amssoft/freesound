@@ -8,18 +8,16 @@ from zipfile import BadZipFile, ZipFile, ZipInfo
 
 from django.conf import settings
 from django.core.management.base import CommandError
-from django.utils.translation import override
 
 from sounds import vs_r2
 from sounds.multitrack import archive_track_names
 from utils.vs_audio import CONTENT_TYPES
 
 
-def validate_original_archive(path, names, credits, sounds):
-    readme = "_readme_and_license.txt"
+def validate_original_archive(path, names, sounds):
     try:
         with ZipFile(path) as archive:
-            if archive.namelist() != [readme, *names.values()] or archive.read(readme) != credits.encode("utf-8"):
+            if archive.namelist() != list(names.values()):
                 raise CommandError("Original ZIP contents do not match this VS.")
             for pk, name in names.items():
                 entry = archive.getinfo(name)
@@ -33,11 +31,9 @@ def validate_original_archive(path, names, credits, sounds):
 
 def original_archive(pack, manifest, sounds):
     names = archive_track_names(pack, manifest, sounds)
-    with override("en"):
-        credits = pack.get_attribution(sound_qs=list(sounds.values()), archive_names=names)
-    entries = [(pk, name, sounds[pk].filesize, sounds[pk].crc) for pk, name in names.items()]
-    key = hashlib.sha256(json.dumps([credits, entries], ensure_ascii=False).encode()).hexdigest()
-    return Path(settings.DATA_PATH) / "packs" / "vs-original" / str(pack.pk) / f"{key}.zip", names, credits
+    entries = [(name, sounds[pk].filesize, sounds[pk].crc, sounds[pk].license.deed_url) for pk, name in names.items()]
+    key = hashlib.sha256(json.dumps(entries, ensure_ascii=False).encode()).hexdigest()
+    return Path(settings.DATA_PATH) / "packs" / "vs-original" / str(pack.pk) / f"{key}.zip", names
 
 
 def current_r2_archive(pack, manifest, sounds, *, target=None):
@@ -49,31 +45,36 @@ def current_r2_archive(pack, manifest, sounds, *, target=None):
             return None
         target = target or original_archive(pack, manifest, sounds)[0]
         if target.stem != identity:
-            return None
+            # Old releases used a different identity. Check their original manifest
+            # without requiring a rewrite of the existing catalog.
+            tracks = {track["id"]: track for track in release.get("tracks", [])}
+            if ("archive_index" in release or not tracks or tracks.keys() != sounds.keys()
+                    or any(not vs_r2.matches_source(tracks[pk], sound)
+                           or tracks[pk]["license"] != sound.license.deed_url for pk, sound in sounds.items())):
+                return None
     return release.get("archive") or f'{release["prefix"]}/original.zip'
 
 
 def build_original_archive(pack, manifest, sounds, originals=None, destination=None):
     if any(sound.type not in CONTENT_TYPES for sound in sounds.values()):
         raise CommandError("The VS contains an unsupported original audio format.")
-    target, names, credits = original_archive(pack, manifest, sounds)
+    target, names = original_archive(pack, manifest, sounds)
     if destination is not None:
         target = destination
     if target.is_file():
         try:
-            validate_original_archive(target, names, credits, sounds)
+            validate_original_archive(target, names, sounds)
         except CommandError:
             target.unlink(missing_ok=True)
         else:
             return target
     target.parent.mkdir(parents=True, exist_ok=True)
-    required = sum(sound.filesize + 1024 for sound in sounds.values()) + len(credits.encode("utf-8"))
+    required = sum(sound.filesize + 1024 for sound in sounds.values())
     if shutil.disk_usage(target.parent).free < required:
         raise CommandError("Not enough free space to prepare the original ZIP.")
     with TemporaryDirectory(dir=target.parent) as staging:
         temporary = Path(staging) / "original.zip"
         with ZipFile(temporary, "w") as archive:
-            archive.writestr(ZipInfo("_readme_and_license.txt"), credits)
             for pk, name in names.items():
                 source = originals[pk] if originals else sounds[pk].locations("path")
                 entry = ZipInfo(name)
@@ -81,9 +82,31 @@ def build_original_archive(pack, manifest, sounds, originals=None, destination=N
                 entry.external_attr = 0o100644 << 16
                 with open(source, "rb") as track, archive.open(entry, "w") as output:
                     shutil.copyfileobj(track, output)
-        validate_original_archive(temporary, names, credits, sounds)
+        validate_original_archive(temporary, names, sounds)
         temporary.replace(target)
     return target
+
+
+def index_archive(path, tracks):
+    """Index the official ZIP, in manifest order, before making it authoritative."""
+    index = {}
+    with ZipFile(path) as archive:
+        entries = archive.infolist()
+        if not entries or len(entries) != len(tracks):
+            raise CommandError("Unexpected VS archive contents.")
+        for entry, track in zip(entries, tracks, strict=True):
+            if entry.compress_type != 0 or entry.file_size != track["size"] or f"{entry.CRC:08x}" != track["crc"]:
+                raise CommandError("Invalid stored track in VS archive.")
+            digest = hashlib.sha256()
+            with archive.open(entry) as source:
+                # ZipFile has consumed the actual local header, including ZIP64 and UTF-8 names.
+                offset = archive.fp.tell()
+                for block in iter(lambda: source.read(1024 * 1024), b""):
+                    digest.update(block)
+            if digest.hexdigest() != track["sha256"]:
+                raise CommandError("Original checksum mismatch in VS archive.")
+            index[track["original"]] = offset
+    return index
 
 
 def reusable_remote_archive(pack, identity, sounds):
@@ -103,9 +126,21 @@ def reusable_remote_archive(pack, identity, sounds):
 
 
 def store_remote_archive(pack, manifest, sounds, release):
-    target, _, _ = original_archive(pack, manifest, sounds)
-    if existing := reusable_remote_archive(pack, target.stem, sounds):
-        return {**release, "archive": existing[0], "archive_identity": target.stem}
+    target, _ = original_archive(pack, manifest, sounds)
+    existing = reusable_remote_archive(pack, target.stem, sounds)
+    # Offsets belong to one specific ZIP, including its filenames.
+    if existing:
+        reused = {**release, "archive": existing[0], "archive_identity": target.stem}
+        if "archive_index" not in release or existing[0] == release.get("archive"):
+            return reused
+        active = pack.vs_r2_release
+        if active_index := active.get("archive_index"):
+            positions = {(t["id"], t["sha256"]): active_index[t["original"]] for t in active["tracks"]}
+            if all((t["id"], t["sha256"]) in positions for t in release["tracks"]):
+                reused["archive_index"] = {
+                    t["original"]: positions[t["id"], t["sha256"]] for t in release["tracks"]
+                }
+                return reused
     with TemporaryDirectory() as directory:
         scratch = Path(directory)
         required = 2 * sum(sound.filesize + 1024 for sound in sounds.values())
@@ -113,6 +148,10 @@ def store_remote_archive(pack, manifest, sounds, release):
             raise CommandError("Not enough free space to prepare the R2 original ZIP.")
         with vs_r2.original_paths(pack, sounds, directory, release=release) as originals:
             archive = build_original_archive(pack, manifest, sounds, originals, scratch / "original.zip")
+            if release.get("archive_index"):
+                by_id = {track["id"]: track for track in release["tracks"]}
+                ordered = [by_id[stem["id"]] for stem in manifest["stems"]]
+                release = {**release, "archive_index": index_archive(archive, ordered)}
             digest = vs_r2.checksum(archive)
             key = f"vs-assets/{digest}/original.zip"
             vs_r2.upload_file(key, archive, digest)

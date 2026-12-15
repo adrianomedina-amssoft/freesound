@@ -5552,3 +5552,258 @@ msgstr "Como gerenciar cookies"
 
 msgid "You can delete or block cookies in your browser settings. This may sign you out or reset your preferences."
 msgstr "Você pode apagar ou bloquear cookies nas configurações do navegador. Isso pode encerrar sua sessão ou redefinir suas preferências."
+
+msgid "File <a href=\"{}\">{}</a> has been described and has been added to Free VS Gospel."
+msgstr "O arquivo <a href=\"{}\">{}</a> foi descrito e adicionado ao Free VS Gospel."
+
+msgid "File <a href=\"{}\">{}</a> has been described and is now awaiting processing and moderation."
+msgstr "O arquivo <a href=\"{}\">{}</a> foi descrito e aguarda processamento e moderação."
+
+msgid "Track <a href=\"{}\">{}</a> successfully edited!"
+msgstr "A faixa <a href=\"{}\">{}</a> foi editada com sucesso!"
+
+msgid "Successfully finished sound editing round {current_round} of {num_rounds}!"
+msgstr "Etapa {current_round} de {num_rounds} da edição de faixas concluída!"
+
+msgid "Successfully finished sound description round {current_round} of {num_rounds}!"
+msgstr "Etapa {current_round} de {num_rounds} da descrição de faixas concluída!"
+
+msgid "Could not access the file {name}."
+msgstr "Não foi possível acessar o arquivo {name}."
+
+msgid "Upload VS"
+msgstr "Enviar VS"
+
+msgid "Send each song once, in its original key. We analyze the tracks to estimate the key automatically."
+msgstr "Envie cada música uma única vez, no tom original. Analisamos as faixas para estimar o tom automaticamente."
+
+msgid "Audio tracks"
+msgstr "Faixas avulsas"
+
+msgid "per track"
+msgstr "por faixa"
+
+msgid "Batch below"
+msgstr "Lote abaixo de"
+
+msgid "Unsupported format"
+msgstr "Formato não aceito"
+
+msgid "Track too large"
+msgstr "Faixa acima do limite"
+
+msgid "Split the files into smaller batches."
+msgstr "Divida os arquivos em lotes menores."
+
+msgid "Already selected"
+msgstr "Já selecionado"
+
+msgid "Upload failed. Check pending tracks before retrying."
+msgstr "Falha no envio. Confira as faixas pendentes antes de tentar novamente."
+
+msgid "Transfer stopped. Check pending tracks."
+msgstr "Transferência interrompida. Confira as faixas pendentes."
+
+msgid "Tracks received"
+msgstr "Faixas recebidas"
+
+msgid "Drop or select audio files"
+msgstr "Arraste ou selecione os áudios"
+
+msgid "Tracks selected"
+msgstr "Faixas selecionadas"
+
+msgid "Send tracks"
+msgstr "Enviar faixas"
+
+msgid "Cancel transfer"
+msgstr "Cancelar envio"
+
+msgid "Transfer progress"
+msgstr "Progresso do envio"
+
+msgid "How to prepare your tracks"
+msgstr "Como preparar suas faixas"
+
+msgid "Export each instrument separately with the same start and duration. Name the files clearly, for example Click.wav, Guide.wav and Bass.wav. Avoid duplicates."
+msgstr "Exporte cada instrumento separadamente, com o mesmo início e duração. Use nomes claros como Clique.wav, Guia.wav e Baixo.wav. Evite duplicatas."
+
+msgid "Use PCM for WAV and AIFF, and AAC for M4A."
+msgstr "Use PCM em WAV e AIFF e AAC em M4A."
+
+msgid "One song per ZIP, without a password. Only audio and optional TXT notes."
+msgstr "Uma música por ZIP, sem senha. Inclua apenas áudios e notas opcionais em TXT."
+
+msgid "tracks maximum"
+msgstr "faixas no máximo"
+
+msgid "after extraction"
+msgstr "após extração"
+
+msgid "entries including folders"
+msgstr "entradas incluindo pastas"
+
+msgid "in total"
+msgstr "no total"
+
+msgid "What happens after upload?"
+msgstr "O que acontece depois do envio?"
+
+msgid "We validate the audio and prepare previews. Uploading does not publish the song."
+msgstr "Validamos os áudios e preparamos as prévias. O envio não publica a música."
+
+msgid "Open Pending description, group the tracks of each song in one pack and choose a license."
+msgstr "Abra Pendentes de descrição, reúna as faixas de cada música em um pacote e escolha a licença."
+
+msgid "When the VS is ready, the player shows the estimated key or “Key to confirm”. Listen in sync, follow the waveforms and adjust volume, mute or solo each track."
+msgstr "Quando o VS estiver pronto, o player mostrará o tom estimado ou “Tom a confirmar”. Ouça as faixas sincronizadas, acompanhe as ondas e ajuste o volume, silencie ou isole cada faixa."
+
+msgid "One VS, multiple keys"
+msgstr "Um único VS, vários tons"
+
+msgid "Shift the preview by up to six semitones up or down. When available, download the original or transposed ZIP. Click and guide tracks keep their original pitch."
+msgstr "Suba ou desça até seis semitons na prévia. Quando disponível, baixe o ZIP original ou transposto. Clique e Guia mantêm o tom original."
+
+msgid "Only share material you are authorized to distribute."
+msgstr "Compartilhe apenas materiais que você tem autorização para distribuir."
+
+msgid "Uploads are temporarily disabled."
+msgstr "Os envios estão temporariamente desativados."
+
+msgid "VS in a ZIP"
+msgstr "VS em ZIP"
+
+msgid "per ZIP"
+msgstr "por ZIP"
+
+msgid "tracks"
+msgstr "faixas"
+
+msgid "Estimating key…"
+msgstr "Identificando tonalidade…"
+
+msgid "Estimated key"
+msgstr "Tom estimado"
+
+msgid "Key to confirm"
+msgstr "Tom a confirmar"
+
+msgid "Check the key in the player after publication."
+msgstr "Consulte o tom no player após a publicação."
+
+msgid "Choose a valid ZIP with a short file name."
+msgstr "Escolha um ZIP válido com nome curto."
+
+msgid "Drop or select a ZIP"
+msgstr "Arraste ou selecione um ZIP"
+
+msgid "Choose audio files."
+msgstr "Selecione arquivos de áudio."
+
+msgid "ZIP import is unavailable for this account."
+msgstr "A importação de ZIP não está disponível para esta conta."
+
+msgid "Up to %(limit)s MB per audio file."
+msgstr "Até %(limit)s MB por arquivo de áudio."
+
+msgid "Drop a ZIP, RAR, 7Z or separate multitracks here, or click to select"
+msgstr "Arraste um ZIP, RAR, 7Z ou suas multitracks aqui, ou clique para selecionar"
+
+msgid "Select one archive at a time, separately from audio files."
+msgstr "Selecione um arquivo compactado por vez, separado das faixas de áudio."
+
+msgid "This transfer is busy. Wait or cancel before selecting another file."
+msgstr "Há uma transferência em andamento. Aguarde ou cancele antes de selecionar outro arquivo."
+
+msgid "Compressed VS"
+msgstr "VS compactado"
+
+msgid "per archive"
+msgstr "por arquivo compactado"
+
+msgid "Send archive"
+msgstr "Enviar arquivo"
+
+msgid "Choose a VS archive"
+msgstr "Escolha um arquivo compactado de VS"
+
+msgid "Separate multitracks"
+msgstr "Multitracks separadas"
+
+msgid "Uploading archive…"
+msgstr "Enviando arquivo compactado…"
+
+msgid "Validating archive and audio tracks…"
+msgstr "Validando o arquivo compactado e as faixas de áudio…"
+
+msgid "Could not import the archive."
+msgstr "Não foi possível importar o arquivo compactado."
+
+msgid "The archive did not finish validation in time."
+msgstr "A validação do arquivo compactado não terminou dentro do prazo."
+
+msgid "The archive exceeds a size or track count limit."
+msgstr "O arquivo compactado ultrapassa um limite de tamanho ou de quantidade de faixas."
+
+msgid "The archive contains an unsupported file or folder."
+msgstr "O arquivo compactado contém um arquivo ou pasta fora dos formatos aceitos."
+
+msgid "Too many entries or an invalid archive index."
+msgstr "O arquivo compactado tem entradas demais ou um índice inválido."
+
+msgid "The archive has missing, invalid or unsupported audio."
+msgstr "O arquivo compactado está sem áudio ou contém áudio inválido ou incompatível."
+
+msgid "Two tracks in the archive have the same name or identical file contents."
+msgstr "Duas faixas do arquivo compactado têm o mesmo nome ou o conteúdo dos arquivos é idêntico."
+
+msgid "There is not enough temporary storage to import this archive."
+msgstr "Não há espaço temporário suficiente para importar este arquivo compactado."
+
+msgid "Some parts could not be confirmed. Try sending the archive again."
+msgstr "Algumas partes não foram confirmadas. Tente enviar o arquivo compactado novamente."
+
+msgid "Archive processing is temporarily unavailable. Try again later."
+msgstr "O processamento de arquivo compactado está temporariamente indisponível. Tente novamente mais tarde."
+
+msgid "Choose the same archive to resume the transfer, or cancel this import."
+msgstr "Selecione o mesmo arquivo compactado para retomar o envio ou cancele a importação."
+
+msgid "Checking archive contents…"
+msgstr "Conferindo o conteúdo do arquivo compactado…"
+
+msgid "The archive differs or the previous transfer cannot resume. Cancel the import to start over."
+msgstr "O arquivo compactado é diferente ou o envio anterior não permite retomada. Cancele a importação para começar de novo."
+
+msgid "The archive failed the integrity check. Select the original file and start over."
+msgstr "A integridade do arquivo compactado não foi confirmada. Selecione o arquivo original e reinicie o envio."
+
+msgid "Use an up-to-date browser with a secure connection to verify the archive."
+msgstr "Use um navegador atualizado com conexão segura para conferir o arquivo compactado."
+
+msgid "Archive transfer progress"
+msgstr "Progresso do envio do arquivo compactado"
+
+msgid "Notes included in the archive"
+msgstr "Notas incluídas no arquivo compactado"
+
+msgid "Choose a valid archive with a short file name."
+msgstr "Escolha um arquivo compactado válido com nome curto."
+
+msgid "Archive import is unavailable for this account."
+msgstr "A importação de arquivo compactado não está disponível para esta conta."
+
+msgid "Audio tracks found"
+msgstr "Faixas de áudio encontradas"
+
+msgid "Auxiliary files to ignore"
+msgstr "Arquivos auxiliares que serão ignorados"
+
+msgid "Remove the following files or select the audio tracks directly."
+msgstr "Remova os arquivos a seguir ou selecione diretamente as faixas de áudio."
+
+msgid "Could not read the ZIP directory. Use a single ZIP without a password or select the tracks directly."
+msgstr "Não foi possível ler o índice do ZIP. Use um único ZIP sem senha ou selecione diretamente as faixas."
+
+msgid "One song per archive, without a password or split volumes. Include audio and optional TXT notes. Known cover, Ableton and Windows files are ignored. ZIP contents are checked before upload. RAR and 7Z are checked on the server."
+msgstr "Envie uma música por pacote, sem senha nem volumes divididos. Inclua áudios e, se quiser, notas em TXT. Ignoramos arquivos conhecidos de capa, do Ableton e do Windows. O navegador confere o índice do ZIP antes do envio. RAR e 7Z são verificados no servidor."
