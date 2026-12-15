@@ -445,14 +445,28 @@ def build_export(job, manifest, sounds, names, root, originals):
         archive_bytes[pk] = (sounds[pk].filesize if pk in copied
                              else int((duration + 1) * bytes_per_second)) + 1024
         scratch_bytes[pk] = 0 if pk in copied else int(rate * channels * (duration + 1) * 11)
+    # Avoid expanding 16-bit PCM beyond the ZIP limit. Keep the usual 24-bit
+    # output for smaller exports and never reduce a higher precision source.
+    pcm16 = set()
+    if sum(archive_bytes.values()) > 2 * GIB:
+        for pk, (rate, channels, duration) in sources.items():
+            if pk in copied or sounds[pk].type not in {"wav", "aiff"}:
+                continue
+            codec = run("ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries",
+                        "stream=codec_name", "-of", "csv=p=0", str(originals[pk])).strip()
+            if codec in {b"pcm_s16le", b"pcm_s16be"}:
+                pcm16.add(pk)
+                archive_bytes[pk] = int((duration + 1) * rate * channels * 2) + 1024
     estimate = sum(archive_bytes.values())
+    if estimate > 2 * GIB:
+        raise ExportStorageFull
     required = estimate + max(scratch_bytes.values())
     volume = shutil.disk_usage(root)
     if store_in_r2:
         fits = volume.free >= required + minimum_free_bytes(volume.total)
     else:
         fits = reserve_cache_space(root, estimate, required, replacing=job.key, evict=False)
-    if estimate > 2 * GIB or not fits:
+    if not fits:
         raise ExportStorageFull
     with TemporaryDirectory(dir=root) as directory:
         work = Path(directory)
@@ -482,8 +496,8 @@ def build_export(job, manifest, sounds, names, root, originals):
                         "mp3": ("-ar", rate if rate in {32000, 44100, 48000} else 44100,
                                 "-c:a", "libmp3lame", "-b:a", "320k", "-write_xing", "1"),
                         "m4a": ("-c:a", "aac", "-b:a", "256k"),
-                        "wav": ("-c:a", "pcm_s24le"),
-                        "aiff": ("-c:a", "pcm_s24be"),
+                        "wav": ("-c:a", "pcm_s16le" if pk in pcm16 else "pcm_s24le"),
+                        "aiff": ("-c:a", "pcm_s16be" if pk in pcm16 else "pcm_s24be"),
                         "flac": ("-c:a", "flac", "-sample_fmt", "s32", "-bits_per_raw_sample", "24"),
                     }[audio_type]
                     ffmpeg("-i", shifted, "-af", f"apad,atrim=end_sample={frames}", "-ac", channels, *options, encoded)

@@ -1,7 +1,7 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from zipfile import ZipFile
 from zlib import crc32
 
@@ -17,7 +17,7 @@ from apiv2.serializers import UploadAndDescribeAudioFileSerializer
 from sounds import vs_waves
 from sounds.models import License, Sound, VSExport
 from sounds.multitrack import detail_url, local_waves, manifest_for
-from sounds.vs_exports import GIB, build_export, ffmpeg, run, source_snapshot
+from sounds.vs_exports import GIB, ExportStorageFull, build_export, ffmpeg, run, source_snapshot
 from sounds.vs_original import original_archive
 from sounds.vs_release import release_files, store_release
 from utils.test_helpers import create_user_and_sounds
@@ -206,6 +206,46 @@ class VSFormatTests(TestCase):
         estimate = reserve.call_args.args[1]
         self.assertEqual(estimate, 4 * (96000 * 2 * 3 * 826 + 1024))
         self.assertLess(estimate, 2 * GIB)
+
+    @patch("sounds.vs_r2.enabled", return_value=False)
+    @patch("sounds.vs_exports.reserve_cache_space", return_value=True)
+    @patch("sounds.vs_exports.TemporaryDirectory", side_effect=OSError("stop before rendering"))
+    @patch("sounds.vs_exports.probe", return_value=(48000, 2, 450))
+    @patch("sounds.vs_exports.run")
+    def test_large_pcm_export_preserves_source_precision_and_limit(self, run_probe, probe, directory, reserve, enabled):
+        ids = range(22)
+        sounds = {pk: SimpleNamespace(type="wav", filesize=86400000) for pk in ids}
+        manifest = {"stems": [{"id": pk, "label": {0: "Clique", 1: "Guia"}.get(pk, "Track")} for pk in ids]}
+        paths = {pk: Path(f"{pk}.wav") for pk in ids}
+        job = SimpleNamespace(pk=1, key="test")
+        run_probe.return_value = b"pcm_s24le\n"
+        with self.assertRaises(ExportStorageFull):
+            build_export(job, manifest, sounds, {}, Path("."), paths)
+        reserve.assert_not_called()
+        run_probe.side_effect = [b"pcm_s24le\n"] + [b"pcm_s16le\n"] * 19
+        with self.assertRaisesMessage(OSError, "stop before rendering"):
+            build_export(job, manifest, sounds, {}, Path("."), paths)
+        self.assertEqual(reserve.call_args.args[1], 2 * 86400000 + 48000 * 2 * 451 * (3 + 19 * 2) + 22 * 1024)
+
+    def test_pcm_fallback_encodes_16_bit_sources_without_reducing_24_bit_tracks(self):
+        # A small test limit exercises the large-pack branch with real audio.
+        with TemporaryDirectory() as directory, patch("sounds.vs_exports.GIB", 1_000_000), \
+                patch("sounds.vs_r2.enabled", return_value=False), \
+                patch("sounds.vs_exports.source_snapshot", return_value=("example",)):
+            root = Path(directory)
+            codecs = {1: "pcm_s16le", 2: "pcm_s16be", 3: "pcm_s24le"}
+            names = {1: "Keys.wav", 2: "Bass.aiff", 3: "Drums.wav"}
+            manifest = {"stems": [{"id": pk, "label": name} for pk, name in names.items()]}
+            paths = {pk: root / name for pk, name in names.items()}
+            for pk, path in paths.items():
+                ffmpeg("-f", "lavfi", "-i", "sine=d=2:r=44100", "-ac", "2", "-c:a", codecs[pk], path)
+            sounds = {pk: SimpleNamespace(type=path.suffix[1:]) for pk, path in paths.items()}
+            job = Mock(pk=None, key="example", semitones=1, r2_key="")
+            build_export(job, manifest, sounds, names, root, paths)
+            with ZipFile(root / "example.zip") as archive:
+                for pk, path in paths.items():
+                    path.write_bytes(archive.read(names[pk]))
+                    self.assert_codec(path, codecs[pk])
 
     def assert_codec(self, path, codec):
         actual = run("ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries",
