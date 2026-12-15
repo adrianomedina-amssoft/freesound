@@ -221,9 +221,18 @@ def start(request):
     if not can_import(request.user):
         return JsonResponse({"error": "permission"}, status=403)
     if request.method == "GET":
-        job = (VSImport.objects.filter(user=request.user, state__in=ACTIVE).first()
-               or VSImport.objects.filter(user=request.user).order_by("-updated").first())
-        return report(job) if job else JsonResponse({"state": "", "part_bytes": PART_BYTES, "max_size": MAX_ZIP_BYTES})
+        jobs = VSImport.objects.filter(user=request.user)
+        if active := jobs.filter(state__in=ACTIVE).first():
+            return report(active)
+        # Description moves each file out of its upload folder. Keep the import
+        # history intact but never offer a completed batch for description again.
+        for index, job in enumerate(jobs.order_by("-updated").iterator(chunk_size=16)):
+            if job.state == "ready":
+                if remaining := pending_tracks(job):
+                    return report(job, tracks=len(remaining))
+            elif index == 0:
+                return report(job)
+        return JsonResponse({"state": "", "part_bytes": PART_BYTES, "max_size": MAX_ZIP_BYTES})
     try:
         data = json.loads(request.body)
         size, filename = data["size"], normalize("NFC", data["filename"])

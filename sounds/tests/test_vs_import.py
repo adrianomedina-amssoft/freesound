@@ -370,6 +370,27 @@ class VSImportTests(TestCase):
             self.assertEqual(call.kwargs["kwargs"]["audio_file_path"], str(vs_import.destination(job) / "Clique.wav"))
         self.assertEqual(len(vs_import.pending_tracks(job)), 2)
 
+    def test_status_only_offers_tracks_still_awaiting_description(self):
+        job = self.official_pending_job()
+        self.client.force_login(job.user)
+        self.assertEqual(self.client.get(self.start).json()["tracks"], 2)
+        first, second = vs_import.pending_tracks(job)
+        first.unlink()
+        VSImport.objects.create(
+            user=job.user, filename="Done.zip", size=100, source="local",
+            state="ready", cleaned=True, tracks=["Moved.wav"], expires=timezone.now(),
+        )
+        remaining = self.client.get(self.start).json()
+        self.assertEqual((remaining["id"], remaining["tracks"]), (str(job.pk), 1))
+        active = self.create_job(100).json()
+        self.assertEqual(self.client.get(self.start).json()["id"], active["id"])
+        VSImport.objects.filter(pk=active["id"]).delete()
+        second.unlink()
+        empty = self.client.get(self.start).json()
+        self.assertEqual(empty["state"], "")
+        self.assertNotIn("filename", empty)
+        self.assertEqual(empty["max_size"], vs_import.MAX_ZIP_BYTES)
+
     def official_pending_job(self):
         user = User.objects.create_user(vs_import.CATALOG_PUBLISHER)
         job = VSImport.objects.create(

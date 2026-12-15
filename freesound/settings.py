@@ -927,6 +927,8 @@ MAX_FEATURED_SOUNDS_PER_COLLECTION = 6
 from .local_settings import *  # noqa: F403
 
 if ROOT_URLCONF == "deployment_urls":
+    # This stack runs its own VS key detection and no external Freesound analyzers.
+    ANALYZERS_CONFIGURATION = {}
     USE_I18N = True
     EMAIL_SUBJECT_PREFIX = "[Free VS Gospel]"
     LANGUAGE_CODE = "pt-br"
