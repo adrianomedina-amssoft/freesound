@@ -46,11 +46,10 @@ from django.contrib.auth.views import (
     PasswordResetConfirmView,
 )
 from django.contrib.postgres.search import SearchQuery, SearchVector
-from django.core.cache import caches
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.core.files.uploadedfile import TemporaryUploadedFile
 from django.db import IntegrityError, transaction
-from django.db.models import Count, F, Q, Sum
+from django.db.models import F, Q
 from django.db.models.expressions import Value
 from django.db.models.fields import CharField
 from django.http import (
@@ -104,7 +103,6 @@ from sounds.views import edit_and_describe_sounds_helper
 from sounds.vs_import import description_job, pending_tracks, review_job
 from tickets.models import Ticket, TicketComment, UserAnnotation
 from utils.cache import invalidate_user_template_caches
-from utils.dbtime import DBTime
 from utils.filesystem import generate_tree, remove_directory_if_empty
 from utils.images import extract_square
 from utils.logging_filters import get_client_ip
@@ -1305,149 +1303,7 @@ def create_user_rank(uploaders, posters, commenters, weights=dict()):
 
 
 def accounts(request):
-    return HttpResponseRedirect(reverse("charts"))
-
-
-def compute_charts_stats():
-    num_days = 14
-    num_items = 10
-    last_time = DBTime.get_last_time() - datetime.timedelta(num_days)
-    weights = settings.BW_CHARTS_ACTIVE_USERS_WEIGHTS
-
-    # Most active users in last num_days
-    latest_uploaders = (
-        Sound.public.filter(created__gte=last_time).values("user").annotate(Count("id")).order_by("-id__count")
-    )
-    latest_posters = (
-        Post.objects.filter(created__gte=last_time).values("author_id").annotate(Count("id")).order_by("-id__count")
-    )
-    latest_commenters = (
-        Comment.objects.filter(created__gte=last_time).values("user_id").annotate(Count("id")).order_by("-id__count")
-    )
-    user_rank, sort_list = create_user_rank(latest_uploaders, latest_posters, latest_commenters, weights=weights)
-    most_active_users = User.objects.select_related("profile").filter(
-        id__in=[u[1] for u in sorted(sort_list, reverse=True)[:num_items]]
-    )
-    most_active_users_display = [[u, user_rank[u.id]] for u in most_active_users]
-    most_active_users_display = sorted(
-        most_active_users_display, key=lambda usr: user_rank[usr[0].id]["score"], reverse=True
-    )
-
-    # Newest active users
-    new_user_in_rank_ids = User.objects.filter(date_joined__gte=last_time, id__in=list(user_rank.keys())).values_list(
-        "id", flat=True
-    )
-    new_user_objects = {
-        user.id: user
-        for user in User.objects.select_related("profile")
-        .filter(date_joined__gte=last_time)
-        .filter(id__in=new_user_in_rank_ids)
-    }
-    new_users_display = [(new_user_objects[user_id], user_rank[user_id]) for user_id in new_user_in_rank_ids]
-    new_users_display = sorted(new_users_display, key=lambda x: x[1]["score"], reverse=True)[:num_items]
-
-    # Top recent uploaders (by count and by length)
-    top_recent_uploaders_by_count = (
-        Sound.public.filter(created__gte=last_time)
-        .values("user_id")
-        .annotate(n_sounds=Count("user_id"))
-        .order_by("-n_sounds")[0:num_items]
-    )
-    user_objects = {
-        user.id: user
-        for user in User.objects.select_related("profile").filter(
-            id__in=[item["user_id"] for item in top_recent_uploaders_by_count]
-        )
-    }
-    top_recent_uploaders_by_count_display = [
-        (
-            user_objects[item["user_id"]].profile.locations("avatar.M.url"),
-            user_objects[item["user_id"]].username,
-            item["n_sounds"],
-        )
-        for item in top_recent_uploaders_by_count
-    ]
-
-    top_recent_uploaders_by_length = (
-        Sound.public.filter(created__gte=last_time)
-        .values("user_id")
-        .annotate(total_duration=Sum("duration"))
-        .order_by("-total_duration")[0:num_items]
-    )
-    user_objects = {
-        user.id: user
-        for user in User.objects.select_related("profile").filter(
-            id__in=[item["user_id"] for item in top_recent_uploaders_by_length]
-        )
-    }
-    top_recent_uploaders_by_length_display = [
-        (
-            user_objects[item["user_id"]].profile.locations("avatar.M.url"),
-            user_objects[item["user_id"]].username,
-            item["total_duration"],
-        )
-        for item in top_recent_uploaders_by_length
-    ]
-
-    # All time top uploaders (by count and by length)
-    all_time_top_uploaders_by_count = (
-        Sound.public.values("user_id").annotate(n_sounds=Count("user_id")).order_by("-n_sounds")[0:num_items]
-    )
-    user_objects = {
-        user.id: user
-        for user in User.objects.select_related("profile").filter(
-            id__in=[item["user_id"] for item in all_time_top_uploaders_by_count]
-        )
-    }
-    all_time_top_uploaders_by_count_display = [
-        (
-            user_objects[item["user_id"]].profile.locations("avatar.M.url"),
-            user_objects[item["user_id"]].username,
-            item["n_sounds"],
-        )
-        for item in all_time_top_uploaders_by_count
-    ]
-
-    all_time_top_uploaders_by_length = (
-        Sound.public.values("user_id").annotate(total_duration=Sum("duration")).order_by("-total_duration")[0:num_items]
-    )
-    user_objects = {
-        user.id: user
-        for user in User.objects.select_related("profile").filter(
-            id__in=[item["user_id"] for item in all_time_top_uploaders_by_length]
-        )
-    }
-    all_time_top_uploaders_by_length_display = [
-        (
-            user_objects[item["user_id"]].profile.locations("avatar.M.url"),
-            user_objects[item["user_id"]].username,
-            item["total_duration"],
-        )
-        for item in all_time_top_uploaders_by_length
-    ]
-
-    return {
-        "num_days": num_days,
-        "recent_most_active_users": most_active_users_display,
-        "new_active_users": new_users_display,
-        "top_recent_uploaders_by_count": top_recent_uploaders_by_count_display,
-        "top_recent_uploaders_by_length": top_recent_uploaders_by_length_display,
-        "all_time_top_uploaders_by_count": all_time_top_uploaders_by_count_display,
-        "all_time_top_uploaders_by_length": all_time_top_uploaders_by_length_display,
-    }
-
-
-def charts(request):
-    """
-    This view shows some general Freesound use statistics. Some of the queries can be a bit so their results
-    should be in the cache and generated by a cron job. If not found there, the view will compute the stats
-    and cache them.
-    """
-    tvars = caches["persistent"].get(settings.CHARTS_DATA_CACHE_KEY, None)
-    if tvars is None:
-        tvars = compute_charts_stats()
-        caches["persistent"].set(settings.CHARTS_DATA_CACHE_KEY, tvars, 60 * 60 * 24)
-    return render(request, "accounts/charts.html", tvars)
+    return HttpResponseRedirect(reverse("front-page"))
 
 
 @redirect_if_old_username

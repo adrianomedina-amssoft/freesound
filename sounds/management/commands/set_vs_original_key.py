@@ -12,5 +12,7 @@ class Command(BaseCommand):
         parser.add_argument("key", choices=["", *(f"{note}:{mode}" for note in notes for mode in ("maj", "min"))])
 
     def handle(self, pack_id, key, **options):
-        if not Pack.objects.filter(pk=pack_id, is_deleted=False).update(vs_original_key=key):
+        if not Pack.objects.filter(pk=pack_id, is_deleted=False).update(
+            vs_original_key=key, vs_key_analysis={"source": "manual"},
+        ):
             raise CommandError("Active pack not found.")

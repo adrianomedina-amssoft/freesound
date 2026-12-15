@@ -24,7 +24,6 @@ import logging
 import math
 import struct
 import urllib.parse
-from urllib.parse import quote
 
 from django.conf import settings
 from django.core.cache import cache, caches
@@ -206,7 +205,6 @@ def _get_geotags_query_params(request):
 def geotags(request, tag=None):
     tvars = _get_geotags_query_params(request)
     if tag is None:
-        query_search_page_url = ""
         url = reverse("geotags-barray")
         # If "all geotags map" and no lat/lon/zoom is indicated, center map so whole world is visible
         if tvars["center_lat"] is None:
@@ -217,7 +215,6 @@ def geotags(request, tag=None):
             tvars["zoom"] = 2
     else:
         url = reverse("geotags-barray", args=[tag])
-        query_search_page_url = reverse("sounds-search") + f"?f=tag:{tag}&mm=1"
 
     tvars.update(
         {  # Overwrite tag and username query params (if present)
@@ -225,7 +222,6 @@ def geotags(request, tag=None):
             "username": None,
             "pack": None,
             "url": url,
-            "query_search_page_url": query_search_page_url,
         }
     )
     return render(request, "geotags/geotags.html", tvars)
@@ -242,7 +238,6 @@ def for_user(request, username):
             "pack": None,
             "sound": None,
             "url": reverse("geotags-for-user-barray", args=[username]),
-            "query_search_page_url": reverse("sounds-search") + f"?f=username:{quote(username)}&mm=1",
         }
     )
     return render(request, "geotags/geotags.html", tvars)
@@ -286,8 +281,6 @@ def for_pack(request, username, pack_id):
             "pack": pack,
             "sound": None,
             "url": reverse("geotags-for-pack-barray", args=[pack.id]),
-            "query_search_page_url": reverse("sounds-search")
-            + f'?f=pack_grouping:"{pack.id}_{urllib.parse.quote(escape_lucene_phrase_value(pack.name))}"&mm=1',
             "modal_version": request.GET.get("ajax"),
         }
     )
@@ -301,7 +294,7 @@ def for_pack(request, username, pack_id):
 
 def for_query(request):
     tvars = _get_geotags_query_params(request)
-    request_parameters_string = request.get_full_path().split("?")[-1]
+    request_parameters_string = request.GET.urlencode()
     sqp = SearchQueryProcessor(request)
     if sqp.errors:
         tvars.update(
@@ -312,7 +305,6 @@ def for_query(request):
                 "sound": None,
                 "query_params": None,
                 "query_params_encoded": None,
-                "query_search_page_url": None,
                 "query_description": None,
                 "url": None,
                 "error_text": "There was an error while searching, is your query correct?",
@@ -327,8 +319,8 @@ def for_query(request):
             "sound": None,
             "query_params": request_parameters_string,
             "query_params_encoded": urllib.parse.quote(request_parameters_string),
-            "query_search_page_url": reverse("sounds-search") + f"?{request_parameters_string}",
             "query_description": sqp.get_textual_description(),
+            "catalog_query": request.GET.get("q", "").strip()[:120],
             "url": reverse("geotags-for-query-barray") + f"?{request_parameters_string}",
         }
     )

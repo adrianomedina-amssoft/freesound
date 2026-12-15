@@ -122,7 +122,7 @@ def extract_archive(source, destination):
                     raise ImportRejected("audio")
                 check_space(destination, total)
                 remaining = MAX_EXTRACTED_BYTES
-                audio_hashes = set()
+                audio_hashes = {}
                 for index, (info, filename, is_audio) in enumerate(entries):
                     target = destination / filename if is_audio else destination.parent / f"notes-{index}"
                     with archive.open(info) as compressed, target.open("xb") as output:
@@ -133,7 +133,7 @@ def extract_archive(source, destination):
                     if is_audio:
                         if digest in audio_hashes:
                             raise ImportRejected("duplicate")
-                        audio_hashes.add(digest)
+                        audio_hashes[digest] = filename
                         if not is_vs_audio(target, import_check=True):
                             raise ImportRejected("audio")
                     else:
@@ -144,4 +144,4 @@ def extract_archive(source, destination):
                         target.unlink()
     except (zipfile.BadZipFile, zipfile.LargeZipFile, RuntimeError, EOFError, UnicodeError, zlib.error) as error:
         raise ImportRejected("archive") from error
-    return tracks, "\n\n".join(notes)
+    return tracks, "\n\n".join(notes), {name: digest.hex() for digest, name in audio_hashes.items()}

@@ -33,7 +33,7 @@
         </div>
         <div class="right text-light-grey col-auto" style="max-height: 22px;overflow: hidden;padding-right:0px!important;padding-left:0px!important;">
             <div class="h-spacing-left-1" title="This collection has {{ collection.num_sounds }} sound{{ collection.num_sounds|pluralize }}">
-                <a href="{{ collection.get_collection_sounds_in_search_url }}" class="bw-link--grey">
+                <a href="{{ collection.get_absolute_url }}" class="bw-link--grey">
                     <span class="bw-icon-wave"></span> {{ collection.num_sounds|formatnumber }}
                 </a>
             </div>

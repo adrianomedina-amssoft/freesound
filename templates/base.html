@@ -21,20 +21,7 @@
     <meta name="msapplication-config" content="none" />
     {% block extrahead %}
     {% endblock %}
-    {% url 'vs-catalog' as vs_catalog_url %}
-    {% if vs_catalog_url %}
     <link id="style" rel="stylesheet" href="{% static 'bw-frontend/dist/index-dark.css' %}" data-forced-theme="yes">
-    {% elif request.user.profile.ui_theme_preference == 'l' %}
-    <link id="style" rel="stylesheet" href="{% static 'bw-frontend/dist/index.css' %}" data-forced-theme="yes">
-    {% elif request.user.profile.ui_theme_preference == 'd' %}
-    <link id="style" rel="stylesheet" href="{% static 'bw-frontend/dist/index-dark.css' %}" data-forced-theme="yes">
-    {% else %}
-    {% if system_prefers_dark_theme %}
-    <link id="style" rel="stylesheet" href="{% static 'bw-frontend/dist/index-dark.css' %}">
-    {% else %}
-    <link id="style" rel="stylesheet" href="{% static 'bw-frontend/dist/index.css' %}">
-    {% endif %}
-    {% endif %}
 <link rel="stylesheet" href="{% static 'vs-brand.css' %}">
 </head>
 <body>
@@ -66,7 +53,12 @@
         {% endblock %}
         {% include 'molecules/footer.html' %}
     </div>
-    {% bw_plausible_scripts %}
+    <template id="cookie-notice">
+        <div class="middle between">
+            <div class="padding-right-1">{% translate "We use cookies to keep Free VS Gospel working and remember your preferences." %} <a href="{% url 'cookies' %}">{% translate "Cookie details" %}</a></div>
+            <button type="button" id="cookieConsentButton" class="btn-primary">{% translate "Got it" %}</button>
+        </div>
+    </template>
     {% block map_scripts %}{% bw_maps_js_scripts %}{% endblock %}
     <script>
         {% if request.user.is_authenticated %}

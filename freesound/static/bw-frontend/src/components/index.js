@@ -13,7 +13,6 @@ import './navbar';
 import './player';
 import './scrollSpy';
 import './toast';
-import './uiThemeDetector';
 
 import { initializeStuffInContainer } from '../utils/initHelper';
 initializeStuffInContainer(document, true, true);

@@ -82,11 +82,6 @@
                             </li>
                             {% endif %}
                             <li class="bw-nav__action dropdown-item">
-                                <a class="bw-link--black" href="{% url "forums-search" %}?f=post_author:%22{{ user.username }}%22">
-                                    {% translate "All forum posts (" %}{{ user.profile.num_posts }})
-                                </a>
-                            </li>
-                            <li class="bw-nav__action dropdown-item">
                                 <a class="bw-link--black" data-toggle="modal-default" data-modal-content-url="{% url "comments-by-user" user.username %}?ajax=1" data-modal-activation-param="comments_by" href="javascript:void(0);" title="See all sound comments by {{ user.username }}">
                                     {% translate "All comments (" %}{{ user.profile.num_comments }})
                                 </a>
@@ -173,9 +168,6 @@
                                 </div>
                             {% endfor %}
                         </div>
-                        <div class="v-spacing-top-4 text-center">
-                            <a class="no-hover btn-primary" href="{{ user.profile.get_user_sounds_in_search_url }}">{% translate "See all sounds by" %} {{ user.username }}</a>
-                        </div>
                     {% else %}
                         <div class="text-center">
                             <h5>{% translate "No sounds... &#128543" %}</h5>
@@ -221,7 +213,7 @@
                 <section class="v-spacing-top-4 v-spacing-4">
                     <h5 class="padding-bottom-3">{% translate "Most used tags" %}</h5>
                     {% for tag in tags|add_sizes:"count:0.1:1.0" %}
-                        {% bw_tag tag.name size=1 class_name='' url=tag.browse_url weight=tag.size %}
+                        {% bw_tag tag.name size=1 class_name='' weight=tag.size %}
                     {% endfor %}
                 </section>
                 {% endif %}

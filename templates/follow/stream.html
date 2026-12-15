@@ -46,7 +46,7 @@
             </div>
         {% else %}
             <div class="v-spacing-top-2">
-            {% for user, sound_objs, more_url_params, more_count, new_count in users_sounds %}
+            {% for user, sound_objs, more_count, new_count in users_sounds %}
                 <h5 class="text-grey v-spacing-top-3 v-spacing-2">{% translate "From user \"" %}{{ user.username }}"</h5>
                 <a id="{{ user }}" ></a>
                 <div>    
@@ -62,7 +62,7 @@
                 </div>
                 {% if more_count > 0 %}
                 <div class="center v-spacing-4">
-                    <a class="btn-inverse no-hover" href="{% url "sounds-search" %}?f={{ more_url_params.0 }}&s={{ more_url_params.1 }}">{% translate "See all" %} {{ new_count }} {% translate "sounds" %}</a>
+                    <a class="btn-inverse no-hover" href="{% url "account" user %}">{% translate "User profile" %}</a>
                 </div>
                 {% endif %}
             {% endfor %}
@@ -79,7 +79,7 @@
             </div>
         {% else %}
             <div class="v-spacing-top-2">
-            {% for tags, sound_objs, more_url_params, more_count, new_count in tags_sounds %}
+            {% for tags, sound_objs, new_count in tags_sounds %}
                 <h5 class="text-grey v-spacing-top-3 v-spacing-2">{% translate "From tag" %}{{ tags|pluralize }} "{{ tags|join:", " }}"</h5>
                 <a id="{{ tags|join:"/" }}"></a>
                 <div>
@@ -90,11 +90,6 @@
                             {% display_sound_small sound_obj %}
                         </div>
                     {% endfor %}
-                </div>
-                {% endif %}
-                {% if more_count > 0 %}
-                <div class="center v-spacing-4">
-                    <a class="btn-inverse no-hover" href="{% url "sounds-search" %}?f={{ more_url_params.0 }}&s={{ more_url_params.1 }}">{% translate "See all" %} {{ new_count }} {% translate "sounds" %}</a>
                 </div>
                 {% endif %}
                 </div>

@@ -24,7 +24,6 @@ from django.conf import settings
 from django.utils import timezone
 
 from accounts.forms import FsAuthenticationForm, ProblemsLoggingInForm
-from forum.models import Post
 from messages.models import Message
 from tickets.views import new_sound_tickets_count
 
@@ -53,13 +52,10 @@ def context_extra(request):
         new_tickets_count = -1  # Initially set to -1 (to distinguish later users that can not moderate)
         num_pending_sounds = 0
         num_messages = 0
-        new_posts_pending_moderation = 0
 
         if request.user.is_authenticated:
             if request.user.has_perm("tickets.can_moderate"):
                 new_tickets_count = new_sound_tickets_count()
-            if request.user.has_perm("forum.can_moderate_forum"):
-                new_posts_pending_moderation = Post.objects.filter(moderation_state="NM").count()
             num_pending_sounds = request.user.profile.num_sounds_pending_moderation()
             num_messages = Message.objects.filter(
                 user_to=request.user, is_archived=False, is_sent=False, is_read=False
@@ -78,15 +74,12 @@ def context_extra(request):
         tvars.update(
             {
                 "new_tickets_count": new_tickets_count,
-                "new_posts_pending_moderation": new_posts_pending_moderation,
                 "num_pending_sounds": num_pending_sounds,
                 "num_messages": num_messages,
                 "load_anniversary_content": load_anniversary_content,
                 "next_path": request.GET.get("next", request.get_full_path()),
                 "login_form": FsAuthenticationForm(),
                 "problems_logging_in_form": ProblemsLoggingInForm(),
-                "system_prefers_dark_theme": request.COOKIES.get("systemPrefersDarkTheme", "no")
-                == "yes",  # Determine the user's system preference for dark/light theme (for non authenticated users, always use light theme)
                 "enable_collections": settings.ENABLE_COLLECTIONS,
             }
         )

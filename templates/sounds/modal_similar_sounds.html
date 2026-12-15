@@ -34,9 +34,6 @@
                     <div>
                         {% bw_paginator page request %}
                     </div>
-                    <div>
-                        <a href="{% url 'sounds-search' %}?st={{ sound.id }}&ss={{ similarity_space }}" class="btn-primary">{% translate "See more results..." %}</a>
-                    </div>
                 </div>
             {% else %}
                 <div class="text-center">

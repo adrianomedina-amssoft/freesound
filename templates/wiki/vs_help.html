@@ -1,0 +1,27 @@
+{% extends "simple_page.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Help" %}{% endblock %}
+{% block page-title %}{% translate "Help" %}{% endblock %}
+{% block page-content %}
+<section id="about-freesound" class="v-spacing-5">
+    <h2>{% translate "About" %} {% include "molecules/site_brand.html" with brand_output="name" %}</h2>
+    <p>{% translate "Free VS Gospel lets you preview songs and listen to individual instruments before downloading the tracks." %}</p>
+</section>
+<section class="v-spacing-5">
+    <h2>{% translate "Search by song or artist" %}</h2>
+    <p>{% translate "Enter a title or an artist in the catalog. Press play on a song to hear the mix." %}</p>
+</section>
+<section class="v-spacing-5">
+    <h2>{% translate "Open tracks" %}</h2>
+    <p>{% translate "Select a point on the waveform to jump there. Mute silences a track and Solo lets you hear it on its own." %}</p>
+</section>
+<section class="v-spacing-5">
+    <h2>{% translate "Download full VS" %}</h2>
+    <p>{% translate "Log in and choose Download on the song page. The ZIP includes all tracks, even those muted in the preview." %}</p>
+</section>
+<a class="btn-primary no-hover" href="{% url 'vs-catalog' %}">{% translate "Back to catalog" %}</a>
+{% if perms.wiki.change_page %}
+    <a class="btn-secondary no-hover" href="{% url 'wiki-page-edit' name %}">{% translate "Edit this page" %}</a>
+{% endif %}
+{% endblock %}

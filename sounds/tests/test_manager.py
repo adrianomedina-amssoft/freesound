@@ -175,8 +175,8 @@ def test_pack_aggregate_data_uses_all_public_sounds(populated_pack, other_popula
     ]
     assert first_pack.license_summary_name_and_id == ("Various licenses", None)
     assert first_pack.pack_tags == [
-        {"name": "field_recordist", "count": 4, "browse_url": first_pack.browse_pack_tag_url("field_recordist")},
-        {"name": "old-only", "count": 1, "browse_url": first_pack.browse_pack_tag_url("old-only")},
+        {"name": "field_recordist", "count": 4},
+        {"name": "old-only", "count": 1},
     ]
     assert first_pack.num_ratings_precomputed == 2
     assert first_pack.avg_rating_precomputed == pytest.approx(7.0)
@@ -188,8 +188,8 @@ def test_pack_aggregate_data_uses_all_public_sounds(populated_pack, other_popula
     assert second_pack.licenses_data_precomputed == [{"id": cc0.id, "name": cc0.name}]
     assert second_pack.license_summary_name_and_id == (cc0.name, cc0.id)
     assert second_pack.pack_tags == [
-        {"name": "synth_player", "count": 4, "browse_url": second_pack.browse_pack_tag_url("synth_player")},
-        {"name": "tone", "count": 2, "browse_url": second_pack.browse_pack_tag_url("tone")},
+        {"name": "synth_player", "count": 4},
+        {"name": "tone", "count": 2},
     ]
     assert second_pack.num_ratings_precomputed == 1
     assert second_pack.avg_rating_precomputed == pytest.approx(8.0)

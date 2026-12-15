@@ -19,7 +19,6 @@
 #
 
 import datetime
-from unittest import mock
 
 import pytest
 from django.contrib.auth.models import Permission, User
@@ -32,8 +31,7 @@ from django.utils.html import escape
 from accounts.models import OldUsername
 from geotags.models import GeoTag
 from sounds.models import Download, Pack, PackDownload, SoundOfTheDay
-from utils.pagination import PreSlicedCountProvidedPaginator
-from utils.test_helpers import create_fake_perform_search_engine_query_results_tags_mode, create_user_and_sounds
+from utils.test_helpers import create_user_and_sounds
 
 
 @pytest.mark.django_db
@@ -139,13 +137,13 @@ class SimpleUserTest(TestCase):
         resp = self.client.get(reverse("packs-for-user", kwargs={"username": self.user.username}))
         self.assertEqual(resp.status_code, 302)
         resp_url = resp["Location"]
-        self.assertTrue(reverse("sounds-search") in resp_url and self.user.username in resp_url)
+        self.assertEqual(resp_url, self.user.profile.get_absolute_url())
 
         # Sounds for user
         resp = self.client.get(reverse("sounds-for-user", kwargs={"username": self.user.username}))
         self.assertEqual(resp.status_code, 302)
         resp_url = resp["Location"]
-        self.assertTrue(reverse("sounds-search") in resp_url and self.user.username in resp_url)
+        self.assertEqual(resp_url, self.user.profile.get_absolute_url())
 
         self.client.force_login(self.user)
 
@@ -288,11 +286,7 @@ class SimpleUserTest(TestCase):
         self.assertEqual(resp.status_code, 404)
 
     def test_sounds_response(self):
-        # 302 response on sounds page access (since BW, there is a redirect to the search page)
-        resp = self.client.get(reverse("sounds"))
-        self.assertEqual(resp.status_code, 302)
-        resp_url = resp["Location"]
-        self.assertTrue(reverse("sounds-search") in resp_url)
+        self.assertRedirects(self.client.get(reverse("sounds")), "/", status_code=301, fetch_redirect_response=False)
 
         # Test other sound related views. Nota that since BW many of these will include redirects
         user = self.sound.user
@@ -330,24 +324,8 @@ class SimpleUserTest(TestCase):
         )
         self.assertEqual(resp.status_code, 200)
 
-    @mock.patch("search.views.perform_search_engine_query")
-    def test_tags_response(self, perform_search_engine_query):
-        results = create_fake_perform_search_engine_query_results_tags_mode()
-        paginator = PreSlicedCountProvidedPaginator(results.docs, 15, results.num_found)
-        perform_search_engine_query.return_value = (results, paginator)
-
-        # 200 response on tags page access
-        resp = self.client.get(reverse("tags", args=["foley"]), follow=True)
-        perform_search_engine_query.assert_called()
-        self.assertEqual(resp.status_code, 200)
-        self.assertTrue(resp.context["sqp"].tags_mode_active())
-
     def test_packs_response(self):
-        # 302 response (note that since BW, there will be a redirect to the search page in between)
-        resp = self.client.get(reverse("packs"))
-        self.assertEqual(resp.status_code, 302)
-        resp_url = resp["Location"]
-        self.assertTrue(reverse("sounds-search") in resp_url)
+        self.assertRedirects(self.client.get(reverse("packs")), "/", status_code=301, fetch_redirect_response=False)
 
     def test_contact_response(self):
         # 200 response on contact page access
@@ -355,9 +333,7 @@ class SimpleUserTest(TestCase):
         self.assertEqual(resp.status_code, 200)
 
     def test_sound_search_response(self):
-        # 200 response on sound search page access
-        resp = self.client.get(reverse("sounds-search"))
-        self.assertEqual(resp.status_code, 200)
+        self.assertRedirects(self.client.get(reverse("sounds-search")), "/", status_code=301, fetch_redirect_response=False)
 
     def test_geotags_embed_response(self):
         # 200 response on geotag box iframe
@@ -380,8 +356,7 @@ class SimpleUserTest(TestCase):
         # Login user with moderation permissions
         user = User.objects.create_user("anothertestuser")
         p = Permission.objects.get_by_natural_key("can_moderate", "tickets", "ticket")
-        p2 = Permission.objects.get_by_natural_key("can_moderate_forum", "forum", "post")
-        user.user_permissions.add(p, p2)
+        user.user_permissions.add(p)
         self.client.force_login(user)
 
         # 200 response on TOS acceptance page
@@ -441,10 +416,6 @@ class SimpleUserTest(TestCase):
         # 200 response on wiki page
         resp = self.client.get(reverse("wiki"))
         self.assertEqual(resp.status_code, 302)
-
-        # 200 response on forums moderation page
-        resp = self.client.get(reverse("forums-moderate"))
-        self.assertEqual(resp.status_code, 200)
 
     def test_username_check(self):
         username = "test_user_new"

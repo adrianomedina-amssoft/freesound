@@ -27,7 +27,7 @@ from django.db.models import Count, Sum
 from django.utils import timezone
 
 import comments.models
-import donations.views
+import donations.models
 import forum.models
 import ratings.models
 import sounds.views

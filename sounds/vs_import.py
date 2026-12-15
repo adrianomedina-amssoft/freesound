@@ -56,10 +56,7 @@ def storage_mode():
 
 
 def can_import(user):
-    mode = storage_mode()
-    if not mode or not settings.UPLOAD_AND_DESCRIPTION_ENABLED or not user.has_perm("sounds.add_pack"):
-        return False
-    return mode == "local" or user.get_username() == getattr(settings, "VS_IMPORT_PILOT_USER", None)
+    return bool(storage_mode() and settings.UPLOAD_AND_DESCRIPTION_ENABLED and user.has_perm("sounds.add_pack"))
 
 
 def work_root():
@@ -407,7 +404,7 @@ def dispatch_previews(job):
         VSImport.objects.filter(pk=job.pk).update(dispatched=index)
 
 
-def close_job(job, state, error=""):
+def close_job(job, state, error="", *, hashes=None):
     job.state = state
     job.error = error
     job.save(update_fields=["state", "error", "updated"])
@@ -420,6 +417,20 @@ def close_job(job, state, error=""):
             dispatch_previews(job)
         except OperationalError:
             logger.warning("VS import %s has deferred previews", job.pk, exc_info=True)
+
+        from sounds.vs_tonality import analysis_inputs, detect
+
+        paths = {path.name: path for path in pending_tracks(job)}
+        if paths and len(paths) == len(job.tracks):
+            try:
+                # Recovery after an interrupted move has no in-memory extraction hashes.
+                if hashes is None:
+                    hashes = {name: vs_r2.checksum(path) for name, path in paths.items()}
+                inputs = analysis_inputs((name, path.stem, hashes[name]) for name, path in paths.items())
+                analysis = detect(paths, *inputs)
+                VSImport.objects.filter(pk=job.pk).update(key_analysis=analysis)
+            except OSError:
+                logger.warning("VS import %s will retry tonal analysis at publication", job.pk)
 
 
 def moved_to_description(job):
@@ -451,6 +462,7 @@ def run_import(job_id):
             return
 
         target = destination(job)
+        hashes = None
         failure = ""
         try:
             work = work_path(job)
@@ -465,7 +477,7 @@ def run_import(job_id):
                 stage_archive(job, archive)
                 tracks_dir = scratch / "tracks"
                 tracks_dir.mkdir()
-                job.tracks, job.notes = extract_archive(archive, tracks_dir)
+                job.tracks, job.notes, hashes = extract_archive(archive, tracks_dir)
                 job.save(update_fields=["tracks", "notes"])
                 target.parent.mkdir(parents=True, exist_ok=True)
                 tracks_dir.replace(target)
@@ -483,7 +495,7 @@ def run_import(job_id):
             logger.warning("VS import %s could not be read or written", job.pk, exc_info=True)
             failure = "storage"
         if not failure or moved_to_description(job):
-            close_job(job, "ready")
+            close_job(job, "ready", hashes=hashes)
         else:
             close_job(job, "failed", failure)
 

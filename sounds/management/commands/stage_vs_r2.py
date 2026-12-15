@@ -5,6 +5,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from sounds import vs_waves
+from sounds.vs_tonality import update_pack_key
 from sounds.models import Pack, Sound
 from sounds.multitrack import local_waves, manifest_for, preview_root, wave_directory
 from sounds.vs_covers import request_cover_after_commit
@@ -62,6 +63,7 @@ class Command(BaseCommand):
                 release["cover"] = active["cover"]
                 release["cover_source"] = active.get("cover_source", "")
                 release["cover_disabled"] = active.get("cover_disabled", False)
+            update_pack_key(pack, release["manifest"], None, release, adopting=sounds)
             activate_release(pack, release)
             request_cover_after_commit(pack)
             self.stdout.write(json.dumps({"reference": release["reference"], "activated": True}))
@@ -88,6 +90,7 @@ class Command(BaseCommand):
             manifest, files, sounds, upload=upload or activate, archive_identity=archive.stem, track_displays=displays,
         )
         if activate:
+            update_pack_key(pack, manifest, originals, release)
             activate_release(pack, release)
             request_cover_after_commit(pack)
         self.stdout.write(json.dumps({

@@ -23,10 +23,8 @@ import math
 from django import template
 from django.conf import settings
 from django.contrib.humanize.templatetags.humanize import intcomma
-from django.urls import reverse
 
 from follow.follow_utils import is_user_following_tag
-from general.templatetags.plausible import plausible_scripts
 from ratings.models import SoundRating
 from sounds.models import Pack
 from utils.pagination import build_paginator_template_context
@@ -43,12 +41,10 @@ def bw_icon(name, class_name=""):
 
 
 @register.inclusion_tag("atoms/tag.html")
-def bw_tag(tag_name, *, size=1, class_name="", url=None, weight=None):
+def bw_tag(tag_name, *, size=1, class_name="", weight=None):
     """
     Displays a BW tag with the given name
     """
-    if url is None:
-        url = reverse("tags", args=[tag_name])
     if weight is None:
         opacity_class = "opacity-050"
     else:
@@ -61,7 +57,6 @@ def bw_tag(tag_name, *, size=1, class_name="", url=None, weight=None):
         "size": size,
         "class_name": class_name,
         "line_height_class": line_height_class,
-        "url": url,
         "opacity_class": opacity_class,
     }
 
@@ -210,11 +205,6 @@ def user_following_tags(user, tags_slash):
         return is_user_following_tag(user, tags_slash)
     else:
         return False
-
-
-@register.inclusion_tag("molecules/plausible_scripts.html", takes_context=False)
-def bw_plausible_scripts():
-    return plausible_scripts()
 
 
 @register.filter

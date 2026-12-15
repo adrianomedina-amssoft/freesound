@@ -98,7 +98,7 @@
                 {% if tags %}
                     <div class="right wrap">
                     {% for tag in tags|slice:":5" %}
-                        {% bw_tag tag.name size=1 class_name='' url=tag.browse_url %}
+                        {% bw_tag tag.name size=1 class_name='' %}
                     {% endfor %}
                     </div>
                 {% endif %}
@@ -116,7 +116,7 @@
             </div>
             <div class="text-light-grey right padding-right-1">
                 <div title="{{ pack.num_sounds|bw_intcomma }} sound{{ pack.num_sounds|pluralize }}">
-                    <a href="{{ pack.get_pack_sounds_in_search_url }}" class="bw-link--grey-light">
+                    <a href="{{ pack.get_absolute_url }}" class="bw-link--grey-light">
                         <span class="bw-icon-wave"></span> {{ pack.num_sounds|formatnumber }}
                     </a>
                 </div>

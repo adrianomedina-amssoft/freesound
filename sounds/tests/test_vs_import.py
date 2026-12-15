@@ -13,10 +13,11 @@ from urllib.parse import parse_qs, urlsplit
 from zipfile import ZIP_DEFLATED, ZipFile
 
 import boto3
+import numpy as np
 from botocore.config import Config
 from botocore.exceptions import ClientError, ReadTimeoutError
 from botocore.response import StreamingBody
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Permission, User
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -49,7 +50,8 @@ class ArchiveTests(SimpleTestCase):
             source, output = root / "test.zip", root / "tracks"
             source.write_bytes(payload)
             output.mkdir()
-            tracks, notes = extract_archive(source, output)
+            tracks, notes, hashes = extract_archive(source, output)
+            self.assertEqual(hashes["Baixo.wav"], hashlib.sha256(audio).hexdigest())
             self.assertEqual((tracks, notes), (["Baixo.wav", "Teclado.wav"], "Créditos"))
             self.assertEqual((output / "Baixo.wav").read_bytes(), audio)
 
@@ -101,11 +103,11 @@ class ArchiveTests(SimpleTestCase):
             source, output = root / "test.zip", root / "tracks"
             source.write_bytes(payload)
             output.mkdir()
-            tracks, notes = extract_archive(source, output)
+            tracks, notes, _ = extract_archive(source, output)
             self.assertEqual((tracks, notes), (["Baixo.wav", "Teclado.wav"], ""))
 
 
-@override_settings(ROOT_URLCONF="deployment_urls", VS_IMPORT_STORAGE="local", VS_IMPORT_PILOT_USER="publisher",
+@override_settings(ROOT_URLCONF="deployment_urls", VS_IMPORT_STORAGE="local",
                    ALLOWED_AUDIOFILE_EXTENSIONS=["wav"], UPLOAD_AND_DESCRIPTION_ENABLED=True)
 class VSImportTests(TestCase):
     fixtures = ["licenses"]
@@ -142,17 +144,21 @@ class VSImportTests(TestCase):
 
     @override_settings(VS_IMPORT_STORAGE="r2")
     @patch("sounds.vs_r2.enabled", return_value=True)
-    def test_pilot_requires_publisher_permission_and_exact_account(self, enabled):
-        for pilot in [None, "", "other"]:
-            with override_settings(VS_IMPORT_PILOT_USER=pilot):
-                self.assertEqual(self.create_job(1000).status_code, 403)
-        data = self.create_job(1000).json()
-        self.assertEqual(data["state"], "uploading")
-        with override_settings(VS_IMPORT_PILOT_USER="other"):
-            self.assertEqual(self.post_json(data["url"], {"action": "part", "part": 1}).status_code, 403)
-        self.client.force_login(User.objects.create_user("other"))
-        with override_settings(VS_IMPORT_PILOT_USER="other"):
-            self.assertEqual(self.create_job(1000).status_code, 403)
+    def test_r2_publishers_are_isolated_and_permissions_rechecked(self, enabled):
+        first = self.create_job(1000).json()
+        other = User.objects.create_user("other")
+        self.client.force_login(other)
+        self.assertEqual(self.create_job(1000).status_code, 403)
+        other.user_permissions.add(Permission.objects.get(content_type__app_label="sounds", codename="add_pack"))
+        second = self.create_job(1000).json()
+        self.assertEqual(second["state"], "uploading")
+        self.assertEqual(self.client.get(self.start).json()["id"], second["id"])
+        self.assertEqual(self.client.get(first["url"]).status_code, 404)
+        for action in ("part", "resume", "complete", "cancel"):
+            self.assertEqual(self.post_json(first["url"], {"action": action}).status_code, 404)
+        other.user_permissions.clear()
+        self.assertEqual(self.client.get(second["url"]).status_code, 403)
+        self.assertEqual(self.post_json(second["url"], {"action": "part", "part": 1}).status_code, 403)
 
     @override_settings(VS_EXPORT_ENABLED=True)
     def test_import_queue_separate_from_exports(self):
@@ -324,6 +330,7 @@ class VSImportTests(TestCase):
         vs_import.run_import(data["id"])
         job = VSImport.objects.get(pk=data["id"])
         self.assertEqual((job.state, job.cleaned, job.dispatched), ("ready", True, 2))
+        self.assertEqual(job.key_analysis["confidence"], "low")
         self.assertFalse(vs_import.work_path(job).exists())
         with ZipFile(io.BytesIO(payload)) as source:
             for name in job.tracks:
@@ -341,6 +348,42 @@ class VSImportTests(TestCase):
         self.assertContains(pending_page, 'name="file2"')
         self.assertContains(pending_page, "Baixo.wav")
         self.assertContains(pending_page, "Teclado.wav")
+
+    @patch("sounds.vs_import.submit")
+    @patch("general.tasks.process_before_description.apply_async")
+    def test_upload_detects_key_and_reuses_only_matching_tracks(self, previews, submit):
+        from sounds.vs_tonality import update_pack_key
+
+        payload = io.BytesIO()
+        with ZipFile(payload, "w") as archive_file:
+            for name, frequencies in [("Piano.wav", [220, 277.18, 329.63]), ("Guia.wav", [261, 392])]:
+                stream = io.BytesIO()
+                with wave.open(stream, "wb") as output:
+                    output.setparams((1, 2, 8000, 0, "NONE", "not compressed"))
+                    time_axis = np.arange(40000) / 8000
+                    signal = sum(np.sin(2 * np.pi * time_axis * hz) for hz in frequencies)
+                    output.writeframes((signal * 8500).astype("<i2").tobytes())
+                archive_file.writestr(name, stream.getvalue())
+        body = payload.getvalue()
+        job = self.create_job(len(body), body).json()
+        url = reverse("vs-import-part", args=[job["id"], 1])
+        self.assertEqual(self.client.put(url, body, content_type="application/octet-stream").status_code, 200)
+        self.assertEqual(self.post_json(job["url"], {"action": "complete"}).json()["state"], "queued")
+        vs_import.run_import(job["id"])
+        saved = VSImport.objects.get(pk=job["id"])
+        self.assertEqual(saved.key_analysis["key"], "A:maj")
+        pack = Pack.objects.create(user=self.user, name="Music")
+        paths = dict(enumerate(vs_import.pending_tracks(saved)))
+        manifest = {"stems": [{"id": pk, "label": path.stem} for pk, path in paths.items()]}
+        with patch("sounds.vs_tonality.chroma") as decode:
+            update_pack_key(pack, manifest, paths)
+            decode.assert_not_called()
+        pack.refresh_from_db()
+        self.assertEqual(pack.vs_original_key, "A:maj")
+        for stem in manifest["stems"]:
+            stem["label"] = "Guia"
+        update_pack_key(pack, manifest, paths)
+        self.assertEqual(pack.vs_original_key, "")
 
     @patch("sounds.vs_import.submit")
     def test_renamed_identical_tracks_leave_no_pending_files(self, submit):
@@ -442,10 +485,12 @@ class VSImportTests(TestCase):
         query.update(state="processing", updated=stale, attempts=2, expires=stale, tracks=["Baixo.wav"])
         path = vs_import.destination(query.get())
         path.mkdir(parents=True)
-        (path / "Baixo.wav").write_bytes(b"validated before the interruption")
+        _, audio = archive()
+        (path / "Baixo.wav").write_bytes(audio)
         vs_import.clean_imports()
         self.assertEqual(query.get().state, "ready")
         self.assertTrue((path / "Baixo.wav").is_file())
+        self.assertEqual(query.get().key_analysis["confidence"], "low")
         self.assertTrue(previews.called)
 
     @patch("sounds.vs_import.submit")

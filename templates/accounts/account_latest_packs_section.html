@@ -7,9 +7,6 @@
             </div>
         {% endfor %}
     </div>
-    <div class="v-spacing-top-4 text-center">
-        <a class="no-hover" href="{{ user.profile.get_user_packs_in_search_url }}"><button class="btn-primary">{% translate "See all packs by" %} {{ user.username }}</button></a>
-    </div>
 {% else %}
     <div class="text-center">
         <h5>{% translate "No packs... &#128543" %}</h5>

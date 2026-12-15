@@ -1,24 +1,25 @@
-.footer-logo-container {
-  max-width: 450px;
-
-  img {
-    object-fit: cover;
-  }
-}
-
-.bw-footer .bw-link--grey {
-  @include active {
-    color: $navy-grey;
-  }
-}
-
 .bw-footer {
   color: $navy-grey;
   background-color: $color-footer;
+  padding: 24px 16px calc(24px + var(--toast-height, 0px));
 }
 
 .bw-footer-links {
-  @include md-and-above {
-    justify-content: space-between;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0 18px;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+
+    &:hover, &:focus-visible, &[aria-current] {
+      color: $black;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
   }
 }

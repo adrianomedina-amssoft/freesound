@@ -7,6 +7,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.contrib import messages
 from django.contrib.sites.models import Site
 from django.contrib.auth.decorators import login_required
@@ -447,6 +448,37 @@ def interact(request, pack_id):
     else:
         raise Http404
     return HttpResponseRedirect(detail_url(pack, anchor))
+
+
+@require_safe
+def retired_page(request):
+    return HttpResponsePermanentRedirect(reverse("vs-catalog"))
+
+
+@require_safe
+def legacy_search(request):
+    """Keep bookmarks useful without running a sound search or forwarding Solr parameters."""
+    query = request.GET.get("q", "").strip()[:120]
+    target = reverse("front-page")
+    if query:
+        target += "?" + urlencode({"q": query})
+    else:
+        field, _, value = request.GET.get("f", "").partition(":")
+        value = value.removeprefix('"').removesuffix('"')
+        if field == "username" and re.fullmatch(r"[\w.@+-]{1,150}", value):
+            if get_user_model().objects.filter(username=value, is_active=True).exists():
+                target = reverse("account", args=[value])
+        elif field in ("pack_grouping", "collection") and (match := re.fullmatch(r'([0-9]{1,10})(?:_(?:[^"\\]|\\.)*)?', value)):
+            pk = int(match[1])
+            if field == "collection":
+                obj = Collection.objects.filter(pk=pk, public=True).first()
+                if obj:
+                    target = obj.get_absolute_url()
+            else:
+                pack = Pack.objects.select_related("user", "vs_artist").filter(pk=pk, is_deleted=False).first()
+                if pack and Sound.public.filter(pack=pack).exists():
+                    target = detail_url(pack) if manifest_for(pack) else pack.get_absolute_url()
+    return HttpResponsePermanentRedirect(target)
 
 
 @require_safe

@@ -249,9 +249,6 @@ EMAIL_SUBJECT_ACTIVATION_LINK = gettext_noop("Your activation link")
 EMAIL_SUBJECT_USERNAME_REMINDER = "Username reminder"
 EMAIL_SUBJECT_EMAIL_CHANGED = "Email address changed"
 EMAIL_SUBJECT_USER_SPAM_REPORT = "Spam/offensive report for user"
-EMAIL_SUBJECT_DONATION_THANK_YOU = "Thanks for your donation!"
-EMAIL_SUBJECT_DONATION_REMINDER = "Thanks for contributing to Freesound"
-EMAIL_SUBJECT_DONATION_REQUEST = "Have you considered making a donation?"
 EMAIL_SUBJECT_STREAM_EMAILS = "New sounds from users and tags you are following"
 EMAIL_SUBJECT_TOPIC_REPLY = "Topic reply notification"
 EMAIL_SUBJECT_PRIVATE_MESSAGE = "You have a private message"
@@ -312,7 +309,6 @@ MAX_TICKETS_IN_MODERATION_ASSIGNED_PAGE = 60
 SOUNDS_PER_DESCRIBE_ROUND = 10
 SOUNDS_PENDING_MODERATION_PER_PAGE = 9
 MAX_UNMODERATED_SOUNDS_IN_HOME_PAGE = 5
-DONATIONS_PER_PAGE = 40
 FOLLOW_ITEMS_PER_PAGE = 5
 MESSAGES_PER_PAGE = 10
 BOOKMARKS_PER_PAGE = 12
@@ -324,10 +320,6 @@ NUM_SIMILAR_SOUNDS_PAGES = 1  # In the modal we only show one page, full results
 # Sleep time in milliseconds between stream email queries to the search engine
 # This is to avoid overwhelming the search engine if many emails are being sent at the same time
 STREAM_EMAIL_SEARCH_ENGINE_SLEEP_BETWEEN_QUERIES = 0.2  # in seconds
-
-# Weights using to compute charts
-BW_CHARTS_ACTIVE_USERS_WEIGHTS = {"upload": 1, "post": 0.8, "comment": 0.05}
-CHARTS_DATA_CACHE_KEY = "bw-charts-data"
 
 # User profile page cache key templates
 USER_STATS_CACHE_KEY = "user_stats_{}"
@@ -512,25 +504,6 @@ MIRROR_ANALYSIS = None  # list of locations to mirror contents of SOUNDS_PATH, s
 MIRROR_AVATARS = None  # list of locations to mirror contents of AVATARS_PATH, set to None to turn off
 MIRROR_UPLOADS = None  # list of locations to mirror contents of MIRROR_UPLOADS, set to None to turn off
 LOG_START_AND_END_COPYING_FILES = True
-
-
-# -------------------------------------------------------------------------------
-# Donations
-
-DONATION_AMOUNT_REQUEST_PARAM = "dda"
-
-# Stripe
-STRIPE_PUBLIC_KEY = "pk_test_4w86cbKHcPs2G2kDqNdKd5u2"
-STRIPE_PRIVATE_KEY = "sk_test_D4u7pcSnUSXtY4GAwDMmSFVZ"
-STRIPE_WEBHOOK_SECRET = ""
-
-# Paypal
-PAYPAL_EMAIL = "fs@freesound.org"
-PAYPAL_VALIDATION_URL = ""
-PAYPAL_PAYMENTS_API_URL = ""
-PAYPAL_PASSWORD = ""
-PAYPAL_USERNAME = ""
-PAYPAL_SIGNATURE = ""
 
 
 # -------------------------------------------------------------------------------
@@ -928,7 +901,6 @@ TEMPLATES = [
 
 # -------------------------------------------------------------------------------
 # Analytics
-PLAUSIBLE_AGGREGATE_PAGEVIEWS = True
 
 # -------------------------------------------------------------------------------
 # Rabbit MQ

@@ -39,11 +39,6 @@
                     <a class="bw-link--black" href="{% url 'tickets-moderation-home' %}">{% translate "Moderation" %} {% if new_tickets_count %}<span class="text-red">({{ new_tickets_count }} {% translate "new)" %}</span>{% endif %}</a>
                 </li>
                 {% endif %}
-                {% if perms.forum.can_moderate_forum %}
-                    <li class="bw-nav__action dropdown-item">
-                        <a class="bw-link--black" href="{% url 'forums-moderate' %}">{% translate "Moderate forum" %} {% if new_posts_pending_moderation %}<span class="text-red">({{ new_posts_pending_moderation }})</span>{% endif %}</a>
-                    </li>
-                {% endif %}
                 {% if request.user.is_staff %}
                     <li class="bw-nav__action dropdown-item">
                         <a class="bw-link--black" href="{% url 'monitor-stats' %}">{% translate "Monitor" %}</a>
@@ -60,9 +55,6 @@
                     </form>
                 </li>
             </ul>
-        </li>
-        <li class="bw-nav__action d-none d-lg-flex">
-            <a class="btn-secondary no-hover" href="{% url 'donate' %}" role="menuitem">{% translate "Donate" %}</a>
         </li>
         <li class="bw-nav__action d-none d-lg-flex">
             <a class="btn-primary no-hover" href="{% url 'accounts-upload' %}" role="menuitem">{% translate "Upload sounds" %}</a>

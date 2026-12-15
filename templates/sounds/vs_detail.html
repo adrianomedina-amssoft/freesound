@@ -46,7 +46,7 @@
             {% if pack.description %}<p>{{ pack.description|striptags }}</p>{% endif %}
             <div class="v-spacing-2">
                 {% for tag in pack.get_pack_tags_bw %}
-                    {% bw_tag tag.name size=1 class_name='' url=tag.browse_url weight=tag.size %}
+                    {% bw_tag tag.name size=1 class_name='' weight=tag.size %}
                 {% endfor %}
             </div>
             <dl class="vs-facts v-spacing-3">

@@ -99,31 +99,6 @@ def load_collection_and_check_visibility(view_func):
     return _wrapped_view
 
 
-def collections(request):
-    sort = request.GET.get("sort", PUBLIC_COLLECTIONS_DEFAULT_SORT)
-    if sort not in PUBLIC_COLLECTIONS_SORT_OPTIONS:
-        sort = PUBLIC_COLLECTIONS_DEFAULT_SORT
-    search = request.GET.get("q", "").strip()
-
-    ordering = PUBLIC_COLLECTIONS_SORT_OPTIONS[sort]["ordering"]
-    public_collections = Collection.objects.filter(public=True)
-    if search:
-        public_collections = public_collections.filter(name__icontains=search)
-    public_collection_ids = list(public_collections.order_by(*ordering).values_list("id", flat=True))
-    pagination = paginate(request, public_collection_ids, settings.COLLECTIONS_PER_PAGE)
-    page_collection_ids = list(pagination["page"])
-    page_collections = Collection.objects.ordered_ids(page_collection_ids)
-
-    tvars = {
-        "collections": page_collections,
-        "sort_options": PUBLIC_COLLECTIONS_SORT_OPTIONS,
-        "current_sort": sort,
-        "current_search": search,
-    }
-    tvars.update(pagination)
-    return render(request, "collections/collections.html", tvars)
-
-
 @login_required
 def collections_for_user(request):
     user = request.user

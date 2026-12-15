@@ -18,14 +18,33 @@
 #     See AUTHORS file.
 #
 
+from functools import wraps
+
+from django.shortcuts import redirect
 from django.urls import path
 from django.views.generic import RedirectView
 
 import wiki.views as wiki
+from sounds.multitrack import retired_page
+
+
+def active_page(view):
+    """Use the same case-insensitive names as the wiki database lookup."""
+    @wraps(view)
+    def wrapped(request, name):
+        policy = {"tos_web": "terms", "privacy": "privacy", "cookies_policy": "cookies"}.get(name.casefold())
+        if policy:
+            return redirect(policy, permanent=True)
+        if name.partition("/")[0].casefold() in {"developers", "tshirt"}:
+            return retired_page(request)
+        return view(request, name)
+
+    return wrapped
+
 
 urlpatterns = [
     path("", RedirectView.as_view(url="/help/main/"), name="wiki"),
-    path("<multitags:name>/history/", wiki.history, name="wiki-page-history"),
-    path("<multitags:name>/edit/", wiki.editpage, name="wiki-page-edit"),
-    path("<multitags:name>/", wiki.page, name="wiki-page"),
+    path("<multitags:name>/history/", active_page(wiki.history), name="wiki-page-history"),
+    path("<multitags:name>/edit/", active_page(wiki.editpage), name="wiki-page-edit"),
+    path("<multitags:name>/", active_page(wiki.page), name="wiki-page"),
 ]

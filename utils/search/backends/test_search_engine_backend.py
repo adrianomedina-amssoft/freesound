@@ -31,8 +31,8 @@ import logging
 import os
 import random
 import time
-import urllib.parse
 from datetime import timedelta
+from unittest.mock import patch
 
 import pytest
 from django.conf import settings
@@ -1345,7 +1345,7 @@ def test_remove_sounds(search_engine_sounds_backend, test_sounds):
 @pytest.mark.search_engine
 @pytest.mark.sounds
 @pytest.mark.django_db
-def test_follow_utils_get_stream_sounds(search_engine_sounds_backend, output_file_handle, test_sounds):
+def test_follow_utils_get_stream_sounds(search_engine_sounds_backend):
     users = User.objects.all()
     test_user = users[0]
 
@@ -1364,12 +1364,17 @@ def test_follow_utils_get_stream_sounds(search_engine_sounds_backend, output_fil
     date_to = datetime.datetime(2005, 3, 31, tzinfo=datetime.timezone.utc)
     time_lapse = follow_utils.build_time_lapse(date_from, date_to)
 
-    users_sounds, tags_sounds = follow_utils.get_stream_sounds(
-        test_user, time_lapse, num_results_per_group=3, search_engine_backend=search_engine_sounds_backend
-    )
+    with patch.object(
+        search_engine_sounds_backend, "search_sounds", wraps=search_engine_sounds_backend.search_sounds
+    ) as search:
+        users_sounds, tags_sounds = follow_utils.get_stream_sounds(
+            test_user, time_lapse, num_results_per_group=3, search_engine_backend=search_engine_sounds_backend
+        )
+    for call in search.call_args_list:
+        assert call.kwargs["sort"] == settings.SEARCH_SOUNDS_SORT_OPTION_DATE_NEW_FIRST
     assert len(users_sounds) == 2, "Should have sounds from 2 followed users"
 
-    user_following, sound_objects, more_url_params, more_count, new_count = users_sounds[0]
+    user_following, sound_objects, more_count, new_count = users_sounds[0]
 
     # We can't be sure which order solr will return this in, but we know it's one of these two
     assert user_following in [user_to_follow_1, user_to_follow_2]
@@ -1377,10 +1382,10 @@ def test_follow_utils_get_stream_sounds(search_engine_sounds_backend, output_fil
     for sound in sound_objects:
         assert sound.user == user_following
 
-    assert len(more_url_params) == 2, "more_url_params should have 2 elements"
-    decoded_filter = urllib.parse.unquote(more_url_params[0])
-    assert f'username:"{user_following.username}"' in decoded_filter, "Filter should contain the followed username"
-    assert "created:" in decoded_filter, "Filter should contain created date filter"
+    assert any(
+        f'username:"{user_following.username}" created:' in call.kwargs["query_filter"]
+        for call in search.call_args_list
+    )
 
     # Check counts
     assert more_count >= 0, "more_count should be non-negative"
@@ -1389,8 +1394,8 @@ def test_follow_utils_get_stream_sounds(search_engine_sounds_backend, output_fil
     # We expect sounds with "voice" tag (5 sounds) and "conversation" tag (1 sound)
     assert len(tags_sounds) == 2, "Should have sounds from 2 followed tag queries"
 
-    tags, sound_objects, more_url_params, more_count, new_count = tags_sounds[0]
-    tags1, _, _, _, _ = tags_sounds[1]
+    tags, sound_objects, new_count = tags_sounds[0]
+    tags1, _, _ = tags_sounds[1]
 
     assert (tags == ["voice"] and tags1 == ["conversation"]) or (tags == ["conversation"] and tags1 == ["voice"]), (
         "Unexpected tags"
@@ -1402,16 +1407,12 @@ def test_follow_utils_get_stream_sounds(search_engine_sounds_backend, output_fil
         sound_tags = [tag.name for tag in sound.tags.all()]
         assert expected_tag in sound_tags, f"Sound {sound.id} should have '{expected_tag}' tag"
 
-    assert len(more_url_params) == 2, "more_url_params should have 2 elements"
-    decoded_filter = urllib.parse.unquote(more_url_params[0])
     for tag in tags:
-        assert f"tag:{tag}" in decoded_filter, f"Filter should contain tag:{tag}"
-    assert "created:" in decoded_filter, "Filter should contain created date filter"
-
-    decoded_sort = urllib.parse.unquote(more_url_params[1])
-    assert decoded_sort == settings.SEARCH_SOUNDS_SORT_OPTION_DATE_NEW_FIRST, "Sort should be date newest first"
-
-    assert more_count >= 0, "more_count should be non-negative"
+        assert any(
+            f"tag:{tag}" in call.kwargs["query_filter"] and "created:" in call.kwargs["query_filter"]
+            for call in search.call_args_list
+        )
+    assert new_count >= len(sound_objects)
     assert len(sound_objects) <= 3, "Should not return more than num_results_per_group sounds"
 
     # No sounds in this range

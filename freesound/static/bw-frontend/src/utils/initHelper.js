@@ -7,7 +7,6 @@ import { makeCollapsableBlocks } from '../components/collapsableBlock.js';
 import { makeDropdowns } from '../components/dropdown.js';
 import { addExplicitSoundWarnings } from '../components/explicit.js';
 import { bindFlagUserButtons } from '../components/flagging.js';
-import { bindFollowTagsButtons } from '../components/followUnfollowTags.js';
 import { bindDisableOnSubmitForms } from '../components/formDisableOnSubmit.js';
 import { bindDoNotSubmitOnEnterForms } from '../components/formDoNotSubmitOnEnter.js';
 import { addSearchIconToInputs } from '../components/input.js';
@@ -56,7 +55,6 @@ const initializeStuffInContainer = (container, bindModals, activateModals) => {
   bindDoNotSubmitOnEnterForms(container);
   bindDisableOnSubmitForms(container);
   bindFlagUserButtons(container);
-  bindFollowTagsButtons(container);
   prepareAsyncSections(container);
 
   // Feedback experiments: place and bind the boxes in the container (each is bound once)

@@ -48,17 +48,4 @@
             {% endif %}
         </div>
     </div>
-{% elif size == 'top_donor' %}
-    <div class="middle center">
-        <div class="h-spacing-2">
-            {% bw_user_avatar user.profile.locations.avatar.M.url user.username size=36 %}
-        </div>
-        <div class="text-left">
-            <a href="{% url 'account' user.username %}">{{ user.username }}</a>
-            <br />
-            <div class="text-light-grey">
-                {{ donated_amount}}
-            </div>
-        </div>
-    </div>
 {% endif %}

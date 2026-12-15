@@ -592,6 +592,7 @@ class R2PublicationTests(TestCase):
         active = target.vs_r2_release
         self.assertEqual(active["prefix"], source["prefix"])
         self.assertEqual(active["manifest"]["stems"][0]["id"], track.pk)
+        self.assertEqual(target.vs_key_analysis, source["key_analysis"])
         for name in ("main.wave", "stems.wave"):
             self.assertEqual(active["assets"][name], source["assets"][name])
         self.assertEqual(active["track_displays"][str(track.pk)], source["track_displays"][str(self.sound.pk)])

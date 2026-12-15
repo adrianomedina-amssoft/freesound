@@ -21,7 +21,6 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from urllib.parse import quote
 
 from django.conf import settings
 from django.contrib.auth.models import User
@@ -141,12 +140,6 @@ class Collection(LicenseSummaryMixin, models.Model):
 
     def __str__(self):
         return f"{self.name}"
-
-    def collection_filter_value(self):
-        return f'"{self.id}_{quote(self.name)}"'
-
-    def get_collection_sounds_in_search_url(self):
-        return f"{reverse('sounds-search')}?f=collection:{self.collection_filter_value()}"
 
     @property
     def url_kwargs(self):
@@ -291,7 +284,7 @@ class Collection(LicenseSummaryMixin, models.Model):
             .annotate(count=Count("soundtag"))
             .order_by("-count")[:10]
         )
-        return [{"name": tag.name, "count": tag.count, "browse_url": reverse("tags", args=[tag.name])} for tag in tags]
+        return [{"name": tag.name, "count": tag.count} for tag in tags]
 
     def save(self, *args, **kwargs):
         # Update num_sounds count

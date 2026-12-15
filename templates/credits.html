@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Credits" %}{% endblock %}
+{% block map_scripts %}{% endblock %}
+{% block content %}
+<main class="vs-credits navbar-space-filler" aria-labelledby="credits-title">
+    <header>
+        <h1 id="credits-title">{% translate "Credits" %}</h1>
+        <p>{% translate "We built Free VS Gospel on the open source code of Freesound. Thank you to everyone who built it and shared it with the world." %}</p>
+    </header>
+    <section>
+        <h2>{% translate "The origins of Freesound" %}</h2>
+        <p>{% translate "In 2005, the Music Technology Group (MTG) at Universitat Pompeu Fabra (UPF) launched Freesound together with the Phonos Foundation in Barcelona." %}</p>
+        <div class="vs-credits__logos">
+            <a href="https://www.upf.edu/web/mtg">
+                <img src="{% static 'bw-frontend/public/upf_logo.png' %}" width="588" height="116" alt="Universitat Pompeu Fabra Barcelona · Music Technology Group">
+            </a>
+            <a href="https://www.upf.edu/web/phonos/">
+                <img src="{% static 'bw-frontend/public/phonos_logo.png' %}" width="588" height="272" alt="Phonos">
+            </a>
+        </div>
+        <p>{% blocktranslate %}Xavier Serra and Bram de Jong co-founded Freesound. Bram developed the first version of the website. Frederic Font later took over the coordination of the project.{% endblocktranslate %}</p>
+        <a href="https://www.upf.edu/en/web/focus/w/20-anys-freesound-upf">{% translate "Read the history of Freesound at UPF" %}</a>
+    </section>
+    <section>
+        <h2>{% translate "Code contributors" %}</h2>
+        <p>{% blocktranslate %}We also thank Alastair Porter, Andres Ferraro, Gerard Roma, Jordi Funollet, Vincent Akkermans and the many other contributors to the Freesound codebase.{% endblocktranslate %}</p>
+        <a href="https://github.com/MTG/freesound/graphs/contributors">{% translate "See all contributors on GitHub" %}</a>
+    </section>
+    <section>
+        <h2>{% translate "Source code and license" %}</h2>
+        <p>{% translate "Original Freesound code" %} © {% now "Y" %} Universitat Pompeu Fabra</p>
+        <ul class="vs-credits__links">
+            <li><a href="https://github.com/MTG/freesound">{% translate "Freesound source code" %}</a></li>
+            <li><a href="https://github.com/adrianomedina-amssoft/freesound/tree/amssoft-vs">{% translate "Free VS Gospel source code" %}</a></li>
+            <li><a href="https://github.com/MTG/freesound/blob/master/LICENSE">GNU Affero General Public License v3</a></li>
+            <li><a href="https://github.com/MTG/freesound/blob/master/ACKNOWLEDGMENTS">{% translate "Freesound dependencies and licenses" %}</a></li>
+        </ul>
+    </section>
+</main>
+{% endblock %}

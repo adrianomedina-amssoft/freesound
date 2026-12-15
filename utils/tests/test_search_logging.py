@@ -69,53 +69,6 @@ def test_user_id_is_sent(settings, user_id):
     assert emit.call_args.args[0]["user_id"] == user_id
 
 
-def _web_search_event(client):
-    from django.urls import reverse
-
-    from utils.pagination import PreSlicedCountProvidedPaginator
-    from utils.search import SearchResults
-
-    results = SearchResults(docs=[], num_found=0, q_time=3)
-    paginator = PreSlicedCountProvidedPaginator([], 15, 0)
-    with (
-        mock.patch("search.views.perform_search_engine_query", return_value=(results, paginator)),
-        mock.patch.object(logger, "info") as emit,
-    ):
-        response = client.get(reverse("sounds-search") + "?q=rain")
-    assert response.status_code == 200
-    return emit.call_args.args[0]
-
-
-@pytest.mark.django_db
-def test_web_sends_user_id_for_logged_in_and_anonymous_users(client, settings, django_user_model):
-    settings.SEARCH_ARCHIVE_ENABLED = True
-    assert _web_search_event(client)["user_id"] is None
-    user = django_user_model.objects.create_user(username="archive-web-test")
-    client.force_login(user)
-    assert _web_search_event(client)["user_id"] == user.id
-
-
-@pytest.mark.django_db
-def test_web_emits_archive_event(client, settings):
-    from django.urls import reverse
-
-    from utils.pagination import PreSlicedCountProvidedPaginator
-    from utils.search import SearchResults
-
-    settings.SEARCH_ARCHIVE_ENABLED = True
-    results = SearchResults(docs=[], num_found=0, q_time=3)
-    paginator = PreSlicedCountProvidedPaginator([], 15, 0)
-    with (
-        mock.patch("search.views.perform_search_engine_query", return_value=(results, paginator)),
-        mock.patch.object(logger, "info") as emit,
-    ):
-        response = client.get(reverse("sounds-search") + "?q=rain")
-    assert response.status_code == 200
-    assert emit.call_args.args[0]["source"] == "web"
-    assert emit.call_args.args[0]["query_time_ms"] == 3
-    assert emit.call_args.args[0]["params"] == {"q": "rain"}
-
-
 @pytest.mark.django_db
 def test_api_emits_archive_event(client, settings, django_user_model):
     from django.urls import reverse

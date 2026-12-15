@@ -1,0 +1,29 @@
+{% extends "legal/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Cookie policy" %}{% endblock %}
+{% block heading %}{% translate "Cookie policy" %}{% endblock %}
+{% block document %}
+    <p>{% translate "Cookies are small pieces of information stored by your browser. They help keep you signed in, protect forms and remember preferences." %}</p>
+    <section>
+        <h2>{% translate "Main cookies and typical lifetimes" %}</h2>
+        <table>
+            <thead><tr><th>Cookie</th><th>{% translate "Purpose" %}</th><th>{% translate "Duration" %}</th></tr></thead>
+            <tbody>
+                <tr><td>sessionid</td><td>{% translate "Sign-in" %}</td><td>{% translate "14 days" %}</td></tr>
+                <tr><td>csrftoken</td><td>{% translate "Form protection" %}</td><td>{% translate "364 days" %}</td></tr>
+                <tr><td>django_language</td><td>{% translate "Language choice" %}</td><td>{% translate "365 days" %}</td></tr>
+                <tr><td>cookieConsent</td><td>{% translate "Dismissed notice" %}</td><td>{% translate "360 days" %}</td></tr>
+                <tr><td>messages</td><td>{% translate "Temporary notices" %}</td><td>{% translate "Browser session" %}</td></tr>
+                <tr><td>preferSpectrogram<br>disallowSimultaneousAudioPlayback</td><td>{% translate "Player settings" %}</td><td>{% translate "Browser session" %}</td></tr>
+            </tbody>
+        </table>
+    </section>
+    <section>
+        <h2>{% translate "Third-party services" %}</h2>
+        <p>{% translate "Cloudflare and Google reCAPTCHA may use their own cookies when checking traffic or protecting forms." %}</p>
+    </section>
+    <section>
+        <h2>{% translate "Managing cookies" %}</h2>
+        <p>{% translate "You can delete or block cookies in your browser settings. This may sign you out or reset your preferences." %}</p>
+    </section>
+{% endblock %}

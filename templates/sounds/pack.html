@@ -49,7 +49,7 @@
                             {% endif %}
                             <div class="v-spacing-top-3">
                                 {% for tag in pack.get_pack_tags_bw|add_sizes:"count:0.1:1.0" %}
-                                    {% bw_tag tag.name size=1 class_name='' url=tag.browse_url weight=tag.size %}
+                                    {% bw_tag tag.name size=1 class_name='' weight=tag.size %}
                                 {% endfor %}
                             </div>
                         </div>
@@ -65,9 +65,6 @@
                                             {% display_sound_small sound %}
                                         </div>
                                     {% endfor %}
-                                </div>
-                                <div class="v-spacing-top-4 text-center">
-                                    <a class="no-hover" href="{{ pack.get_pack_sounds_in_search_url }}"><button class="btn-primary">{% translate "See all sounds in this pack" %}</button></a>
                                 </div>
                             {% else %}
                                 <div class="text-center v-spacing-top-4">

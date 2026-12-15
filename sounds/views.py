@@ -24,14 +24,14 @@ import math
 import os
 import uuid
 from operator import itemgetter
-from urllib.parse import urlparse
+from urllib.parse import urlencode, urlparse
 
 from django.utils.translation import gettext_lazy
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import Group, User
-from django.core.cache import cache, caches
+from django.core.cache import cache
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
 from django.http import Http404, HttpResponse, HttpResponsePermanentRedirect, HttpResponseRedirect, JsonResponse
@@ -44,9 +44,7 @@ from django_ratelimit.decorators import ratelimit
 from accounts.models import Profile
 from comments.forms import CommentForm
 from comments.models import Comment
-from donations.models import DonationRequest, DonationsModalSettings
 from follow import follow_utils
-from forum.views import get_hot_threads
 from geotags.models import GeoTag
 from sounds.forms import FlagForm, PackEditForm, SoundEditAndDescribeForm
 from sounds.models import (
@@ -78,16 +76,13 @@ from utils.download_limit import (
     new_download_blocked,
     user_download_limit_reached,
 )
-from utils.downloads import download_sounds, download_unavailable, should_suggest_donation
+from utils.downloads import download_sounds, download_unavailable
 from utils.mail import send_mail_template, send_mail_template_to_support
 from utils.nginxsendfile import prepare_sendfile_arguments_for_sound_download, sendfile
 from utils.pagination import paginate
 from utils.ratelimit import key_for_ratelimiting, rate_per_ip
 from utils.search import SearchEngineException, get_search_engine
-from utils.search.search_sounds import (
-    allow_beta_search_features,
-    get_random_sound_id_from_search_engine,
-)
+from utils.search.search_sounds import allow_beta_search_features
 from utils.sound_upload import (
     AlreadyExistsException,
     CantMoveException,
@@ -105,20 +100,6 @@ from utils.vs_audio import CONTENT_TYPES
 web_logger = logging.getLogger("web")
 sounds_logger = logging.getLogger("sounds")
 upload_logger = logging.getLogger("file_upload")
-
-
-def get_n_weeks_back_datetime(n_weeks):
-    """
-    Returns a datetime object set to a time `n_weeks` back from now.
-    If DEBUG=True, it is likely that the contents of the development database have not been updated and no
-    activity will be registered for the last `n_weeks`. To compensate for that, when in DEBUG mode the returned
-    date is calculated with respect to the date of the most recent sound stored in database. In this way it is
-    more likely that the selected time range will include activity in database.
-    """
-    now = timezone.now()
-    if settings.DEBUG:
-        now = Sound.objects.last().created
-    return now - datetime.timedelta(weeks=n_weeks)
 
 
 def get_sound_of_the_day_id():
@@ -143,96 +124,6 @@ def get_sound_of_the_day_id():
         except SoundOfTheDay.DoesNotExist:
             return None
     return random_sound
-
-
-def sounds(request):
-    return HttpResponseRedirect(reverse("sounds-search") + "?s=Date+added+(newest+first)&g=1")
-
-
-@ratelimit(key=key_for_ratelimiting, rate=rate_per_ip, group=settings.RATELIMIT_SEARCH_GROUP, block=True)
-def random(request):
-    random_sound_id = get_random_sound_id_from_search_engine()
-    sound_obj = None
-    if random_sound_id:
-        try:
-            # There is a small edge case where a sound may have been marked
-            # as explicit and is selected here before the index is updated,
-            # but we expect this to happen rarely enough that it's not a problem
-            sound_obj = Sound.objects.get(id=random_sound_id)
-        except Sound.DoesNotExist:
-            pass
-    if sound_obj is None:
-        # Only if solr is down - Won't happen very often, but Sound.objects.random
-        # will also restrict by sounds with at least 3 ratings  and an average
-        # rating of >6. Not important to change this for the rare case that we trigger this.
-        try:
-            sound_obj = Sound.objects.random()
-        except Sound.DoesNotExist:
-            pass
-    if sound_obj is None:
-        raise Http404
-    return HttpResponseRedirect(
-        "{}?random_browsing=true".format(reverse("sound", args=[sound_obj.user.username, sound_obj.id]))
-    )
-
-
-def packs(request):
-    return HttpResponseRedirect(reverse("sounds-search") + "?s=Date+added+(newest+first)&g=1&dp=1")
-
-
-def front_page(request):
-    cache_persistent = caches["persistent"]
-    rss_cache = cache_persistent.get("rss_cache", None)
-    trending_sound_ids = cache_persistent.get("trending_sound_ids", None)
-    trending_new_sound_ids = cache_persistent.get("trending_new_sound_ids", None)
-    top_rated_new_sound_ids = cache_persistent.get("top_rated_new_sound_ids", None)
-    trending_new_pack_ids = cache_persistent.get("trending_new_pack_ids", None)
-    recent_random_sound_ids = cache_persistent.get("recent_random_sound_ids", None)
-    total_num_sounds = cache_persistent.get("total_num_sounds", 0)
-    popular_searches = cache_persistent.get("popular_searches", None)
-    top_donor_user_id = cache_persistent.get("top_donor_user_id", None)
-    top_donor_donation_amount = cache_persistent.get("top_donor_donation_amount", None)
-    if popular_searches is not None:
-        popular_searches = [
-            (query_terms, f"{reverse('sounds-search')}?q={query_terms}") for query_terms in popular_searches
-        ]
-
-    current_forum_threads = get_hot_threads(n=10)
-
-    num_latest_sounds = 12
-    latest_sounds = Sound.objects.latest_additions(num_sounds=num_latest_sounds, period_days=2)
-    random_sound_id = get_sound_of_the_day_id()
-    if random_sound_id:
-        try:
-            random_sound = lambda: Sound.objects.bulk_query_id([random_sound_id])[0]
-        except IndexError:
-            # Clear existing cache for random sound of the day as it contains invalid sound id
-            cache.delete(settings.RANDOM_SOUND_OF_THE_DAY_CACHE_KEY)
-            random_sound = None
-    else:
-        random_sound = None
-    tvars = {
-        "rss_cache": rss_cache,
-        "popular_searches": popular_searches,
-        "trending_sound_ids": trending_sound_ids,
-        "trending_new_sound_ids": trending_new_sound_ids,
-        "top_rated_new_sound_ids": top_rated_new_sound_ids,
-        "trending_new_pack_ids": trending_new_pack_ids,
-        "recent_random_sound_ids": recent_random_sound_ids,
-        "current_forum_threads": current_forum_threads,
-        "latest_sounds": latest_sounds,
-        "random_sound": random_sound,
-        "top_donor_user_id": top_donor_user_id,
-        "top_donor_donation_amount": top_donor_donation_amount,
-        "total_num_sounds": total_num_sounds,
-        "is_authenticated": request.user.is_authenticated,
-        "donation_amount_request_param": settings.DONATION_AMOUNT_REQUEST_PARAM,
-        "enable_query_suggestions": settings.ENABLE_QUERY_SUGGESTIONS,
-        "query_suggestions_url": reverse("query-suggestions"),
-        "enable_popular_searches": settings.ENABLE_POPULAR_SEARCHES_IN_FRONTPAGE,
-        "announcement_cache": cache_persistent.get(settings.ANNOUNCEMENT_CACHE_KEY, None),
-    }
-    return render(request, "front.html", tvars)
 
 
 @redirect_if_old_username
@@ -307,7 +198,6 @@ def sound(request, username, sound_id):
         form = CommentForm(request)
 
     qs = Comment.objects.select_related("user", "user__profile").filter(sound_id=sound_id)
-    display_random_link = request.GET.get("random_browsing", False)
     is_following = request.user.is_authenticated and follow_utils.is_user_following_user(request.user, sound.user)
     is_explicit = sound.is_explicit and (not request.user.is_authenticated or not request.user.profile.is_adult)
 
@@ -315,7 +205,6 @@ def sound(request, username, sound_id):
         "sound": sound,
         "username": username,
         "form": form,
-        "display_random_link": display_random_link,
         "is_following": is_following,
         "is_explicit": is_explicit,  # if the sound should be shown blurred, already checks for adult profile
         "sizes": settings.IFRAME_PLAYER_SIZE,
@@ -324,42 +213,6 @@ def sound(request, username, sound_id):
     }
     tvars.update(paginate(request, qs, settings.SOUND_COMMENTS_PER_PAGE))
     return render(request, "sounds/sound.html", tvars)
-
-
-@login_required
-def after_download_modal(request):
-    """
-    This view checks if a modal should be shown after the user has downloaded a sound, and returns either the contents
-    of the modal if needed.
-    """
-    response_content = None  # Default content of the response set to None (no modal)
-    sound_name = request.GET.get("sound_name", "this sound")  # Gets some data sent by the client
-    should_show_modal = False
-    bw_response = None
-
-    if DonationsModalSettings.get_donation_modal_settings().enabled:
-        # Get timestamps of last times a download modal was shown this user during the last 24h
-        num_popups_shown_last_24h = DonationRequest.objects.filter(
-            user=request.user,
-            request_type=DonationRequest.RequestType.AFTER_DOWNLOAD_POPUP,
-            created__gte=timezone.now() - datetime.timedelta(hours=24),
-        ).count()
-
-        if should_suggest_donation(request.user, num_popups_shown_last_24h):
-            DonationRequest.objects.create(
-                user=request.user, request_type=DonationRequest.RequestType.AFTER_DOWNLOAD_POPUP
-            )
-            web_logger.info(f"Showing after download donate modal ({json.dumps({'user_id': request.user.id})})")
-            should_show_modal = True
-
-    if should_show_modal:
-        return render(
-            request,
-            "donations/modal_after_download_donation_request.html",
-            {"donation_amount_request_param": settings.DONATION_AMOUNT_REQUEST_PARAM},
-        )
-    else:
-        return HttpResponse()
 
 
 @login_required
@@ -445,7 +298,6 @@ def pack_download(request, username, pack_id):
 
             if manifest_for(pack):
                 target = detail_url(pack, "#download")
-        from urllib.parse import urlencode
 
         return HttpResponseRedirect(reverse("login") + "?" + urlencode({"next": target}))
 
@@ -1211,13 +1063,13 @@ def pack_stats_section(request, username, pack_id):
 @redirect_if_old_username
 def packs_for_user(request, username):
     user = get_parameter_user_or_404(request)
-    return HttpResponseRedirect(user.profile.get_user_packs_in_search_url())
+    return HttpResponseRedirect(user.profile.get_absolute_url())
 
 
 @redirect_if_old_username
 def for_user(request, username):
     user = get_parameter_user_or_404(request)
-    return HttpResponseRedirect(user.profile.get_user_sounds_in_search_url())
+    return HttpResponseRedirect(user.profile.get_absolute_url())
 
 
 @redirect_if_old_username

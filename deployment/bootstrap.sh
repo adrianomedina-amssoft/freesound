@@ -24,9 +24,7 @@ with transaction.atomic():
     if not users.objects.filter(username="freesound-admin").exists():
         users.objects.create_superuser("freesound-admin", "admin@amssoft.com.br", os.environ["ADMIN_PASSWORD"])
 PY
-for index in sounds forum; do
-    if [ ! -e "/freesound-data/.indexed-$index" ]; then
-        gosu fsweb python manage.py "reindex_search_engine_$index"
-        touch "/freesound-data/.indexed-$index"
-    fi
-done
+if [ ! -e /freesound-data/.indexed-sounds ]; then
+    gosu fsweb python manage.py reindex_search_engine_sounds
+    touch /freesound-data/.indexed-sounds
+fi

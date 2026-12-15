@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "About Free VS Gospel" %}{% endblock %}
+{% block map_scripts %}{% endblock %}
+{% block content %}
+<main class="vs-about navbar-space-filler" aria-labelledby="about-title">
+    <header>
+        <h1 id="about-title">{% translate "About Free VS Gospel" %}</h1>
+        <p><strong>{% translate "Making music more accessible to serve the Kingdom of God" %}</strong></p>
+        <p>{% translate "We created Free VS Gospel to make backing tracks more accessible and easier to use for musicians, singers, churches and worship teams." %}</p>
+        <p>{% translate "Every moment of worship takes hours of preparation and rehearsal. Sometimes the team has already chosen a song, but finding the right arrangement is a challenge. Other times, the original key is too high or too low for the singer." %}</p>
+    </header>
+    <section>
+        <h2>{% translate "The music you need, in the key you need" %}</h2>
+        <ul>
+            <li><i class="bw-icon-search" aria-hidden="true"></i><span>{% translate "Find a song by title or artist." %}</span></li>
+            <li><i class="bw-icon-play" aria-hidden="true"></i><span>{% translate "Listen to the mix or hear each instrument on its own." %}</span></li>
+            <li><i aria-hidden="true">&#9839;</i><span>{% translate "Adjust the key until it feels comfortable to sing." %}</span></li>
+            <li><i class="bw-icon-download" aria-hidden="true"></i><span>{% translate "Sign in and download the complete backing track in your chosen key." %}</span></li>
+            <li><i class="bw-icon-star" aria-hidden="true"></i><span>{% translate "Take your music to rehearsals, services, events and wherever you lead worship." %}</span></li>
+        </ul>
+    </section>
+    <section>
+        <h2>{% translate "Our purpose" %}</h2>
+        <p>{% translate "We believe technology can help us serve the Kingdom of God. Whatever the size of your church or the resources available to your ministry, we want you to spend less time preparing files and more time rehearsing together, growing as a team and leading people into the presence of God through music." %}</p>
+        <p><strong>{% translate "Free VS Gospel was created to serve those who serve." %}</strong><br><em>{% translate "May every song be an opportunity to glorify God." %}</em></p>
+        <a href="{% url 'vs-catalog' %}" class="btn-primary no-hover">{% translate "Explore the catalog" %}</a>
+    </section>
+</main>
+{% endblock %}

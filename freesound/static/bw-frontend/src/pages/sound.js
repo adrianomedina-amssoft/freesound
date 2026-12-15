@@ -3,7 +3,6 @@ import { showToast } from '../components/toast';
 import { playAtTime } from '../components/player/utils';
 import { handleGenericModalWithForm, dismissModal } from '../components/modal';
 import { addRecaptchaScriptTagToMainHead } from '../utils/recaptchaDynamicReload';
-import { prepareAfterDownloadSoundModals } from '../components/afterDownloadModal.js';
 
 const toggleEmbedCodeElement = document.getElementById('toggle-embed-code');
 const toggleShareLinkElement = document.getElementById('toggle-share-link');
@@ -15,7 +14,6 @@ const largeEmbedImageElement = document.getElementById('large-embed-image');
 const shareLinkElement = document.getElementById('share-link');
 const urlParams = new URLSearchParams(window.location.search);
 
-prepareAfterDownloadSoundModals();
 
 const copyFromInputElement = inputElement => {
   inputElement.select();

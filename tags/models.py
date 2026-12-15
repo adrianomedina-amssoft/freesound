@@ -30,9 +30,6 @@ class Tag(models.Model):
     def __str__(self):
         return self.name
 
-    def get_browse_tag_url(self):
-        return reverse("tags", self.name)
-
     class Meta:
         ordering = ("name",)
 

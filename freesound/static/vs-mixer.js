@@ -209,10 +209,11 @@
     clearInterval(timer);
     playing.forEach((source) => source.stop());
     playing.clear();
-    const keepFollowing = buffers.get(keepBlock)?.audio ? keepBlock + 1 : -1;
+    const keepFollowing = buffers.has(keepBlock) ? keepBlock + 1 : -1;
     for (const [index, block] of buffers) {
       if (!block.audio && (block.failed || (index !== keepBlock && index !== keepFollowing))) {
         buffers.delete(index);
+        clearTimeout(block.timeout);
         block.controller.abort();
       }
     }
@@ -225,19 +226,46 @@
     buffers.set(index, block);
   }
 
-  function load(index) {
-    if (index >= manifest.chunks || buffers.has(index)) return;
+  function download(index, speculative = false) {
+    if (buffers.has(index)) return buffers.get(index);
     const controller = new AbortController();
     const pending = { controller, audio: null, failed: false, readyStems: new Set() };
     buffers.set(index, pending);
-    const timeout = setTimeout(() => {
-      pending.failed = true;
+    pending.timeout = setTimeout(() => controller.abort(), 25000);
+    pending.data = channels.map(async (channel) => {
+      const url = manifest.base + channel.id + '/' + index + '/' + previewRevision;
+      const { signal } = controller;
+      const read = async () => {
+        const response = await fetch(url, { signal });
+        if (!response.ok) throw Object.assign(new Error('Preview unavailable'), { status: response.status });
+        return response.arrayBuffer();
+      };
+      try {
+        return await read();
+      } catch (error) {
+        // Play may have claimed a speculative request before its first response.
+        if (!speculative || !pending.decoding || signal.aborted || (error.status && error.status < 500)) throw error;
+        return read();
+      }
+    });
+    return pending;
+  }
+
+  function load(index, decoder = context) {
+    if (index >= manifest.chunks) return;
+    const pending = download(index);
+    if (pending.decoding || pending.audio || pending.failed) return;
+    const { controller } = pending;
+    pending.decoding = true;
+    clearTimeout(pending.timeout);
+    pending.timeout = setTimeout(() => {
       controller.abort();
+      if (decoder === context) pending.failed = true;
+      else if (buffers.get(index) === pending) buffers.delete(index);
     }, 25000);
-    Promise.all(channels.map(async (channel) => {
-      const response = await fetch(manifest.base + channel.id + '/' + index + '/' + previewRevision, { signal: controller.signal });
-      if (!response.ok) throw new Error('Preview unavailable');
-      const audio = await context.decodeAudioData(await response.arrayBuffer());
+    Promise.all(pending.data.map(async (part, i) => {
+      const channel = channels[i];
+      const audio = await decoder.decodeAudioData(await part);
       if (!controller.signal.aborted) {
         pending.readyStems.add(channel.id);
         if (loadingIndex === index) updateLoading();
@@ -245,6 +273,7 @@
       return audio;
     })).then((audio) => {
       if (buffers.get(index) !== pending) return;
+      delete pending.data;
       if (controller.signal.aborted) throw new Error('Preview timed out');
       pending.audio = audio;
       pending.bytes = audio.reduce((size, buffer) => size + buffer.length * buffer.numberOfChannels * 4, 0);
@@ -260,9 +289,44 @@
       }
     }).catch(() => {
       if (buffers.get(index) !== pending) return;
-      pending.failed = true;
       controller.abort();
-    }).finally(() => clearTimeout(timeout));
+      if (decoder !== context) {
+        buffers.delete(index);
+        if (active && next === index) load(index);
+      } else {
+        pending.failed = true;
+      }
+    }).finally(() => clearTimeout(pending.timeout));
+  }
+
+  async function prepareIntro() {
+    if (window.navigator?.connection?.saveData) return;
+    const blocks = Math.min(manifest.chunks, Math.ceil(10 / manifest.seconds));
+    for (let index = 0; index < blocks; index++) {
+      if (generation || position || !root.isConnected) return;
+      const block = download(index, true);
+      try {
+        await Promise.all(block.data);
+      } catch {
+        if (!block.decoding && buffers.get(index) === block) {
+          buffers.delete(index);
+          block.controller.abort();
+        }
+        return;
+      } finally {
+        if (!block.decoding) clearTimeout(block.timeout);
+      }
+      if (buffers.get(index) !== block || block.decoding || generation) return;
+      // Only decode the first block before a gesture. Leave the rest compressed.
+      const bytes = channels.length * manifest.seconds * manifest.sample_rate * 2 * 4;
+      if (!index && bytes <= maxDecodedBytes && window.OfflineAudioContext) {
+        try {
+          load(index, new window.OfflineAudioContext(2, 1, manifest.sample_rate));
+        } catch {
+          // The live context can still decode the downloaded bytes on Play.
+        }
+      }
+    }
   }
 
   function playbackPosition() {
@@ -694,7 +758,7 @@
       return;
     }
     const resume = active;
-    stop(resume && value < manifest.duration ? Math.floor(value / manifest.seconds) : -1);
+    stop(value < manifest.duration ? Math.floor(value / manifest.seconds) : -1);
     updateTime(value);
     if (resume && position < manifest.duration) start();
   }
@@ -772,6 +836,8 @@
     });
   });
   applyMix();
+  window.addEventListener('pagehide', () => stop());
+  prepareIntro();
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && active) stop();
   });

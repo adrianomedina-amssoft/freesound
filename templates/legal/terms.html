@@ -1,0 +1,19 @@
+{% extends "legal/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Terms of use" %}{% endblock %}
+{% block heading %}{% translate "Terms of use" %}{% endblock %}
+{% block document %}
+    <p>{% translate "Free VS Gospel helps you find backing tracks, listen to previews, change keys and download music. By using the platform, you agree to these terms." %}</p>
+    <section>
+        <h2>{% translate "Using your account" %}</h2>
+        <p>{% translate "Some features, including downloads, require an account. You are responsible for the information you provide and for keeping your password safe." %}</p>
+    </section>
+    <section>
+        <h2>{% translate "Content and copyright" %}</h2>
+        <p>{% translate "Rights to music, recordings and artwork remain with their respective owners. Each track is subject to its own terms of use. Anyone sharing material is responsible for the content and information they provide." %}</p>
+    </section>
+    <section>
+        <h2>{% translate "Service updates" %}</h2>
+        <p>{% translate "We may update features and perform maintenance. Some features may be temporarily unavailable during this work." %}</p>
+    </section>
+{% endblock %}

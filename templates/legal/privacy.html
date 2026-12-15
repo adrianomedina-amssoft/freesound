@@ -1,0 +1,27 @@
+{% extends "legal/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Privacy policy" %}{% endblock %}
+{% block heading %}{% translate "Privacy policy" %}{% endblock %}
+{% block document %}
+    <p>{% translate "Adriano Medina is responsible for processing personal data at Free VS Gospel. What we process depends on the features you use." %}</p>
+    <section>
+        <h2>{% translate "Accounts and activity" %}</h2>
+        <p>{% translate "We use your username, email, preferences and download records to provide the services you request, including authentication, account recovery and file delivery. Downloads require an account." %}</p>
+    </section>
+    <section>
+        <h2>{% translate "What others can see" %}</h2>
+        <p>{% translate "Your public profile, comments and published files may be visible to visitors. We process uploaded files to prepare previews, detect keys and deliver downloads." %}</p>
+    </section>
+    <section>
+        <h2>{% translate "Security and storage" %}</h2>
+        <p>{% translate "We may process IP addresses and access logs for our legitimate interest in preventing abuse. We keep records as needed to provide the service, comply with legal duties or exercise legal rights. Closing an account may not remove all records immediately." %}</p>
+    </section>
+    <section>
+        <h2>{% translate "Service providers" %}</h2>
+        <p>{% translate "Hosting, email and traffic protection providers may process data, including outside Brazil. We use Cloudflare to store and deliver files. Some forms may use Google reCAPTCHA to prevent spam." %}</p>
+    </section>
+    <section>
+        <h2>{% translate "Your privacy rights" %}</h2>
+        <p>{% translate "Email us to ask about processing and sharing, access or correct your data, request deletion, blocking or portability, or withdraw consent where applicable. We may need to verify your identity. You can also contact the Brazilian data protection authority (ANPD)." %}</p>
+    </section>
+{% endblock %}

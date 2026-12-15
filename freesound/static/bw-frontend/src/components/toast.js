@@ -2,6 +2,14 @@ let hideToastTimeout;
 let hideToastAnimationTimeout;
 const TOAST_ANIMATION_DURATION_MS = 260;
 
+// Keep the last links reachable while a fixed notice covers the bottom of the viewport.
+const toast = document.querySelector('.toast[role="alert"]');
+if (toast && window.ResizeObserver) {
+  new ResizeObserver(() => {
+    document.documentElement.style.setProperty('--toast-height', toast.offsetHeight + 'px');
+  }).observe(toast);
+}
+
 const showToastElement = toastElement => {
   clearTimeout(hideToastAnimationTimeout);
   toastElement.classList.remove('toast--hiding');

@@ -116,7 +116,7 @@
                                 <div class="ellipsis">
                                     {% bw_icon 'tree' %}
                                     {% if sound.bst_category is None %}<span title="{% translate 'This category was added automatically by an algorithm' %}">{% bw_icon 'robot' %}</span>{% endif %}
-                                    <a href="{{ sound.get_top_level_category_search_url }}" title="Category: {{ cat_names.0}}">{{ cat_names.0 }}</a>{% if cat_names.1 %} > <a href="{{ sound.get_second_level_category_search_url }}" title="Subcategory: {{ cat_names.1}}">{{ cat_names.1}}</a>{% endif %}
+                                    {{ cat_names.0 }}{% if cat_names.1 %} > {{ cat_names.1}}{% endif %}
                                 </div>
                             {% endif %}
                             {% endwith %}
@@ -259,9 +259,6 @@
                 <div class="col-md-4 col-extra-left-padding-large-md">
                     <div class="divider-light v-spacing-top-4 v-spacing-4 d-md-none"></div>
                     <div class="bw-sound__sidebar">
-                        {% if display_random_link %}
-                            <a class="no-hover btn-blue display-inline-block w-100 text-center v-spacing-4" href="{% url 'sounds-random' %}">{% translate "Get another random sound!" %}</a>
-                        {% endif %}
                         {% get_current_language as LANGUAGE_CODE %}{% cache 3600 bw_sound_page_sidebar sound.id LANGUAGE_CODE %}
                         <div>
                             <ol>
@@ -296,7 +293,7 @@
                                     {% if download_limit_reached %}
                                     <a class="no-hover btn-primary display-inline-block w-100 text-center opacity-050" href="javascript:void(0);" data-toggle="modal-default" data-modal-content-url="{% url 'download-limit-modal' %}?ajax=1">{% translate "Download sound" %}</a>
                                     {% else %}
-                                    <a class="no-hover btn-primary display-inline-block w-100 text-center sound-download-button" href="{% url 'sound-download' sound.user.username sound.id %}{{ sound.friendly_filename }}" data-show-after-download-modal-url="{% url "after-download-modal" %}">{% translate "Download sound" %}</a>
+                                    <a class="no-hover btn-primary display-inline-block w-100 text-center sound-download-button" href="{% url 'sound-download' sound.user.username sound.id %}{{ sound.friendly_filename }}">{% translate "Download sound" %}</a>
                                     {% endif %}
                                 {% else %}
                                     <a class="no-hover btn-primary display-inline-block w-100 text-center" href="{% url 'sound-download' sound.user.username sound.id %}{{ sound.friendly_filename }}">{% translate "Login to download" %}</a>

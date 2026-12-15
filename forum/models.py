@@ -28,8 +28,6 @@ from django.db.models import F
 from django.db.models.functions import Greatest
 from django.db.models.signals import post_delete, post_save, pre_save
 from django.dispatch import receiver
-from django.urls import reverse
-from django.utils.encoding import smart_str
 
 import accounts
 from utils.cache import invalidate_localized_template_cache, invalidate_template_cache
@@ -77,9 +75,6 @@ class Forum(SortableMixin):
 
     def __str__(self):
         return self.name
-
-    def get_absolute_url(self):
-        return reverse("forums-forum", args=[smart_str(self.name_slug)])
 
     class Meta:
         ordering = ["order"]
@@ -136,9 +131,6 @@ class Thread(models.Model):
         self.first_post = self.post_set.first()
         if commit:
             self.save(update_fields=["first_post"])
-
-    def get_absolute_url(self):
-        return reverse("forums-thread", args=[smart_str(self.forum.name_slug), self.id])
 
     def is_user_subscribed(self, user):
         """A user is subscribed to a thread if a Subscription object exists that related the two of them"""
@@ -240,9 +232,6 @@ class Post(models.Model):
 
     def __str__(self):
         return f"Post by {self.author} in {self.thread}"
-
-    def get_absolute_url(self):
-        return reverse("forums-post", args=[smart_str(self.thread.forum.name_slug), self.thread.id, self.id])
 
 
 @receiver(pre_save, sender=Post)

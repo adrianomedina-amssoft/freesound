@@ -1,62 +1,17 @@
-{% load i18n %}<li class="bw-nav__action d-none d-lg-flex">
-    <a class="bw-link--grey font-weight-bold" href="{% url 'sounds' %}" role="menuitem">{% translate "Sounds" %}</a>
-</li>
+{% load i18n %}
 <li class="bw-nav__action d-none d-lg-flex">
-    <a class="bw-link--grey font-weight-bold" href="{% url 'tags' %}" role="menuitem">{% translate "Tags" %}</a>
-</li>
-<li class="bw-nav__action d-none d-lg-flex">
-    <a class="bw-link--grey font-weight-bold" href="{% url 'forums-forums' %}" role="menuitem">{% translate "Forum" %}</a>
-</li>
-<li class="bw-nav__action d-none d-lg-flex">
-    <a class="bw-link--grey font-weight-bold" href="{% url 'geotags' %}" role="menuitem">{% translate "Map" %}</a>
+    <a class="bw-link--grey font-weight-bold" href="{% url 'front-page' %}" role="menuitem">{% translate "VS Catalog" %}</a>
 </li>
 <li class="bw-nav__action dropdown">
     <button type="button" class="bw-link--grey bw-nav__menu dropdown-toggle no-hover bw-icon-ellipsis" id="three-dots-menu"
             aria-label="{% translate 'Menu' %}" data-toggle="dropdown"></button>
     <ul class="dropdown-menu" aria-labelledby="three-dots-menu">
         <li class="bw-nav__action dropdown-item d-lg-none">
-            <a class="bw-link--black" href="{% url 'sounds' %}">{% translate "Sounds" %}</a>
-        </li>
-        <li class="bw-nav__action dropdown-item">
-            <a class="bw-link--black" href="{% url 'packs' %}">{% translate "Packs" %}</a>
-        </li>
-        {% if enable_collections %}
-        <li class="bw-nav__action dropdown-item">
-            <a class="bw-link--black" href="{% url 'collections' %}">{% translate "Collections" %}</a>
-        </li>
-        {% endif %}
-        <li class="bw-nav__action dropdown-item d-lg-none">
-            <a class="bw-link--black" href="{% url 'forums-forums' %}">{% translate "Forum" %}</a>
-        </li>
-        <li class="bw-nav__action dropdown-item d-lg-none">
-            <a class="bw-link--black" href="{% url 'geotags' %}">{% translate "Map" %}</a>
-        </li>
-        <li class="bw-nav__action dropdown-item d-lg-none">
-            <a class="bw-link--black" href="{% url 'tags' %}">{% translate "Tags" %}</a>
-        </li>
-        <li class="bw-nav__action dropdown-item">
-            <a class="bw-link--black" href="{% url 'sounds-random' %}">{% translate "Random sound" %}</a>
-        </li>
-        <li class="bw-nav__action dropdown-item">
-            <a class="bw-link--black" href="{% url 'charts' %}">{% translate "Charts" %}</a>
-        </li>
-        <li class="bw-nav__action dropdown-item d-lg-none">
-            <a class="bw-link--black" href="{% url 'donate' %}">{% translate "Donate" %}</a>
+            <a class="bw-link--black" href="{% url 'front-page' %}">{% translate "VS Catalog" %}</a>
         </li>
         <li class="bw-nav__action dropdown-item">
             <a class="bw-link--grey" href="{% url 'wiki' %}faq/">{% translate "Help" %}</a>
         </li>
         {% include 'molecules/site_language.html' %}
-        {% comment %}
-        <li class="bw-nav__action dropdown-item">
-            <a class="bw-link--black" href="{% url 'wiki' %}developers/">{% translate "Developers" %}</a>
-        </li>
-        <li class="bw-nav__action dropdown-item">
-            <a class="bw-link--black" href="https://blog.freesound.org">Freesound Blog</a>
-        </li>
-        <li class="bw-nav__action dropdown-item">
-            <a class="bw-link--black" href="https://labs.freesound.org">Freesound Labs</a>
-        </li>
-        {% endcomment %}        
     </ul>
 </li>

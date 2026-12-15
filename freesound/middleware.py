@@ -42,6 +42,13 @@ class SiteLocaleMiddleware(LocaleMiddleware):
         return response
 
 
+def is_policy(request):
+    return request.path.lower() in {
+        "/termos-de-uso/", "/privacidade/", "/cookies/",
+        "/help/tos_web/", "/help/privacy/", "/help/cookies_policy/",
+    }
+
+
 def dont_redirect(path):
     return (
         "bulklicensechange" not in path
@@ -66,7 +73,7 @@ class BulkChangeLicenseHandler:
         # allow user to logout (maybe a bit too much...)
         # don't run it for media URLs
         # N.B. probably better just to check for login in the URL
-        if request.user.is_authenticated and dont_redirect(request.get_full_path()):
+        if request.user.is_authenticated and not is_policy(request) and dont_redirect(request.get_full_path()):
             user = request.user
             if user.profile.has_old_license:
                 return HttpResponseRedirect(reverse("bulk-license-change"))
@@ -86,7 +93,7 @@ class TosAcceptanceHandler:
         self.get_response = get_response
 
     def __call__(self, request):
-        if request.user.is_authenticated and dont_redirect(request.get_full_path()):
+        if request.user.is_authenticated and not is_policy(request) and dont_redirect(request.get_full_path()):
             if not hasattr(request.user, "gdpracceptance"):
                 return HttpResponseRedirect(reverse("tos-acceptance"))
 
@@ -107,6 +114,7 @@ class UpdateEmailHandler:
     def __call__(self, request):
         if (
             request.user.is_authenticated
+            and not is_policy(request)
             and "tosacceptance" not in request.get_full_path()
             and "logout" not in request.get_full_path()
             and "tos_api" not in request.get_full_path()

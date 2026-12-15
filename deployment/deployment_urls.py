@@ -5,7 +5,6 @@ from django.views.i18n import JavaScriptCatalog, set_language
 from pathlib import Path
 import re
 from freesound.urls import urlpatterns as upstream_urls
-from sounds import multitrack
 from utils.sound_upload import get_processing_before_describe_sound_folder
 
 def upload_preview(request, user_id, digest, filename):
@@ -30,7 +29,7 @@ def upload_preview(request, user_id, digest, filename):
     response["X-Accel-Redirect"] = f"/secret/upload-previews/{user_id}/{digest}/{filename}"
     return response
 
-from sounds import vs_download_queue, vs_edge, vs_exports, vs_import
+from sounds import vs_download_queue, vs_edge, vs_import
 
 urlpatterns = [
     path("vs/import/", vs_import.start, name="vs-import-start"),
@@ -39,22 +38,8 @@ urlpatterns = [
     path("vs/download-queue/", vs_download_queue.queue, name="vs-download-queue"),
     path("vs/internal/edge-download/", vs_edge.control),
     path("vs/download-queue/slot/", vs_download_queue.slot, name="vs-download-slot"),
-    path("vs/my-exports/", vs_exports.user_exports, name="vs-user-exports"),
-    path("vs/<int:pack_id>/exports/", vs_exports.create_export, name="vs-export-create"),
-    path("vs/<int:pack_id>/exports/<int:job_id>/", vs_exports.export_status, name="vs-export-status"),
-    path("vs/<int:pack_id>/exports/<int:job_id>/download/", vs_exports.export_download, name="vs-export-download"),
     path("language/", set_language, name="set_language"),
     path("language/catalog.js", JavaScriptCatalog.as_view(), name="javascript-catalog"),
-    path("", multitrack.catalog, name="vs-catalog"),
-    path("vs/<int:pack_id>/", multitrack.detail, name="vs-detail-legacy"),
-    path("vs/<int:pack_id>/interact/", multitrack.interact, name="vs-interact"),
-    path("vs/<int:pack_id>/<slug:slug>/", multitrack.detail, name="vs-detail"),
-    path("vs/", multitrack.legacy_catalog, name="vs-catalog-legacy"),
-    path("vs/mix/<int:pack_id>/<str:version>/", multitrack.mix, name="vs-mix"),
-    path("vs/mix/<int:pack_id>/<str:version>/<str:display>/", multitrack.mix, name="vs-mix-display"),
-    path("vs/wave/<int:pack_id>/<str:version>/<int:sound_id>/<str:display>/",
-         multitrack.track_display, name="vs-track-display"),
-    path("vs/preview/<int:pack_id>/<str:version>/<int:sound_id>/<int:chunk>/", multitrack.preview),
     path("data/processing_before_description/<int:user_id>/<str:digest>/<str:filename>", upload_preview),
     *upstream_urls,
 ]

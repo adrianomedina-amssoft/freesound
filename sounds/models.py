@@ -32,7 +32,6 @@ import re
 import unicodedata
 import zlib
 from collections import Counter
-from urllib.parse import quote
 from uuid import uuid4
 
 import yaml
@@ -61,11 +60,10 @@ from django.db.models.functions import Coalesce, Greatest, JSONObject, RowNumber
 from django.db.models.signals import post_delete, post_save, pre_delete
 from django.dispatch import receiver
 from django.template.loader import render_to_string
-from django.urls import NoReverseMatch, reverse
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.encoding import smart_str
 from django.utils.functional import cached_property
-from django.utils.http import urlencode
 from django.utils.text import Truncator, slugify
 from django.utils.translation import gettext_lazy
 
@@ -89,7 +87,6 @@ from utils.cdn import delete_cdn_symlink
 from utils.locations import locations_decorator
 from utils.mail import send_mail_template
 from utils.search import SearchEngineException, get_search_engine
-from utils.search.filter_validation import quote_filter_value
 from utils.search.search_sounds import delete_sounds_from_search_engine
 from utils.sound_upload import bulk_describe_from_csv, get_csv_lines, validate_input_csv_file
 
@@ -1795,24 +1792,6 @@ class Sound(models.Model):
     def category_code(self):
         return bst_taxonomy_category_names_to_category_key(*self.category_names)
 
-    @property
-    def get_top_level_category_search_url(self):
-        top_level_name, _ = self.category_names
-        if top_level_name is not None:
-            cat_filter = urlencode({"f": f'category:"{top_level_name}"'})
-            return f"{reverse('sounds-search')}?{cat_filter}"
-        else:
-            return None
-
-    @property
-    def get_second_level_category_search_url(self):
-        top_level_name, second_level_name = self.category_names
-        if second_level_name is not None:
-            cat_filter = urlencode({"f": f'category:"{top_level_name}" subcategory:"{second_level_name}"'})
-            return f"{reverse('sounds-search')}?{cat_filter}"
-        else:
-            return None
-
     def get_gen_ai_preference(self):
         return self.user.profile.get_gen_ai_preference(category_code=self.category_code)
 
@@ -2186,7 +2165,6 @@ class PackManager(models.Manager):
                 {
                     "name": t["tag__name"],
                     "count": t["cnt"],
-                    "browse_url": p.browse_pack_tag_url(t["tag__name"]),
                 }
                 for t in tags_by_pack.get(p.id, [])
             ]
@@ -2330,6 +2308,7 @@ class VSArtist(models.Model):
 
 class Pack(LicenseSummaryMixin, models.Model):
     vs_original_key = models.CharField(max_length=6, blank=True, default="")
+    vs_key_analysis = models.JSONField(default=dict, blank=True)
     vs_r2_release = models.JSONField(default=dict, blank=True)
     vs_artist = models.ForeignKey(VSArtist, null=True, blank=True, on_delete=models.PROTECT, related_name="packs")
     vs_song_title = models.CharField(max_length=255, null=True, blank=True)
@@ -2355,9 +2334,6 @@ class Pack(LicenseSummaryMixin, models.Model):
 
     def get_absolute_url(self):
         return reverse("pack", args=[self.user.username, smart_str(self.id)])
-
-    def get_pack_sounds_in_search_url(self):
-        return f"{reverse('sounds-search')}?f=pack_grouping:{self.pack_filter_value()}&s=Date+added+(newest+first)&g=1"
 
     class Meta:
         constraints = [
@@ -2396,16 +2372,6 @@ class Pack(LicenseSummaryMixin, models.Model):
         except Exception:
             return False
 
-    def pack_filter_value(self):
-        return quote(quote_filter_value(f"{self.id}_{self.name}"), safe="")
-
-    def browse_pack_tag_url(self, tag):
-        try:
-            url = reverse("tags", args=[tag])
-        except NoReverseMatch:
-            return ""
-        return url + f"?pack_flt={self.pack_filter_value()}"
-
     def get_pack_tags_bw(self):
         try:
             if hasattr(self, "pack_tags"):
@@ -2413,7 +2379,7 @@ class Pack(LicenseSummaryMixin, models.Model):
             else:
                 pack_tags_counts = get_search_engine().get_pack_tags(self.user.username, self.name)
                 return [
-                    {"name": tag, "count": count, "browse_url": self.browse_pack_tag_url(tag)}
+                    {"name": tag, "count": count}
                     for tag, count in pack_tags_counts
                 ]
         except SearchEngineException:
@@ -2930,6 +2896,7 @@ class VSImport(models.Model):
     state = models.CharField(max_length=12, default="uploading", db_index=True)
     error = models.CharField(max_length=40, blank=True)
     tracks = models.JSONField(default=list)
+    key_analysis = models.JSONField(default=dict, blank=True)
     notes = models.TextField(blank=True)
     dispatched = models.PositiveSmallIntegerField(default=0)
     attempts = models.PositiveSmallIntegerField(default=0)

@@ -35,7 +35,6 @@
   <th>ID</th>
   <th>{% translate "Description" %}</th>
   <th>{% translate "Examples" %}</th>
-  <th>{% translate "Search" %}</th>
 </tr>
 </thead>
 <tbody>
@@ -46,14 +45,6 @@
   <td>{{ cat_key }}</td>
   <td>{{ cat_info.description }}</td>
   <td>{{ cat_info.examples }}</td>
-  <td style="text-align: right;">
-    {% if cat_info.level == 1 %}
-    <a href="{% url 'sounds-search' %}?f=category:%22{{ cat_info.top_level|urlencode }}%22">{% bw_icon "search" %}</a>
-    {% else %}
-    <a href="{% url 'sounds-search' %}?f=category:%22{{ cat_info.top_level|urlencode }}%22+subcategory:%22{{ cat_info.second_level|urlencode }}%22">{% bw_icon "search" %}</a>
-    {% endif %}
-  </td>
-  </td>
 </tr>
 {% endfor %}
 </tbody>

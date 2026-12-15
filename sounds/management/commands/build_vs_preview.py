@@ -13,6 +13,7 @@ from django.db import transaction
 from sounds import vs_r2, vs_waves
 from sounds.models import Pack, Sound
 from sounds.vs_covers import request_cover_after_commit
+from sounds.vs_tonality import update_pack_key
 from sounds.multitrack import manifest_for, preview_root
 from sounds.vs_original import build_original_archive, original_archive, prune_original_archives, reusable_remote_archive
 from sounds.vs_release import activate_release, release_files, store_release, store_track_displays
@@ -223,6 +224,7 @@ class Command(BaseCommand):
             archive = build_original_archive(pack, manifest, {sound.pk: sound for sound in sounds})
             vs_waves.save_local(pack, manifest, output / mix_filename(manifest),
                                 {s.pk: Path(s.locations("path")) for s in sounds})
+            update_pack_key(pack, manifest, {s.pk: Path(s.locations("path")) for s in sounds})
             temporary.write_text(json.dumps(manifest), encoding="utf-8")
             temporary.replace(directory / "manifest.json")
             published = True
@@ -293,5 +295,6 @@ class Command(BaseCommand):
                 release["cover"] = cover_key
             release["cover_source"] = previous.get("cover_source", "")
             release["cover_disabled"] = previous.get("cover_disabled", False)
+        update_pack_key(pack, manifest, originals, release)
         activate_release(pack, release)
         self.stdout.write(f'Pack {pack.pk}: active R2 release {release["prefix"]}')

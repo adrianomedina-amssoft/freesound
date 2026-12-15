@@ -1,3 +1,9 @@
+from io import BytesIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+from zipfile import ZipFile
+
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.contrib.messages import get_messages
@@ -5,6 +11,7 @@ from django.db import IntegrityError, connection, transaction
 from django.test import TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
+from django.utils.translation import gettext
 
 from fscollections.models import Collection, CollectionSound
 from sounds.models import Sound
@@ -159,47 +166,6 @@ class CollectionTest(TestCase):
         resp = self.client.get(reverse("collection", args=[delete_collection.id, slugify(delete_collection.name)]))
         self.assertEqual(resp.status_code, 404)
 
-    def test_public_collections_view_lists_only_public(self):
-        private_collection = Collection.objects.create(user=self.user, name="Private Collection", public=False)
-        public_collection = Collection.objects.create(user=self.user, name="Public Collection", public=True)
-
-        resp = self.client.get(reverse("collections"))
-        self.assertEqual(resp.status_code, 200)
-
-        listed_names = [collection.name for collection in resp.context["collections"]]
-        self.assertIn(public_collection.name, listed_names)
-        self.assertNotIn(private_collection.name, listed_names)
-
-    def test_public_collections_view_sorting(self):
-        collection_a = Collection.objects.create(user=self.user, name="Alpha", public=True)
-        collection_b = Collection.objects.create(user=self.user, name="Beta", public=True)
-
-        # Make sure collections have different num_sounds for "sounds" sorting
-        collection_a.add_sound(self.sound, user=self.user)
-        collection_a.refresh_from_db()
-        collection_b.refresh_from_db()
-
-        resp_by_name = self.client.get(reverse("collections") + "?sort=name")
-        self.assertEqual(resp_by_name.status_code, 200)
-        sorted_by_name = [collection.name for collection in resp_by_name.context["collections"]]
-        self.assertLess(sorted_by_name.index("Alpha"), sorted_by_name.index("Beta"))
-
-        resp_by_sounds = self.client.get(reverse("collections") + "?sort=sounds")
-        self.assertEqual(resp_by_sounds.status_code, 200)
-        sorted_by_sounds = [collection.name for collection in resp_by_sounds.context["collections"]]
-        self.assertLess(sorted_by_sounds.index("Alpha"), sorted_by_sounds.index("Beta"))
-
-    def test_public_collections_view_filter_by_name(self):
-        Collection.objects.create(user=self.user, name="Ocean Waves", public=True)
-        Collection.objects.create(user=self.user, name="Forest Birds", public=True)
-
-        resp = self.client.get(reverse("collections") + "?q=Ocean")
-        self.assertEqual(resp.status_code, 200)
-
-        listed_names = [collection.name for collection in resp.context["collections"]]
-        self.assertIn("Ocean Waves", listed_names)
-        self.assertNotIn("Forest Birds", listed_names)
-
     def test_collections_for_user_filter_by_name(self):
         self.client.force_login(self.user)
         Collection.objects.create(user=self.user, name="Ocean Waves")
@@ -230,35 +196,6 @@ class CollectionTest(TestCase):
         self.assertEqual(resp_by_sounds.status_code, 200)
         sorted_by_sounds = [collection.name for collection in resp_by_sounds.context["user_collections"]]
         self.assertLess(sorted_by_sounds.index("Alpha"), sorted_by_sounds.index("Beta"))
-
-    def test_public_collections_view_num_queries_does_not_scale_with_num_collections(self):
-        def build_public_collections(num_collections):
-            collections = []
-            for i in range(num_collections):
-                collection = Collection.objects.create(user=self.user, name=f"Public {i}", public=True)
-                collection.add_sound(self.sound, user=self.user)
-                if i % 2 == 0:
-                    collection.featured_sound_ids = [self.sound.id]
-                    collection.save(update_fields=["featured_sound_ids"])
-                collection.maintainers.add(self.maintainer)
-                collections.append(collection)
-            return collections
-
-        def get_num_queries():
-            with CaptureQueriesContext(connection) as ctx:
-                resp = self.client.get(reverse("collections"))
-                self.assertEqual(resp.status_code, 200)
-            return len(ctx.captured_queries)
-
-        build_public_collections(1)
-        queries_with_one = get_num_queries()
-
-        Collection.objects.exclude(id=self.collection.id).delete()
-        build_public_collections(10)
-        queries_with_ten = get_num_queries()
-
-        # Listing more collections should not trigger per-collection DB query growth.
-        self.assertLessEqual(queries_with_ten, queries_with_one + 2)
 
     def test_collections_for_user_view_num_queries_does_not_scale_with_num_collections(self):
         self.client.force_login(self.user)
@@ -296,6 +233,7 @@ class CollectionTest(TestCase):
         # Rendering should remain near-constant regardless of list sizes.
         self.assertLessEqual(queries_with_many, queries_with_few + 3)
 
+    @override_settings(BUILD_DOWNLOAD_ZIP_IN_DJANGO=True)
     def test_add_remove_sounds_as_user(self):
         # test edit collection's parameters as owner of the collection
         # collection edit should include: adding and removing sounds, editing collection's name (consider bookmark's restriction)
@@ -336,16 +274,23 @@ class CollectionTest(TestCase):
         new_collection = Collection.objects.get(user=self.user, name="new_collection")
         self.assertEqual(1, new_collection.num_sounds)
 
-        # Test download collection
-        resp = self.client.get(reverse("download-collection", args=[self.collection.id, slugify(self.collection.name)]))
-        self.assertEqual(resp.status_code, 200)
+        # The fixture creates database rows only. Supply bytes for the Django ZIP builder.
+        with TemporaryDirectory() as folder:
+            source = Path(folder) / "sample.wav"
+            source.write_bytes(b"collection fixture")
+            with patch("utils.downloads.prepare_sendfile_arguments_for_sound_download",
+                       return_value=(source, source.name, "")):
+                resp = self.client.get(reverse("download-collection", kwargs=self.collection.url_kwargs))
+                self.assertEqual(resp.status_code, 200)
+                with ZipFile(BytesIO(b"".join(resp.streaming_content))) as archive:
+                    self.assertEqual(archive.read(source.name), source.read_bytes())
 
     def test_add_sound_requires_collection_selection(self):
         self.client.force_login(self.user)
         url = reverse("add-sound-to-collection", args=[self.sound.id]) + "?ajax=1"
         response = self.client.post(url, {})
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json(), {"success": False, "message": "Please select or create a collection."})
+        self.assertEqual(response.json(), {"success": False, "message": gettext("Please select or create a collection.")})
         self.assertFalse(CollectionSound.objects.filter(sound=self.sound).exists())
 
     def test_add_sound_modal_without_available_collections(self):
@@ -355,9 +300,9 @@ class CollectionTest(TestCase):
         bookmarks.add_sound(self.sound, self.user)
         self.collection.add_sound(self.sound, self.user)
         response = self.client.get(url)
-        self.assertContains(response, "No collections available for this sound.")
+        self.assertContains(response, gettext("No collections available for this sound."))
         self.assertNotContains(response, "<select")
-        self.assertNotContains(response, "Add sound to selected collection")
+        self.assertNotContains(response, gettext("Add sound to selected collection"))
         self.assertContains(response, 'id="createNewCollectionLink"')
         self.assertContains(response, f"?ajax=1&sound_id={self.sound.id}")
 
@@ -366,7 +311,7 @@ class CollectionTest(TestCase):
         url = reverse("add-sound-to-collection", args=[self.sound.id]) + "?ajax=1"
         response = self.client.get(url)
         self.assertContains(response, '<option value="-1" selected>My bookmarks</option>', html=True)
-        self.assertNotContains(response, "No collections available for this sound.")
+        self.assertNotContains(response, gettext("No collections available for this sound."))
 
     def test_add_remove_sounds_as_maintainer(self):
         # test edit collection's parameters as maintainer of the collection
@@ -408,7 +353,7 @@ class CollectionTest(TestCase):
         self.assertTrue(len(messages) > 0)
         self.assertEqual(
             str(messages[0]),
-            "You're not allowed to delete this collection.In order to delete a collection you must be the owner.",
+            gettext("You're not allowed to delete this collection.In order to delete a collection you must be the owner."),
         )
         self.assertEqual(resp.status_code, 302)
         self.assertEqual(f"/collections/{self.collection.id}-{slugify(self.collection.name)}/", resp.url)
@@ -832,13 +777,13 @@ class CollectionTest(TestCase):
         # Searching an empty collection keeps the empty-collection message
         resp = self.client.get(self.cards_url, {"q": "nonsense"}, HTTP_HX_CURRENT_URL="/collections/test/edit/")
         self.assertEqual(200, resp.status_code)
-        self.assertContains(resp, "This collection is empty")
+        self.assertContains(resp, gettext("This collection is empty. Select Add sounds to get started."))
 
         # With sounds in the collection, an unmatched search shows the no-results message
         self.add_sounds_to_collection(self.sound)
         resp = self.client.get(self.cards_url, {"q": "nonsense"}, HTTP_HX_CURRENT_URL="/collections/test/edit/")
         self.assertEqual(200, resp.status_code)
-        self.assertContains(resp, "No sounds found matching")
+        self.assertContains(resp, gettext('No sounds found matching "%(query)s".') % {"query": "nonsense"})
         self.assertContains(resp, "data-clear-search")
 
     def test_edit_page_ships_saved_featured_order_to_the_grid(self):

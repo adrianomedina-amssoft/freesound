@@ -1,3 +1,5 @@
+from urllib.parse import quote
+
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.test import TestCase, override_settings
@@ -30,6 +32,49 @@ class VSArtistTests(TestCase):
         }
         pack.save(update_fields=["name", "vs_artist", "vs_r2_release"])
         return pack
+
+    def test_retired_search_links(self):
+        from fscollections.models import Collection
+
+        pack = self.visible_pack('Único "Ao Vivo" — Fernandinho', self.artist)
+        legacy_pack = quote(f'"{pack.pk}_Único \\"Ao Vivo\\" — Fernandinho"')
+        public = Collection.objects.create(user=self.publisher, name="VS", public=True)
+        private = Collection.objects.create(user=self.publisher, name="Private")
+        for path, expected in [
+            ("/browse/", "/"), ("/browse/packs/", "/"), ("/search/", "/"),
+            ("/search/?s=Date+added+(newest+first)&g=1", "/"),
+            ("/search/?q=%C3%9Anico+VS&g=1&next=https://example.org", "/?q=%C3%9Anico+VS"),
+            ("/search/?f=username:%22publisher%22", "/people/publisher/"),
+            ("/search/?f=tag:piano", "/"),
+            (f"/search/?f=pack_grouping:{legacy_pack}", detail_url(pack)),
+            (f'/search/?f=collection:"{public.pk}_{public.name}"', public.get_absolute_url()),
+            (f'/search/?f=collection:"{private.pk}_{private.name}"', "/"),
+            ("/search/?f=pack_grouping:99999999999999_x", "/"),
+            ("/search/?f=username://example.org", "/"),
+        ]:
+            with self.subTest(path=path):
+                self.assertRedirects(self.client.get(path), expected, status_code=301, fetch_redirect_response=False)
+        self.assertNotContains(self.client.get("/"), 'href="/browse/"')
+
+    @override_settings(ROOT_URLCONF="freesound.urls")
+    def test_core_routes_render_catalog_and_mixer(self):
+        pack = self.visible_pack("Único", self.artist)
+        self.assertContains(self.client.get("/"), detail_url(pack))
+        self.assertContains(self.client.get(detail_url(pack)), 'id="vs-mixer"')
+
+    def test_personal_collection_survives_retired_directory(self):
+        pack = self.visible_pack("Único", self.artist)
+        self.client.force_login(get_user_model().objects.create_user("listener"))
+        url = reverse("vs-interact", args=[pack.pk])
+        self.assertEqual(self.client.post(url, {"action": "save-pack", "collection": "-1"}).status_code, 302)
+        membership = pack.collection_memberships.get()
+        page = self.client.get(detail_url(pack))
+        self.assertContains(page, reverse("your-collections"))
+        self.assertContains(page, 'value="remove-pack"')
+        self.assertEqual(self.client.post(url, {
+            "action": "remove-pack", "collection": membership.collection_id,
+        }).status_code, 302)
+        self.assertFalse(pack.collection_memberships.exists())
 
     def test_normalized_name_blocks_duplicates_and_allows_homonyms(self):
         duplicate = VSArtist(name="  FERNÁNDINHO  ")

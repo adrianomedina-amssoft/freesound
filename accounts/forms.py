@@ -114,9 +114,9 @@ class UploadFileForm(forms.Form):
 
 def terms_consent_text():
     return format_html(
-        gettext("I accept the {terms} and the {privacy}."),
-        terms=format_html('<a href="/help/tos_web/" target="_blank" class="bw-link--grey">{}</a>', gettext("terms of use")),
-        privacy=format_html('<a href="/help/privacy/" target="_blank" class="bw-link--grey">{}</a>', gettext("privacy policy")),
+        gettext("I accept the {terms} and acknowledge the {privacy}."),
+        terms=format_html('<a href="{}" target="_blank" rel="noopener" class="bw-link--grey">{}</a>', reverse("terms"), gettext("terms of use")),
+        privacy=format_html('<a href="{}" target="_blank" rel="noopener" class="bw-link--grey">{}</a>', reverse("privacy"), gettext("privacy policy")),
     )
 
 
@@ -125,7 +125,7 @@ class TermsOfServiceForm(forms.Form):
         label="",
         required=True,
         error_messages={
-            "required": gettext_lazy("You must accept the terms of use and the privacy policy to continue.")
+            "required": gettext_lazy("You must accept the terms of use to continue.")
         },
     )
     accepted_license_change = forms.BooleanField(
@@ -244,7 +244,7 @@ class RegistrationForm(forms.Form):
     accepted_tos = forms.BooleanField(
         label="",
         required=True,
-        error_messages={"required": gettext_lazy("You must accept the terms of use and the privacy policy to continue.")},
+        error_messages={"required": gettext_lazy("You must accept the terms of use to continue.")},
     )
     recaptcha = LocalizedCaptchaField(label="")
 

@@ -116,6 +116,12 @@ class TestGeoTags:
         check_values = {"query_description": '"barcelona"'}
         self.check_context(resp.context, check_values)
 
+        assertContains(resp, 'href="/?q=barcelona"')
+
+    def test_tag_map_returns_to_catalog_with_query(self, db, client):
+        resp = client.get(reverse("geotags-query"), {"f": 'tag:"gospel"', "q": "live"})
+        assertContains(resp, 'href="/?q=live"')
+
     def test_geotags_for_query_barray_invalid_filter_returns_empty(self, geotag_data, client):
         # A corrupted/invalid filter sets sqp.errors, which must short-circuit before
         # Solr; the endpoint returns an empty bytearray rather than crashing.

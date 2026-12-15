@@ -28,13 +28,13 @@
             {% if username %}
                 {% translate "Map of sounds for user" %} <a href="{% url "account" username %}">{{ username }}</a>
             {% elif tag %}
-                {% translate "Map of sounds with tag" %} <a href="{% url "tags" tag %}">{{tag}}</a>
+                {% translate "Map of sounds with tag" %} {{ tag }}
             {% elif pack %}
                 {% translate "Map of sounds for pack" %} <a href="{% url "pack" pack.user.username pack.id %}">{{ pack.name }}</a>
             {% elif sound %}
                 {% translate "Map for sound" %} <a href="{% url "sound" sound.user.username sound.id %}">{{ sound.original_filename }}</a>
             {% elif query_params %}
-                {% translate "Map for query" %} <a href="{{ query_search_page_url }}">{{ query_description}}</a>
+                {% translate "Map for query" %} {{ query_description }}
             {% else %}
                 {% translate "Map of sounds" %}
             {% endif %}

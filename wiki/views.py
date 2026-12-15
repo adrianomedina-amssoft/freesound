@@ -32,26 +32,16 @@ def page(request, name):
     except ValueError:
         version = None
 
-    try:
-        page = Page.objects.get(name__iexact=name)
-    except Page.DoesNotExist:
-        page = Page.objects.filter(name__iexact="blank").first()
-        version = None
+    page = Page.objects.filter(name__iexact=name).first()
 
-    content = None
-    if version:
-        try:
-            content = Content.objects.select_related().get(page=page, id=version)
-        except Content.DoesNotExist:
-            # If there is no content with this version we try and get the latest
-            content = None
-
+    versions = Content.objects.select_related().filter(page=page)
+    content = versions.filter(pk=version).first() if page and version and version > 0 else None
+    if page and not content:
+        content = versions.first()
     if not content:
-        try:
-            content = Content.objects.select_related().filter(page=page).latest()
-        except Content.DoesNotExist:
-            # If there is still no content, then this page has no Content objects, return Blank
-            content = Content.objects.filter(page__name__iexact="blank").select_related().order_by("-created").first()
+        if name.casefold() in {"faq", "main"}:
+            return render(request, "wiki/vs_help.html", {"name": name})
+        content = Content.objects.filter(page__name__iexact="blank").select_related().first()
 
     tvars = {"content": content, "name": name}
     return render(request, "wiki/page.html", tvars, status=200 if content else 404)

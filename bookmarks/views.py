@@ -92,7 +92,7 @@ def bookmarks_for_user(request, username, category_id=None):
             collection = get_object_or_404(Collection, name=category.name, user=user)
             return HttpResponseRedirect(collection.get_absolute_url())
         else:
-            return HttpResponseRedirect(reverse("collections"))
+            return HttpResponseRedirect(reverse("your-collections"))
 
     if is_owner:
         # If accessing own bookmarks using the people/xx/bookmarks URL, redirect to the /home/bookmarks URL

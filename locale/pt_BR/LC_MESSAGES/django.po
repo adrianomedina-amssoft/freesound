@@ -985,9 +985,6 @@ msgstr ", por"
 msgid ", however there is no guarantee that these will have any legal effect. Please, select one of the options below:"
 msgstr ", no entanto, não há garantia de que estes terão qualquer efeito jurídico. Por favor, selecione uma das opções abaixo:"
 
-msgid ", it is just a necessary step that we need to make in order to better comply with regulations such as the GDPR."
-msgstr ", é apenas um passo necessário que precisamos dar para melhor cumprir regulamentações como o GDPR."
-
 msgid ", or"
 msgstr ", ou"
 
@@ -1057,12 +1054,6 @@ msgstr ". Se você fizer upload de arquivos ilegais ou que não sigam as"
 msgid ". Public collections can be"
 msgstr ". As coleções públicas podem ser"
 
-msgid ". The main difference between these two is that Creative Commons licenses 4.0 are more user-friendly and more internationally robust, but the general terms are the same. More information can be found"
-msgstr ". A principal diferença entre estas duas é que as licenças Creative Commons 4.0 são mais fáceis de usar e mais robustas internacionalmente, mas os termos gerais são os mesmos. Mais informações podem ser encontradas"
-
-msgid ". The option to upgrade licenses is only offered to users who have uploaded sounds with any of the affected licenses."
-msgstr ". A opção de atualizar licenças é oferecida apenas aos usuários que fizeram upload de sons com qualquer uma das licenças afetadas."
-
 msgid ". There are many users who"
 msgstr ". Existem muitos usuários que"
 
@@ -1077,9 +1068,6 @@ msgstr ". Para fazer isso, faça login como esse usuário e use o formulário de
 
 msgid ". Upload your data file using the form below:"
 msgstr ". Faça upload do seu arquivo de dados usando o formulário abaixo:"
-
-msgid ". We prepared a brief summary of them which we include here:"
-msgstr ". Preparamos um breve resumo deles que incluímos aqui:"
 
 msgid ". We'll enable it again as soon as possible."
 msgstr ". Iremos ativá-lo novamente assim que possível."
@@ -2017,9 +2005,6 @@ msgstr "Se o seu som fosse"
 msgid "In a collaborative collection of"
 msgstr "Em uma coleção colaborativa de"
 
-msgid "In addition to the update of terms of service and privacy policy, we also want to take this opportunity to"
-msgstr "Além da atualização dos termos de serviço e da política de privacidade, também queremos aproveitar esta oportunidade para"
-
 msgid "In case you want to donate, please use the form below. If you want more information about Freesound and its sustainability, check out this"
 msgstr "Caso queira doar, utilize o formulário abaixo. Se você quiser mais informações sobre o Freesound e sua sustentabilidade, confira isto"
 
@@ -2578,9 +2563,6 @@ msgstr "Por favor, tente outra pesquisa"
 msgid "Please, re-upload the avatar to display it with optimal resolution."
 msgstr "Por favor, carregue novamente o avatar para exibi-lo com resolução ideal."
 
-msgid "Please, take some time to read our"
-msgstr "Por favor, reserve um tempo para ler nosso"
-
 msgid "Popular searches"
 msgstr "Pesquisas populares"
 
@@ -2850,9 +2832,6 @@ msgstr "Ver ticket de moderação"
 
 msgid "See results in full map"
 msgstr "Veja os resultados no mapa completo"
-
-msgid "See results in search page"
-msgstr "Veja os resultados na página de pesquisa"
 
 msgid "See sound's remix group"
 msgstr "Veja o grupo de remixes do som"
@@ -3427,9 +3406,6 @@ msgstr "Atualizar tíquete"
 msgid "Update ticket(s)"
 msgstr "Atualizar tickets"
 
-msgid "Updates to our Privacy Policy"
-msgstr "Atualizações em nossa Política de Privacidade"
-
 msgid "Upload Sound Files"
 msgstr "Carregar arquivos de som"
 
@@ -3447,9 +3423,6 @@ msgstr "Formatos de áudio aceitos: %(formats)s."
 
 msgid "Uploaded sounds"
 msgstr "Sons enviados"
-
-msgid "Uploaded sounds are released under one of the CC licenses you choose. Other content (metadata, tags, comments, etc...) is provided as CC-Zero."
-msgstr "Os sons enviados são lançados sob uma das licenças CC que você escolher. Outros conteúdos (metadados, tags, comentários, etc...) são fornecidos como CC-Zero."
 
 msgid "Uploader means the user has uploaded sounds by now, not necessarily at the time of the donation."
 msgstr "Uploader significa que o usuário já carregou sons, não necessariamente no momento da doação."
@@ -3649,14 +3622,8 @@ msgstr "Escreva o título do seu novo tópico"
 msgid "Yearly donations"
 msgstr "Doações anuais"
 
-msgid "You agree to receive email notifications in accordance with your email preferences."
-msgstr "Você concorda em receber notificações por e-mail de acordo com suas preferências de e-mail."
-
 msgid "You already have a collection with this name"
 msgstr "Você já tem uma coleção com este nome"
-
-msgid "You are responsible for your posted content."
-msgstr "Você é responsável pelo conteúdo postado."
 
 msgid "You can add comments with a timestamp using the syntax #minute:second (e.g., \"The sound at #1:34 is really neat\")."
 msgstr "Você pode adicionar comentários com um carimbo de data/hora usando a sintaxe #minuto:segundo (por exemplo, \"O som em #1:34 é realmente legal\")."
@@ -3913,9 +3880,6 @@ msgstr "e será adicionado ao Freesound com o seguinte"
 msgid "and won't be added to Freesound. Move your mouse over the red cells to see the errors:"
 msgstr "e não será adicionado ao Freesound. Passe o mouse sobre as células vermelhas para ver os erros:"
 
-msgid "and, in general, to protect you and us against incorrect uses of the site."
-msgstr "e, em geral, para proteger você e nós contra usos incorretos do site."
-
 msgid "anonymous"
 msgstr "anônimo"
 
@@ -3981,9 +3945,6 @@ msgstr "categorias"
 
 msgid "category?"
 msgstr "categoria?"
-
-msgid "clarify your rights as users, the ways in which we process your data"
-msgstr "esclarecer os seus direitos como utilizadores, as formas como processamos os seus dados"
 
 msgid "cleaned"
 msgstr "limpo"
@@ -4618,9 +4579,6 @@ msgstr "nas categorias:"
 msgid "unpublished sound"
 msgstr "som inédito"
 
-msgid "upgrade current Creative Commons licenses from 3.0 to 4.0"
-msgstr "atualizar as licenças Creative Commons atuais de 3.0 para 4.0"
-
 msgid "upload some more files"
 msgstr "carregue mais alguns arquivos"
 
@@ -4825,12 +4783,6 @@ msgstr "salvo"
 msgid "The username field must contain only letters, digits, underscores, dots, dashes and plus signs."
 msgstr "O nome de usuário pode conter apenas letras, números, sublinhados, pontos, hífens e sinais de mais."
 
-msgid "I accept the {terms} and the {privacy}."
-msgstr "Aceito os {terms} e a {privacy}."
-
-msgid "You must accept the terms of use and the privacy policy to continue."
-msgstr "Para continuar, aceite os termos de uso e a política de privacidade."
-
 msgid "Too many registration attempts. Please wait a moment and try again."
 msgstr "Muitas tentativas de cadastro. Aguarde um instante e tente novamente."
 
@@ -4948,33 +4900,6 @@ msgstr "seu avatar foi carregado com a versão anterior do Free VS Gospel."
 
 msgid "We've emailed you instructions for activating your new email address. You should be receiving them shortly. Note that if the newly introduced email address is already being used by another Free VS Gospel user, you will not receive any instructions."
 msgstr "Enviamos a você por e-mail instruções para ativar seu novo endereço de e-mail. Você deverá recebê-los em breve. Observe que se o endereço de e-mail recém-introduzido já estiver sendo usado por outro usuário do Free VS Gospel, você não receberá nenhuma instrução."
-
-msgid "Hello dear Free VS Gospel user!"
-msgstr "Olá caro usuário do Free VS Gospel!"
-
-msgid "We have recently updated our terms of service and privacy policy and we need you to give us your consent before you can continue using Free VS Gospel. The updated terms of service and privacy policy are intended to"
-msgstr "Atualizamos recentemente nossos termos de serviço e política de privacidade e precisamos que você nos dê seu consentimento antes de continuar usando o Free VS Gospel. Os termos de serviço e a política de privacidade atualizados destinam-se a"
-
-msgid "This update does not alter the Free VS Gospel philosophy in any way"
-msgstr "Esta atualização não altera de forma alguma a filosofia Free VS Gospel"
-
-msgid "Your activity in Free VS Gospel is public and can be seen by all users (except your private messages)."
-msgstr "Sua atividade no Free VS Gospel é pública e pode ser vista por todos os usuários (exceto suas mensagens privadas)."
-
-msgid "We (Free VS Gospel) keep your data confidential and apply security measures to keep this confidentiality."
-msgstr "Nós (Free VS Gospel) mantemos os seus dados confidenciais e aplicamos medidas de segurança para manter essa confidencialidade."
-
-msgid "We (Free VS Gospel) don’t warrant that all the data on the site is correct. We are not liable for information not posted by us on this site."
-msgstr "Nós (Free VS Gospel) não garantimos que todos os dados do site estejam corretos. Não nos responsabilizamos por informações não postadas por nós neste site."
-
-msgid "We (Free VS Gospel) may remove accounts of users that do not comply with the terms of use or who do not behave correctly (spam, offensive comments...)."
-msgstr "Nós (Free VS Gospel) podemos remover contas de usuários que não cumpram os termos de uso ou que não se comportem corretamente (spam, comentários ofensivos...)."
-
-msgid "We can use anonymized data collected from Free VS Gospel (sounds, statistics about sounds, tags, comments, downloads...) for research purposes."
-msgstr "Podemos usar dados anonimizados coletados da Free VS Gospel (sons, estatísticas sobre sons, tags, comentários, downloads...) para fins de pesquisa."
-
-msgid "Below you'll find a box that you have to check in order to accept the updated terms and license change, and be able to continue using Free VS Gospel as usual. Thank you for your patience and understanding, we really appreciate the commitment of the Free VS Gospel community!!!"
-msgstr "Abaixo você encontrará uma caixa que deve marcar para aceitar os termos atualizados e a alteração da licença, e poder continuar usando o Free VS Gospel normalmente. Obrigado pela paciência e compreensão, agradecemos muito o comprometimento da comunidade Free VS Gospel!!!"
 
 msgid "Continue using Free VS Gospel!"
 msgstr "Continue usando o Free VS Gospel!"
@@ -5372,3 +5297,258 @@ msgstr "Filtrar"
 
 msgid "Register an artist"
 msgstr "Cadastrar artista"
+
+msgid "Free VS Gospel lets you preview songs and listen to individual instruments before downloading the tracks."
+msgstr "No Free VS Gospel, você pode ouvir a prévia de uma música e cada instrumento separadamente antes de baixar as faixas."
+
+msgid "Enter a title or an artist in the catalog. Press play on a song to hear the mix."
+msgstr "Digite o título ou o nome do artista no catálogo. Aperte o botão de reprodução para ouvir a mixagem."
+
+msgid "Select a point on the waveform to jump there. Mute silences a track and Solo lets you hear it on its own."
+msgstr "Toque em um ponto da onda para avançar ou voltar. Mute silencia uma faixa e Solo permite ouvi-la isoladamente."
+
+msgid "Log in and choose Download on the song page. The ZIP includes all tracks, even those muted in the preview."
+msgstr "Entre na sua conta e escolha Download na página da música. O ZIP inclui todas as faixas, até as que você silenciou na prévia."
+
+msgid "Footer"
+msgstr "Rodapé"
+
+msgid "Credits"
+msgstr "Créditos"
+
+msgid "We built Free VS Gospel on the open source code of Freesound. Thank you to everyone who built it and shared it with the world."
+msgstr "O Free VS Gospel nasceu do código aberto do Freesound. Agradecemos a todas as pessoas que criaram o projeto e compartilharam seu trabalho com o mundo."
+
+msgid "The origins of Freesound"
+msgstr "A origem do Freesound"
+
+msgid "In 2005, the Music Technology Group (MTG) at Universitat Pompeu Fabra (UPF) launched Freesound together with the Phonos Foundation in Barcelona."
+msgstr "Em 2005, o Music Technology Group (MTG) da Universitat Pompeu Fabra (UPF) lançou o Freesound em Barcelona, em conjunto com a Fundação Phonos."
+
+msgid "Xavier Serra and Bram de Jong co-founded Freesound. Bram developed the first version of the website. Frederic Font later took over the coordination of the project."
+msgstr "Xavier Serra e Bram de Jong fundaram o Freesound. Bram desenvolveu a primeira versão do site. Mais tarde, Frederic Font assumiu a coordenação do projeto."
+
+msgid "Read the history of Freesound at UPF"
+msgstr "Conheça a história do Freesound no site da UPF"
+
+msgid "Code contributors"
+msgstr "Contribuições para o código"
+
+msgid "We also thank Alastair Porter, Andres Ferraro, Gerard Roma, Jordi Funollet, Vincent Akkermans and the many other contributors to the Freesound codebase."
+msgstr "Agradecemos também a Alastair Porter, Andres Ferraro, Gerard Roma, Jordi Funollet, Vincent Akkermans e a tantos outros colaboradores que contribuíram para o código do Freesound."
+
+msgid "See all contributors on GitHub"
+msgstr "Ver todos os colaboradores no GitHub"
+
+msgid "Source code and license"
+msgstr "Código-fonte e licença"
+
+msgid "Original Freesound code"
+msgstr "Código original do Freesound"
+
+msgid "Freesound source code"
+msgstr "Código-fonte do Freesound"
+
+msgid "Free VS Gospel source code"
+msgstr "Código-fonte do Free VS Gospel"
+
+msgid "Freesound dependencies and licenses"
+msgstr "Dependências e licenças do Freesound"
+
+#: templates/about.html
+msgid "About Free VS Gospel"
+msgstr "Sobre o Free VS Gospel"
+
+#: templates/about.html
+msgid "Making music more accessible to serve the Kingdom of God"
+msgstr "Facilitando a música para servir ao Reino de Deus"
+
+#: templates/about.html
+msgid "We created Free VS Gospel to make backing tracks more accessible and easier to use for musicians, singers, churches and worship teams."
+msgstr "O Free VS Gospel nasceu para facilitar o uso de VS por músicos, cantores, igrejas e ministérios de louvor."
+
+#: templates/about.html
+msgid "Every moment of worship takes hours of preparation and rehearsal. Sometimes the team has already chosen a song, but finding the right arrangement is a challenge. Other times, the original key is too high or too low for the singer."
+msgstr "Por trás de cada momento de louvor, há horas de dedicação, preparo e ensaio. Às vezes, a equipe já escolheu a canção, mas ainda procura o arranjo ideal. Em outras, o tom original fica alto ou baixo demais para quem vai cantar."
+
+#: templates/about.html
+msgid "The music you need, in the key you need"
+msgstr "A música que você precisa, no tom que você precisa"
+
+#: templates/about.html
+msgid "Find a song by title or artist."
+msgstr "Encontre a música pelo título ou pelo nome do artista."
+
+#: templates/about.html
+msgid "Listen to the mix or hear each instrument on its own."
+msgstr "Ouça a prévia completa ou explore cada instrumento separadamente."
+
+#: templates/about.html
+msgid "Adjust the key until it feels comfortable to sing."
+msgstr "Ajuste o tom até encontrar uma região confortável para a voz."
+
+#: templates/about.html
+msgid "Sign in and download the complete backing track in your chosen key."
+msgstr "Entre na sua conta e baixe o VS completo no tom escolhido."
+
+#: templates/about.html
+msgid "Take your music to rehearsals, services, events and wherever you lead worship."
+msgstr "Leve sua música para ensaios, cultos, eventos e onde mais você for ministrar."
+
+#: templates/about.html
+msgid "Our purpose"
+msgstr "Nosso propósito"
+
+#: templates/about.html
+msgid "We believe technology can help us serve the Kingdom of God. Whatever the size of your church or the resources available to your ministry, we want you to spend less time preparing files and more time rehearsing together, growing as a team and leading people into the presence of God through music."
+msgstr "Acreditamos que a tecnologia também pode ser uma ferramenta para servir ao Reino de Deus. Seja qual for o tamanho da sua igreja ou a estrutura do seu ministério, queremos que você e sua equipe passem menos tempo preparando arquivos e tenham mais tempo para ensaiar juntos, crescer e conduzir pessoas à presença de Deus por meio da música."
+
+#: templates/about.html
+msgid "Free VS Gospel was created to serve those who serve."
+msgstr "O Free VS Gospel nasceu para servir a quem serve."
+
+#: templates/about.html
+msgid "May every song be an opportunity to glorify God."
+msgstr "Que cada canção seja uma oportunidade de glorificar a Deus."
+
+#: templates/about.html
+msgid "Explore the catalog"
+msgstr "Explorar o catálogo"
+
+msgid "I accept the {terms} and acknowledge the {privacy}."
+msgstr "Li e aceito os {terms} e estou ciente da {privacy}."
+
+msgid "You must accept the terms of use to continue."
+msgstr "Você precisa aceitar os termos de uso para continuar."
+
+msgid "We use cookies to keep Free VS Gospel working and remember your preferences."
+msgstr "Usamos cookies para manter o Free VS Gospel funcionando e lembrar suas preferências."
+
+msgid "Cookie details"
+msgstr "Saiba mais sobre cookies"
+
+msgid "Got it"
+msgstr "Entendi"
+
+msgid "Last updated on December 14, 2026"
+msgstr "Última atualização em 14 de dezembro de 2026"
+
+msgid "Get in touch"
+msgstr "Contato"
+
+msgid "For questions, privacy requests or matters related to content, contact the person responsible for Free VS Gospel."
+msgstr "Para dúvidas, pedidos de privacidade ou questões sobre conteúdos, fale com o responsável pelo Free VS Gospel."
+
+msgid "Free VS Gospel helps you find backing tracks, listen to previews, change keys and download music. By using the platform, you agree to these terms."
+msgstr "O Free VS Gospel facilita a busca por VS e permite ouvir prévias, ajustar o tom e baixar arquivos. Ao usar a plataforma, você concorda com estes termos."
+
+msgid "Using your account"
+msgstr "Uso da conta"
+
+msgid "Some features, including downloads, require an account. You are responsible for the information you provide and for keeping your password safe."
+msgstr "Alguns recursos, como o download, exigem cadastro. Você é responsável pelas informações fornecidas e pela segurança da sua senha."
+
+msgid "Content and copyright"
+msgstr "Conteúdo e direitos autorais"
+
+msgid "Rights to music, recordings and artwork remain with their respective owners. Each track is subject to its own terms of use. Anyone sharing material is responsible for the content and information they provide."
+msgstr "Os direitos sobre músicas, gravações e imagens pertencem aos respectivos titulares. O uso de cada VS segue as condições da licença indicada. Quem compartilha materiais é responsável pelo conteúdo e pelas informações que disponibiliza."
+
+msgid "Service updates"
+msgstr "Funcionamento da plataforma"
+
+msgid "We may update features and perform maintenance. Some features may be temporarily unavailable during this work."
+msgstr "Podemos atualizar recursos e realizar manutenções. Durante esses períodos, algumas funções podem ficar temporariamente indisponíveis."
+
+msgid "Privacy policy"
+msgstr "Política de privacidade"
+
+msgid "Adriano Medina is responsible for processing personal data at Free VS Gospel. What we process depends on the features you use."
+msgstr "Adriano Medina é o responsável pelo tratamento de dados pessoais no Free VS Gospel. Os dados utilizados dependem dos recursos que você acessa."
+
+msgid "Accounts and activity"
+msgstr "Conta e atividade"
+
+msgid "We use your username, email, preferences and download records to provide the services you request, including authentication, account recovery and file delivery. Downloads require an account."
+msgstr "Usamos nome de usuário, e-mail, preferências e registros de download para prestar os serviços solicitados, como autenticação, recuperação da conta e entrega dos arquivos. O download exige uma conta."
+
+msgid "What others can see"
+msgstr "O que outras pessoas podem ver"
+
+msgid "Your public profile, comments and published files may be visible to visitors. We process uploaded files to prepare previews, detect keys and deliver downloads."
+msgstr "Visitantes podem ver seu perfil público, comentários e materiais publicados. Processamos os arquivos enviados para preparar prévias, identificar o tom e disponibilizar downloads."
+
+msgid "Security and storage"
+msgstr "Segurança e conservação"
+
+msgid "We may process IP addresses and access logs for our legitimate interest in preventing abuse. We keep records as needed to provide the service, comply with legal duties or exercise legal rights. Closing an account may not remove all records immediately."
+msgstr "Podemos tratar endereços IP e registros de acesso pelo interesse legítimo de prevenir abusos. Mantemos os registros pelo tempo necessário à prestação do serviço, ao cumprimento de obrigações legais ou ao exercício de direitos. A exclusão da conta pode não apagar todos os registros imediatamente."
+
+msgid "Service providers"
+msgstr "Prestadores de serviço"
+
+msgid "Hosting, email and traffic protection providers may process data, including outside Brazil. We use Cloudflare to store and deliver files. Some forms may use Google reCAPTCHA to prevent spam."
+msgstr "Provedores de hospedagem, e-mail e proteção de tráfego podem processar dados, inclusive fora do Brasil. Usamos a Cloudflare para armazenar e entregar arquivos. Alguns formulários podem usar o Google reCAPTCHA para evitar spam."
+
+msgid "Your privacy rights"
+msgstr "Seus direitos"
+
+msgid "Email us to ask about processing and sharing, access or correct your data, request deletion, blocking or portability, or withdraw consent where applicable. We may need to verify your identity. You can also contact the Brazilian data protection authority (ANPD)."
+msgstr "Pelo e-mail abaixo, você pode confirmar o tratamento, consultar compartilhamentos, acessar ou corrigir dados, solicitar exclusão, bloqueio ou portabilidade e revogar consentimentos, quando aplicável. Podemos precisar confirmar sua identidade. Você também pode recorrer à Autoridade Nacional de Proteção de Dados (ANPD)."
+
+msgid "Purpose"
+msgstr "Finalidade"
+
+msgid "Sign-in"
+msgstr "Login"
+
+msgid "14 days"
+msgstr "14 dias"
+
+msgid "Form protection"
+msgstr "Proteção de formulários"
+
+msgid "364 days"
+msgstr "364 dias"
+
+msgid "Language choice"
+msgstr "Idioma escolhido"
+
+msgid "365 days"
+msgstr "365 dias"
+
+msgid "Dismissed notice"
+msgstr "Aviso dispensado"
+
+msgid "360 days"
+msgstr "360 dias"
+
+msgid "Temporary notices"
+msgstr "Avisos temporários"
+
+msgid "Browser session"
+msgstr "Sessão"
+
+msgid "Player settings"
+msgstr "Preferências do player"
+
+msgid "Cookie policy"
+msgstr "Política de cookies"
+
+msgid "Cookies are small pieces of information stored by your browser. They help keep you signed in, protect forms and remember preferences."
+msgstr "Cookies são pequenas informações que o navegador armazena para manter sua sessão, proteger formulários e lembrar suas preferências."
+
+msgid "Main cookies and typical lifetimes"
+msgstr "Principais cookies e duração prevista"
+
+msgid "Third-party services"
+msgstr "Serviços de terceiros"
+
+msgid "Cloudflare and Google reCAPTCHA may use their own cookies when checking traffic or protecting forms."
+msgstr "A Cloudflare e o Google reCAPTCHA podem usar cookies próprios ao verificar o tráfego ou proteger formulários."
+
+msgid "Managing cookies"
+msgstr "Como gerenciar cookies"
+
+msgid "You can delete or block cookies in your browser settings. This may sign you out or reset your preferences."
+msgstr "Você pode apagar ou bloquear cookies nas configurações do navegador. Isso pode encerrar sua sessão ou redefinir suas preferências."

@@ -2,14 +2,14 @@
 version of the logo with text if the "bw-nav--expanded" is added to the navbar.{% endcomment %}
 <nav class="bw-nav bw-nav--expanded">
     <div class="container bw-nav__container">
-        <form method="get" action="{% url "sounds-search" %}">
+        <form method="get" action="{% url 'front-page' %}">
         <div class="bw-nav__logo-search-container">
             {% url 'vs-catalog' as vs_catalog_url %}
             {% if vs_catalog_url %}{% include 'molecules/site_brand.html' %}{% else %}<div class="bw-nav__logo-with-text">
                 <a href="/" class="no-hover"></a>
             </div>{% endif %}
             <div class="input-wrapper">
-                <input name="q" type="search" placeholder="{% translate "Search sounds..." %}" autocomplete="off" />
+                <input name="q" type="search" placeholder="{% translate "Search VS" %}" autocomplete="off" />
             </div>
         </div>
         </form>

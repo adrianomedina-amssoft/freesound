@@ -22,7 +22,6 @@ import datetime
 import os
 import random
 import typing
-from urllib.parse import quote
 
 from django.conf import settings
 from django.contrib.admin.utils import NestedObjects
@@ -235,14 +234,6 @@ class Profile(models.Model):
     def get_absolute_url(self):
         return reverse("account", args=[smart_str(self.user.username)])
 
-    def get_user_sounds_in_search_url(self):
-        return f'{reverse("sounds-search")}?f=username:"{quote(self.user.username)}"&s=Date+added+(newest+first)&g=0'
-
-    def get_user_packs_in_search_url(self):
-        return (
-            f'{reverse("sounds-search")}?f=username:"{quote(self.user.username)}"&s=Date+added+(newest+first)&g=1&dp=1'
-        )
-
     def get_latest_packs_for_profile_page(self, excluded_pack_ids=()):
         latest_pack_ids = (
             Pack.objects.filter(user=self.user, num_sounds__gt=0)
@@ -371,7 +362,6 @@ class Profile(models.Model):
                 {
                     "name": tag,
                     "count": count,
-                    "browse_url": reverse("tags", args=[tag]) + f"?username_flt={self.user.username}",
                 }
                 for tag, count in tags_counts
             ]

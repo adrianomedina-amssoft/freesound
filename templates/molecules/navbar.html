@@ -3,13 +3,13 @@
 <nav class="bw-nav">
     <div class="container bw-nav__container">
         {% url 'vs-catalog' as vs_catalog_url %}
-        <form method="get" action="{{ vs_catalog_url|default:'/search/' }}">
+        <form method="get" action="{% url 'front-page' %}">
         <div class="bw-nav__logo-search-container">
             {% if vs_catalog_url %}{% include 'molecules/site_brand.html' %}{% else %}<div class="bw-nav__logo">
                 <a href="/" class="no-hover"></a>
             </div>{% endif %}
             <div class="input-wrapper">
-                <input name="q" type="search" placeholder="{% if vs_catalog_url %}{% translate "Search VS" %}{% else %}{% translate "Search sounds..." %}{% endif %}" aria-label="{% if vs_catalog_url %}Buscar VS{% else %}Search sounds{% endif %}" autocomplete="off" />
+                <input name="q" type="search" placeholder="{% translate 'Search VS' %}" aria-label="{% translate 'Search VS' %}" autocomplete="off" />
             </div>
         </div>
         </form>

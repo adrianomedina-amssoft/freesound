@@ -23,6 +23,7 @@ from unittest.mock import patch
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
+from django.utils.translation import gettext
 
 from follow.models import FollowingQueryItem, FollowingUserItem
 
@@ -55,7 +56,7 @@ class FollowTestCase(TestCase):
         # If we get following users for someone who exists, OK
         resp = self.client.get(reverse("user-followers", args=["User2"]) + "?ajax=1")
         self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, "User2's followers")
+        self.assertContains(resp, "User2" + gettext("'s followers ("))
 
         # Someone who doesn't exist should give 404
         resp = self.client.get(reverse("user-followers", args=["User32"]) + "?ajax=1")
@@ -161,11 +162,10 @@ class StreamViewTestCase(TestCase):
         super().setUp()
         self.user = User.objects.create_user(username="stream-user", password="pwd12345")
         self.client.force_login(self.user)
-        self.more_params = ["filter", "sort"]
         self.tags = ["field-recording"]
         self.stream_response = (
-            [(self.user, [], self.more_params, 0, 0)],
-            [(self.tags, [], self.more_params, 0, 0)],
+            [(self.user, [], 1, 1)],
+            [(self.tags, [], 1)],
         )
         self.build_patcher = patch("follow.views.follow_utils.build_time_lapse", return_value="MOCK_TIME_LAPSE")
         self.get_patcher = patch("follow.views.follow_utils.get_stream_sounds", return_value=self.stream_response)
@@ -187,6 +187,9 @@ class StreamViewTestCase(TestCase):
         response = self.client.get(reverse("stream"))
 
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'href="/people/stream-user/"')
+        self.assertNotContains(response, 'href="/browse/tags/')
+        self.assertNotContains(response, 'href="/search/')
         context = response.context[-1]
         self.mock_build_time_lapse.assert_called_once()
         self.mock_get_stream_sounds.assert_called_once_with(self.user, "MOCK_TIME_LAPSE", num_results_per_group=4)

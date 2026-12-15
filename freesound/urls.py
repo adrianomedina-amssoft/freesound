@@ -24,20 +24,17 @@ from django.contrib import admin
 from django.contrib.sitemaps.views import index as sitemap_index
 from django.urls import include, path, re_path, register_converter
 from django.views.decorators.cache import cache_page
-from django.views.generic import RedirectView
+from django.views.generic import RedirectView, TemplateView
 
 import accounts.views
 import bookmarks.views
 import comments.views
-import donations.views
 import follow.views
-import forum.views
 import geotags.views
-import search.views
 import sounds.sitemaps as sound_sitemaps
 import sounds.views
+from sounds import multitrack, vs_exports
 import support.views
-import tags.views
 import utils.tagrecommendation_utilities as tagrec
 from apiv2.apiv2_utils import apiv1_end_of_life_message
 from utils.converters import MultipleTagsConverter
@@ -48,7 +45,32 @@ admin.autodiscover()
 register_converter(MultipleTagsConverter, "multitags")
 
 urlpatterns = [
-    path("", sounds.views.front_page, name="front-page"),
+    path("", multitrack.catalog, name="vs-catalog"),
+    path("", multitrack.catalog, name="front-page"),
+    path("termos-de-uso/", TemplateView.as_view(template_name="legal/terms.html"), name="terms"),
+    path("privacidade/", TemplateView.as_view(template_name="legal/privacy.html"), name="privacy"),
+    path("cookies/", TemplateView.as_view(template_name="legal/cookies.html"), name="cookies"),
+    path("sobre/", TemplateView.as_view(template_name="about.html"), name="about"),
+    path("creditos/", TemplateView.as_view(template_name="credits.html"), name="credits"),
+    path("vs/my-exports/", vs_exports.user_exports, name="vs-user-exports"),
+    path("vs/<int:pack_id>/exports/", vs_exports.create_export, name="vs-export-create"),
+    path("vs/<int:pack_id>/exports/<int:job_id>/", vs_exports.export_status, name="vs-export-status"),
+    path("vs/<int:pack_id>/exports/<int:job_id>/download/", vs_exports.export_download, name="vs-export-download"),
+    path("vs/<int:pack_id>/", multitrack.detail, name="vs-detail-legacy"),
+    path("vs/<int:pack_id>/interact/", multitrack.interact, name="vs-interact"),
+    path("vs/<int:pack_id>/<slug:slug>/", multitrack.detail, name="vs-detail"),
+    path("vs/", multitrack.legacy_catalog, name="vs-catalog-legacy"),
+    path("vs/mix/<int:pack_id>/<str:version>/", multitrack.mix, name="vs-mix"),
+    path("vs/mix/<int:pack_id>/<str:version>/<str:display>/", multitrack.mix, name="vs-mix-display"),
+    path("vs/wave/<int:pack_id>/<str:version>/<int:sound_id>/<str:display>/",
+         multitrack.track_display, name="vs-track-display"),
+    path("vs/preview/<int:pack_id>/<str:version>/<int:sound_id>/<int:chunk>/", multitrack.preview),
+    # Old public bookmarks.
+    re_path(r"^(?:forum|donations|donate|blog|browse/random|charts)(?:/.*)?$", multitrack.retired_page),
+    path("browse/tags/", multitrack.retired_page, name="tags"),
+    re_path(r"^browse/tags(?:/.+)?$", multitrack.retired_page),
+    path("tagsViewSingle.php", multitrack.retired_page),
+    re_path(r"^collections/?$", multitrack.retired_page, name="collections"),
     path("metrics", prometheus_metrics_view, name="prometheus-metrics"),
     path("people/", accounts.views.accounts, name="accounts"),
     path("people/<username>/", accounts.views.account, name="account"),
@@ -114,7 +136,6 @@ urlpatterns = [
     path("people/<username>/following_users/", follow.views.following_users, name="user-following-users"),
     path("people/<username>/followers/", follow.views.followers, name="user-followers"),
     path("people/<username>/following_tags/", follow.views.following_tags, name="user-following-tags"),
-    path("charts/", accounts.views.charts, name="charts"),
     path(
         "embed/sound/iframe/<int:sound_id>/simple/<player_size>/",
         sounds.views.embed_iframe,
@@ -122,20 +143,13 @@ urlpatterns = [
     ),
     path("embed/geotags_box/iframe/", geotags.views.embed_iframe, name="embed-geotags"),
     path("oembed/", sounds.views.oembed, name="oembed-sound"),
-    path("after-download-modal/", sounds.views.after_download_modal, name="after-download-modal"),
     path("download-limit-modal/", sounds.views.download_limit_modal, name="download-limit-modal"),
-    path("browse/", sounds.views.sounds, name="sounds"),
-    path("browse/tags/", tags.views.tags, name="tags"),
-    path("browse/tags/<multitags:multiple_tags>/", tags.views.multiple_tags_lookup, name="tags"),
-    path("browse/packs/", sounds.views.packs, name="packs"),
-    path("browse/random/", sounds.views.random, name="sounds-random"),
+    path("browse/", multitrack.legacy_search, name="sounds"),
+    path("browse/packs/", multitrack.legacy_search, name="packs"),
     re_path(r"^browse/geotags/(?P<tag>[\w-]+)?/?$", geotags.views.geotags, name="geotags"),
     path("browse/query/", geotags.views.for_query, name="geotags-query"),
     path("contact/", support.views.contact, name="contact"),
-    path("search/", search.views.search, name="sounds-search"),
-    path("search/clusters_section/", search.views.clusters_section, name="clusters-section"),
-    path("clustered_graph/", search.views.clustered_graph, name="clustered-graph-json"),
-    path("query_suggestions/", search.views.query_suggestions, name="query-suggestions"),
+    path("search/", multitrack.legacy_search, name="sounds-search"),
     path("add_sounds_modal/sources/", sounds.views.add_sounds_modal_for_edit_sources, name="add-sounds-modal-sources"),
     path(
         "add_sounds_modal/pack/<int:pack_id>/",
@@ -146,16 +160,13 @@ urlpatterns = [
     path("comments/", include("comments.urls")),
     path("help/broad-sound-taxonomy/", sounds.views.broad_sound_taxonomy_info_page, name="bst-info-page"),
     path("help/", include("wiki.urls")),
-    path("forum/", include("forum.urls")),
     path("geotags/", include("geotags.urls")),
     path("home/", include("accounts.urls")),
-    path("donations/", include("donations.urls")),
     path("tickets/", include("tickets.urls")),
     path("monitor/", include("monitor.urls")),
     path("follow/", include("follow.urls")),
     path("collections/", include("fscollections.urls")),
     path("user-feedback/", include("user_feedback.urls")),
-    path("blog/", RedirectView.as_view(url="https://blog.freesound.org/"), name="blog"),
     # admin views
     path("admin/doc/", include("django.contrib.admindocs.urls")),
     path("admin/", admin.site.urls),
@@ -166,15 +177,12 @@ urlpatterns = [
     path("tagrecommendation/recommendtags/", tagrec.get_recommended_tags_view, name="recommend-tags"),
     # 500 view
     path("crash_me/", accounts.views.crash_me, name="crash-me"),
-    path("donate/", donations.views.donate_redirect, name="donate-redirect"),
     path("s/<int:sound_id>/", sounds.views.sound_short_link, name="short-sound-link"),
     path("p/<int:pack_id>/", sounds.views.pack_short_link, name="short-pack-link"),
     # Legacy PHP URLs use prefix matching, including their .php suffix.
     path("usersViewSingle.php", accounts.views.old_user_link_redirect, name="old-account-page"),
     path("samplesViewSingle.php", sounds.views.old_sound_link_redirect, name="old-sound-page"),
     path("packsViewSingle.php", sounds.views.old_pack_link_redirect, name="old-pack-page"),
-    path("tagsViewSingle.php", tags.views.old_tag_link_redirect, name="old-tag-page"),
-    path("forum/viewtopic.php", forum.views.old_topic_link_redirect, name="old-topic-page"),
     # sitemaps
     path(
         "sitemap.xml",

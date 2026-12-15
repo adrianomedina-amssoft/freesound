@@ -33,7 +33,6 @@ BUILD_DOWNLOAD_ZIP_IN_DJANGO = True
 ALLOWED_AUDIOFILE_EXTENSIONS = UPLOAD_EXTENSIONS
 VS_VALIDATE_AUDIO_UPLOADS = True
 VS_IMPORT_STORAGE = "r2" if os.environ.get("FREEVS_R2_IMPORT_ENABLED") == "1" else ""
-VS_IMPORT_PILOT_USER = os.environ.get("FREEVS_R2_IMPORT_USER", "").strip() or None
 
 _recaptcha_site = os.environ.get("FREEVS_RECAPTCHA_SITE_KEY")
 _recaptcha_secret = os.environ.get("FREEVS_RECAPTCHA_SECRET_KEY")

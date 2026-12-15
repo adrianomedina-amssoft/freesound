@@ -48,6 +48,7 @@ from utils.mail import transform_unique_email
 from utils.test_helpers import create_user_and_sounds
 
 
+@override_settings(LANGUAGE_CODE="en")
 class UserRegistrationAndActivation(TestCase):
     fixtures = ["users"]
 

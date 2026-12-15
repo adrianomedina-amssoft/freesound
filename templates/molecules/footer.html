@@ -1,35 +1,11 @@
-{% load i18n %}{% load static %}
-
-<footer class="bw-footer padding-7 v-spacing-top-6">
-  <div class="center">
-    <div class="footer-logo-container">
-        <div class="row">
-            <div class="col-sm-8">
-                <a href="https://www.upf.edu/web/mtg" class="no-hover">
-                    <img class="w-100" src="{% static 'bw-frontend/public/upf_logo.png' %}" />
-                </a>
-            </div>
-            <div class="col-sm-4">
-                <a href="https://www.upf.edu/web/phonos/" class="no-hover">
-                    <img class="w-100" src="{% static 'bw-frontend/public/phonos_logo.png' %}" />
-                </a>
-            </div>
-        </div>
-    </div>
-  </div>
-  <div class="row v-spacing-top-3 center">
-    <a class="bw-link--grey h-spacing-1" href="{% url 'wiki' %}faq/#about-freesound">{% translate "About" %} {% include 'molecules/site_brand.html' with brand_output='name' %}</a>
-    <a class="bw-link--grey h-spacing-1" href="{% url 'wiki' %}tos_web/">{% translate "Terms of use" %}</a>
-    <a class="bw-link--grey h-spacing-1" href="{% url 'wiki' %}privacy/">{% translate "Privacy" %}</a>
-    <a class="bw-link--grey h-spacing-1" href="{% url 'wiki' %}cookies_policy/">{% translate "Cookies" %}</a>
-    <a class="bw-link--grey h-spacing-1" href="{% url 'wiki' %}developers/">{% translate "Developers" %}</a>
-    <a class="bw-link--grey h-spacing-1" href="{% url 'wiki' %}faq/">{% translate "Help" %}</a>
-    <a class="bw-link--grey h-spacing-1" href="{% url 'donors' %}">{% translate "Donations" %}</a>
-    <a class="bw-link--grey h-spacing-1" href="https://blog.freesound.org">{% translate "Blog" %}</a>
-    <a class="bw-link--grey h-spacing-1" href="https://labs.freesound.org">{% translate "Freesound Labs" %}</a>
-    <a class="bw-link--grey h-spacing-1" href="{% url 'wiki' %}tshirt/">{% translate "Get your t-shirt!" %}</a>
-  </div>
-  <div class="center v-spacing-top-3">
-    <span>© {% now "Y" %} {% translate "Universitat Pompeu Fabra" %}</span>
-  </div>
+{% load i18n %}
+<footer class="bw-footer v-spacing-top-6">
+  <nav class="bw-footer-links" aria-label="{% translate 'Footer' %}">
+    <a class="bw-link--grey" href="{% url 'about' %}"{% if request.resolver_match.url_name == "about" %} aria-current="page"{% endif %}>{% translate "About" %} {% include 'molecules/site_brand.html' with brand_output='name' %}</a>
+    <a class="bw-link--grey" href="{% url 'terms' %}"{% if request.resolver_match.url_name == "terms" %} aria-current="page"{% endif %}>{% translate "Terms of use" %}</a>
+    <a class="bw-link--grey" href="{% url 'privacy' %}"{% if request.resolver_match.url_name == "privacy" %} aria-current="page"{% endif %}>{% translate "Privacy" %}</a>
+    <a class="bw-link--grey" href="{% url 'cookies' %}"{% if request.resolver_match.url_name == "cookies" %} aria-current="page"{% endif %}>{% translate "Cookies" %}</a>
+    <a class="bw-link--grey" href="{% url 'wiki' %}faq/">{% translate "Help" %}</a>
+    <a class="bw-link--grey" href="{% url 'credits' %}"{% if request.resolver_match.url_name == "credits" %} aria-current="page"{% endif %}>{% translate "Credits" %}</a>
+  </nav>
 </footer>

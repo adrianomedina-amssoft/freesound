@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block map_scripts %}{% endblock %}
+{% block content %}
+<main class="vs-policy navbar-space-filler">
+    <header>
+        <h1>{% block heading %}{% endblock %}</h1>
+        <small>{% translate "Last updated on December 14, 2026" %}</small>
+    </header>
+    {% block document %}{% endblock %}
+    <section>
+        <h2>{% translate "Get in touch" %}</h2>
+        <p>{% translate "For questions, privacy requests or matters related to content, contact the person responsible for Free VS Gospel." %}</p>
+        <p>Adriano Medina · <a href="mailto:contato@amssoft.com.br">contato@amssoft.com.br</a></p>
+        <a class="btn-primary no-hover" href="{% url 'vs-catalog' %}">{% translate "Back to catalog" %}</a>
+    </section>
+</main>
+{% endblock %}
