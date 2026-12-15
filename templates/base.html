@@ -23,6 +23,16 @@
     {% endblock %}
     <link id="style" rel="stylesheet" href="{% static 'bw-frontend/dist/index-dark.css' %}" data-forced-theme="yes">
 <link rel="stylesheet" href="{% static 'vs-brand.css' %}">
+    <style>
+        #vs-update-notice { background: #201b2a; border-bottom: 1px solid #403344; }
+        #vs-update-notice .container {
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+            gap: 12px 24px; padding-block: 16px;
+        }
+        #vs-update-notice p { margin: 0; flex: 1 1 30rem; color: #e0dbe5; line-height: 1.5; }
+        #vs-update-notice strong { display: block; color: white; margin-bottom: 3px; }
+        #vs-update-notice button { min-height: 44px; }
+    </style>
 </head>
 <body>
     <noscript>
@@ -49,6 +59,45 @@
         {% comment %}This block can be overriden by pages that use a different navbar{% endcomment %}
         {% include 'molecules/navbar.html' %}
         {% endblock %}
+        <aside id="vs-update-notice" hidden>
+            <div class="container">
+                <p>
+                    <strong>{% translate "Free VS Gospel is constantly evolving." %}</strong>
+                    {% translate "Your suggestions and reports help us fix issues and keep improving the platform." %}
+                </p>
+                <button type="button" class="btn-primary">{% translate "Got it" %}</button>
+            </div>
+        </aside>
+        <script>
+            (() => {
+                const notice = document.getElementById('vs-update-notice');
+                const key = 'freevs.updateNotice.dismissed';
+                function showUnlessDismissed() {
+                    try {
+                        notice.hidden = sessionStorage.getItem(key) === '1';
+                    } catch {
+                        notice.hidden = false;
+                    }
+                }
+                notice.querySelector('button').addEventListener('click', () => {
+                    notice.hidden = true;
+                    try { sessionStorage.setItem(key, '1'); } catch { /* Storage unavailable */ }
+                });
+                const nav = notice.previousElementSibling;
+                if (nav?.matches('nav.bw-nav')) {
+                    const alignNotice = () => {
+                        notice.style.marginTop = getComputedStyle(nav).position === 'fixed'
+                            ? nav.offsetHeight + 'px' : '';
+                    };
+                    alignNotice();
+                    new ResizeObserver(alignNotice).observe(nav);
+                }
+                showUnlessDismissed();
+                window.addEventListener('pageshow', event => {
+                    if (event.persisted) showUnlessDismissed();
+                });
+            })();
+        </script>
         {% block content %}
         {% endblock %}
         {% include 'molecules/footer.html' %}

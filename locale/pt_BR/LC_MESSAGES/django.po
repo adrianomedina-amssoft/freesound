@@ -5807,3 +5807,12 @@ msgstr "Não foi possível ler o índice do ZIP. Use um único ZIP sem senha ou 
 
 msgid "One song per archive, without a password or split volumes. Include audio and optional TXT notes. Known cover, Ableton and Windows files are ignored. ZIP contents are checked before upload. RAR and 7Z are checked on the server."
 msgstr "Envie uma música por pacote, sem senha nem volumes divididos. Inclua áudios e, se quiser, notas em TXT. Ignoramos arquivos conhecidos de capa, do Ableton e do Windows. O navegador confere o índice do ZIP antes do envio. RAR e 7Z são verificados no servidor."
+
+msgid "Free VS Gospel is constantly evolving."
+msgstr "Free VS Gospel está em constante evolução."
+
+msgid "Your suggestions and reports help us fix issues and keep improving the platform."
+msgstr "Suas sugestões e relatos nos ajudam a corrigir problemas e tornar a plataforma cada vez melhor."
+
+msgid "Developed by"
+msgstr "Desenvolvido por"

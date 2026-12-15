@@ -8,4 +8,5 @@
     <a class="bw-link--grey" href="{% url 'wiki' %}faq/">{% translate "Help" %}</a>
     <a class="bw-link--grey" href="{% url 'credits' %}"{% if request.resolver_match.url_name == "credits" %} aria-current="page"{% endif %}>{% translate "Credits" %}</a>
   </nav>
+  <p class="v-spacing-top-2" style="text-align: center">{% translate "Developed by" %} <a class="bw-link--grey" href="https://amssoft.com.br/">AMS SOFT</a></p>
 </footer>

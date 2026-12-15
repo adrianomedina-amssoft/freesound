@@ -60,10 +60,12 @@
             <a class="btn-primary no-hover" href="{% url 'accounts-upload' %}" role="menuitem">{% translate "Upload sounds" %}</a>
         </li>
 {% else %}
+    {% comment "Ocultar acesso e cadastro durante o desenvolvimento" %}
     <li class="bw-nav__action">
         <button class="btn-secondary" data-toggle="login-modal" data-target="#loginModal" role="menuitem">{% translate "Log in" %}</button>
     </li>
     <li class="bw-nav__action d-none d-lg-flex">
         <button class="btn-primary" data-toggle="registration-modal" data-target="#registerModal" role="menuitem">{% translate "Join" %}</button>
     </li>
+    {% endcomment %}
 {% endif %}
