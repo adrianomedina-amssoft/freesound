@@ -544,7 +544,7 @@ class SoundPackDownloadTestCase(TestCase):
         self.assertEqual(response.status_code, 503)
         self.assertFalse(PackDownload.objects.filter(pack=self.pack).exists())
 
-    @override_settings(ROOT_URLCONF="deployment_urls")
+    @override_settings(ROOT_URLCONF="deployment_urls", BUILD_DOWNLOAD_ZIP_IN_DJANGO=True)
     @mock.patch("sounds.vs_download_queue.dispatch", return_value=None)
     @mock.patch("sounds.vs_r2.enabled", return_value=True)
     @mock.patch("sounds.vs_r2.object_response", return_value=HttpResponse())

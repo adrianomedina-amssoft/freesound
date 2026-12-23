@@ -455,7 +455,10 @@ class VSImportTests(TestCase):
         self.assertContains(self.client.get(admin_job), review)
         license_step = self.client.get(review)["Location"]
         self.assertContains(self.client.get(license_step), "Referência da gravação")
-        self.assertContains(self.client.get(license_step), License.VS_SITE_NAME)
+        with override_settings(LANGUAGE_CODE="pt-br"):
+            self.assertContains(self.client.get(license_step), License.VS_SITE_NAME)
+        with override_settings(LANGUAGE_CODE="en"):
+            self.assertContains(self.client.get(license_step), "Authorized use on Free VS Gospel")
         pack_step = self.client.post(license_step, {"license": site_license.pk})["Location"]
         describe_step = self.client.post(
             pack_step,

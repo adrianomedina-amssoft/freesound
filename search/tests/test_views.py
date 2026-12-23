@@ -116,6 +116,7 @@ class PublicNavigationTests(TestCase):
                 "/cookies/",
                 "/help/faq/",
                 "/creditos/",
+                "https://amssoft.com.br/",
             ],
         )
         self.assertNotIn("<img", footer)
