@@ -26,8 +26,6 @@ import uuid
 from operator import itemgetter
 from urllib.parse import urlencode, urlparse
 
-from django.utils.html import format_html
-from django.utils.translation import gettext, gettext_lazy
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -39,6 +37,8 @@ from django.http import Http404, HttpResponse, HttpResponsePermanentRedirect, Ht
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import resolve, reverse
 from django.utils import timezone
+from django.utils.html import format_html
+from django.utils.translation import gettext, gettext_lazy
 from django.views.decorators.clickjacking import xframe_options_exempt
 from django_ratelimit.decorators import ratelimit
 
@@ -129,9 +129,12 @@ def get_sound_of_the_day_id():
 
 @redirect_if_old_username
 def sound(request, username, sound_id):
-    if (request.method in ("GET", "HEAD") and settings.ROOT_URLCONF == "deployment_urls"
-            and username == "freesound-admin" and Sound.public.filter(
-                pk=sound_id, pack_id=1, user__username="free-vs-gospel").exists()):
+    if (
+        request.method in ("GET", "HEAD")
+        and settings.ROOT_URLCONF == "deployment_urls"
+        and username == "freesound-admin"
+        and Sound.public.filter(pk=sound_id, pack_id=1, user__username="free-vs-gospel").exists()
+    ):
         return HttpResponseRedirect(reverse("sound", args=["free-vs-gospel", sound_id]))
     try:
         sound = (
@@ -232,8 +235,10 @@ def sound_download(request, username, sound_id):
         raise Http404
 
     from sounds import vs_edge, vs_r2
+
     if vs_edge.enabled(request.user) and vs_r2.track_key(sound):
         from sounds.multitrack import detail_url
+
         return HttpResponseRedirect(detail_url(sound.pack, "#download"))
 
     if new_download_blocked(request, DownloadType.SOUND, sound_id):
@@ -244,7 +249,10 @@ def sound_download(request, username, sound_id):
 
         disposition = content_disposition_header(True, sound.friendly_filename())
         remote_response = vs_r2.object_response(
-            request, key, CONTENT_TYPES.get(sound.type, "application/octet-stream"), disposition=disposition,
+            request,
+            key,
+            CONTENT_TYPES.get(sound.type, "application/octet-stream"),
+            disposition=disposition,
         )
         if remote_response.status_code >= 400:
             return remote_response
@@ -268,8 +276,10 @@ def sound_download(request, username, sound_id):
 
 def legacy_vs_publisher(pack, username):
     return (
-        settings.ROOT_URLCONF == "deployment_urls" and pack.pk == 1
-        and username == "freesound-admin" and pack.user.username == "free-vs-gospel"
+        settings.ROOT_URLCONF == "deployment_urls"
+        and pack.pk == 1
+        and username == "freesound-admin"
+        and pack.user.username == "free-vs-gospel"
     )
 
 
@@ -311,10 +321,13 @@ def pack_download(request, username, pack_id):
     if settings.ROOT_URLCONF == "deployment_urls":
         from sounds.multitrack import preview_root
 
-        if archive_names is None and (pack.vs_r2_release or (preview_root() / str(pack.pk) / "manifest.json").is_file()):
+        if archive_names is None and (
+            pack.vs_r2_release or (preview_root() / str(pack.pk) / "manifest.json").is_file()
+        ):
             return download_unavailable(request)
     if archive_names is not None:
         from django.utils.http import content_disposition_header
+
         from sounds import vs_download_queue
         from sounds.multitrack import manifest_for
         from sounds.vs_original import current_r2_archive, original_archive
@@ -331,6 +344,7 @@ def pack_download(request, username, pack_id):
             return download_unavailable(request)
         archive_key = remote_key if remote_key else target.stem
         from sounds import vs_edge
+
         if vs_edge.enabled(request.user) and request.method == "GET":
             return vs_edge.offer(request, pack, remote_key, pack.friendly_filename())
         if not prefix and not target.is_file():
@@ -355,7 +369,9 @@ def pack_download(request, username, pack_id):
             return download_unavailable(request)
     if archive_names is not None and request.method != "HEAD":
         vs_download_queue.mark_started(request.user, pack, original_key=archive_key)
-    if (archive_names is None or request.method != "HEAD") and count_download_and_set_sentinel(request, DownloadType.PACK, pack_id):
+    if (archive_names is None or request.method != "HEAD") and count_download_and_set_sentinel(
+        request, DownloadType.PACK, pack_id
+    ):
         # Create a PackDownload only if it's a new download, not if it's a continuation
         # of an existing download (Range request, or double-click)
         pd = PackDownload.objects.create(user=request.user, pack=pack)
@@ -403,12 +419,19 @@ def clear_session_edit_data(request, session_key_prefix=""):
 
 def clear_session_describe_data(request, session_key_prefix=""):
     # Clear pre-existing edit/describe sound related data in the session
-    for key in ["describe_sounds", "describe_license", "describe_pack", "describe_vs_import", "len_original_describe_sounds"]:
+    for key in [
+        "describe_sounds",
+        "describe_license",
+        "describe_pack",
+        "describe_vs_import",
+        "len_original_describe_sounds",
+    ]:
         request.session.pop(f"{session_key_prefix}-{key}", None)
 
 
 def edit_and_describe_sounds_helper(request, describing=False, session_key_prefix="", reviewed_import=None):
     owner = reviewed_import.user if reviewed_import else request.user
+
     def update_sound_tickets(sound, text):
         tickets = Ticket.objects.filter(sound_id=sound.id).exclude(status=TICKET_STATUS_CLOSED)
         for ticket in tickets:
@@ -460,8 +483,11 @@ def edit_and_describe_sounds_helper(request, describing=False, session_key_prefi
                         request,
                         messages.INFO,
                         format_html(
-                            gettext('File <a href="{}">{}</a> has been described and has been added to Free VS Gospel.'),
-                            sound.get_absolute_url(), sound.original_filename
+                            gettext(
+                                'File <a href="{}">{}</a> has been described and has been added to Free VS Gospel.'
+                            ),
+                            sound.get_absolute_url(),
+                            sound.original_filename,
                         ),
                     )
                 else:
@@ -469,8 +495,11 @@ def edit_and_describe_sounds_helper(request, describing=False, session_key_prefi
                         request,
                         messages.INFO,
                         format_html(
-                            gettext('File <a href="{}">{}</a> has been described and is now awaiting processing and moderation.'),
-                            sound.get_absolute_url(), sound.original_filename
+                            gettext(
+                                'File <a href="{}">{}</a> has been described and is now awaiting processing and moderation.'
+                            ),
+                            sound.get_absolute_url(),
+                            sound.original_filename,
                         ),
                     )
                     invalidate_user_template_caches(user.id)
@@ -489,9 +518,13 @@ def edit_and_describe_sounds_helper(request, describing=False, session_key_prefi
                 messages.add_message(request, messages.WARNING, str(e))
             except CantMoveException as e:
                 upload_logger.info(str(e))
-                messages.error(request, gettext_lazy("Could not move %(file)s. Try describing the file again.") % {
-                    "file": form.cleaned_data["name"],
-                })
+                messages.error(
+                    request,
+                    gettext_lazy("Could not move %(file)s. Try describing the file again.")
+                    % {
+                        "file": form.cleaned_data["name"],
+                    },
+                )
 
         # Trigger processing of sounds and of affected packs
         try:
@@ -563,7 +596,8 @@ def edit_and_describe_sounds_helper(request, describing=False, session_key_prefi
             messages.INFO,
             format_html(
                 gettext('Track <a href="{}">{}</a> successfully edited!'),
-                sound.get_absolute_url(), sound.original_filename,
+                sound.get_absolute_url(),
+                sound.original_filename,
             ),
         )
 
@@ -601,7 +635,11 @@ def edit_and_describe_sounds_helper(request, describing=False, session_key_prefi
     preselected_license_id = request.session.get(f"{session_key_prefix}-describe_license", False)
     preselected_pack_id = request.session.get(f"{session_key_prefix}-describe_pack", False)
     preselected_license = License.objects.filter(id=preselected_license_id).first() if preselected_license_id else False
-    preselected_pack = Pack.objects.filter(id=preselected_pack_id, user=owner, is_deleted=False).first() if preselected_pack_id else None
+    preselected_pack = (
+        Pack.objects.filter(id=preselected_pack_id, user=owner, is_deleted=False).first()
+        if preselected_pack_id
+        else None
+    )
     if reviewed_import and not preselected_license:
         return HttpResponseRedirect(reverse("accounts-describe-license") + f"?session={session_key_prefix}")
     if reviewed_import and not preselected_pack:
@@ -609,7 +647,9 @@ def edit_and_describe_sounds_helper(request, describing=False, session_key_prefi
 
     for count, element in enumerate(sounds_to_edit_or_describe):
         prefix = str(count)
-        allow_vs_site = bool(reviewed_import) or (not describing and element.license.abbreviation == License.VS_SITE_ABBREVIATION)
+        allow_vs_site = bool(reviewed_import) or (
+            not describing and element.license.abbreviation == License.VS_SITE_ABBREVIATION
+        )
         if describing:
             audio_file_path = element["full_path"]
             duration = get_duration_from_processing_before_describe_files(audio_file_path)
@@ -640,16 +680,16 @@ def edit_and_describe_sounds_helper(request, describing=False, session_key_prefi
                 hide_old_license_versions="3.0" not in element.license.deed_url if not describing else True,
                 allow_vs_site=allow_vs_site,
                 initial={"pack": preselected_pack.pk} if reviewed_import else None,
-                user_packs=Pack.objects.filter(user=owner if describing else element.user).exclude(
-                    is_deleted=True
-                ),
+                user_packs=Pack.objects.filter(user=owner if describing else element.user).exclude(is_deleted=True),
             )
             forms.append(form)
             if reviewed_import:
                 form.fields["pack"].disabled = True
                 form.fields["new_pack"].disabled = True
             if describing and request.POST.get(f"{prefix}-audio_filename") != element["name"]:
-                form.add_error(None, gettext_lazy("The files changed. Reload the page and review the remaining tracks."))
+                form.add_error(
+                    None, gettext_lazy("The files changed. Reload the page and review the remaining tracks.")
+                )
             if form.is_valid():
                 if not describing:
                     # Update sound object with new data. We add an extra check to make sure we don't mess up with
@@ -697,9 +737,7 @@ def edit_and_describe_sounds_helper(request, describing=False, session_key_prefi
                 initial=initial,
                 hide_old_license_versions="3.0" not in element.license.deed_url if not describing else True,
                 allow_vs_site=allow_vs_site,
-                user_packs=Pack.objects.filter(user=owner if describing else element.user).exclude(
-                    is_deleted=True
-                ),
+                user_packs=Pack.objects.filter(user=owner if describing else element.user).exclude(is_deleted=True),
             )
             if reviewed_import:
                 form.fields["pack"].disabled = True
@@ -774,9 +812,11 @@ def edit_and_describe_sounds_helper(request, describing=False, session_key_prefi
                 return HttpResponseRedirect(redirect_to)
 
             messages.add_message(
-                request, messages.INFO, gettext("Successfully finished sound editing round {current_round} of {num_rounds}!").format(
+                request,
+                messages.INFO,
+                gettext("Successfully finished sound editing round {current_round} of {num_rounds}!").format(
                     current_round=current_round, num_rounds=num_rounds
-                )
+                ),
             )
             if not request.session[f"{session_key_prefix}-edit_sounds"]:
                 # If no more sounds to edit, redirect to manage sounds page
@@ -803,6 +843,7 @@ def pack_edit(request, username, pack_id):
         raise PermissionDenied
 
     from django.core.management.base import CommandError
+
     from sounds.multitrack import manifest_for
     from sounds.vs_covers import MAX_BYTES, save_cover
 
@@ -1339,7 +1380,7 @@ def broad_sound_taxonomy_info_page(request):
         "fx": "rgb(20,107,173)",
         "ss": "rgb(50,167,40)",
     }
-    taxonomy = settings.BROAD_SOUND_TAXONOMY
+    taxonomy = {key: node.copy() for key, node in settings.BROAD_SOUND_TAXONOMY.items()}
     for key, node in taxonomy.items():
         if key in taxonomy_node_colors:
             node["color"] = taxonomy_node_colors[key]

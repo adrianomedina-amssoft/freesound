@@ -326,13 +326,13 @@ msgid "Privacy"
 msgstr "Privacidade"
 
 msgid "Private"
-msgstr "Privado"
+msgstr "Privada"
 
 msgid "Profile"
 msgstr "Perfil"
 
 msgid "Public"
-msgstr "Público"
+msgstr "Pública"
 
 msgid "Rate"
 msgstr "Avaliar"
@@ -563,7 +563,7 @@ msgid "Drag files here..."
 msgstr "Arraste arquivos para cá…"
 
 msgid "Add maintainer to collection"
-msgstr "Adicionar responsável à coleção"
+msgstr "Adicionar colaborador à coleção"
 
 msgid "Password reset unsuccessful"
 msgstr "Não foi possível redefinir a senha"
@@ -686,7 +686,7 @@ msgid "Add sound to a new collection"
 msgstr "Adicionar a uma nova coleção"
 
 msgid "Add maintainer"
-msgstr "Adicionar responsável"
+msgstr "Adicionar colaborador"
 
 msgid "Enjoying Freesound?"
 msgstr "Está gostando do Free VS Gospel?"
@@ -1145,10 +1145,10 @@ msgid "Add geolocation"
 msgstr "Adicionar geolocalização"
 
 msgid "Add maintainer modal"
-msgstr "Adicionar modal mantenedor"
+msgstr "Adicionar colaborador"
 
 msgid "Add maintainers"
-msgstr "Adicionar mantenedores"
+msgstr "Adicionar colaboradores"
 
 msgid "Add message to ticket"
 msgstr "Adicionar mensagem ao ticket"
@@ -1415,7 +1415,7 @@ msgid "Coleção"
 msgstr "Coleção"
 
 msgid "Collection maintainers:"
-msgstr "Mantenedores da coleção:"
+msgstr "Colaboradores da coleção:"
 
 msgid "Collection sound's overall rating ("
 msgstr "Avaliação geral do som da coleção ("
@@ -1892,7 +1892,7 @@ msgid "Full delete"
 msgstr "Exclusão completa"
 
 msgid "Gen AI preferences"
-msgstr "Preferências da geração AI"
+msgstr "Preferências de IA generativa"
 
 msgid "GenAI"
 msgstr "GenAI"
@@ -2132,10 +2132,10 @@ msgid "Maintained ("
 msgstr "Mantido ("
 
 msgid "Maintainers ("
-msgstr "Mantenedores ("
+msgstr "Colaboradores ("
 
 msgid "Maintainers added successfully"
-msgstr "Mantenedores adicionados com sucesso"
+msgstr "Colaboradores adicionados com sucesso"
 
 msgid "Make Featured"
 msgstr "Tornar em destaque"
@@ -2693,7 +2693,7 @@ msgid "Remove packs"
 msgstr "Remover pacotes"
 
 msgid "Remove selected maintainers from collection"
-msgstr "Remover mantenedores selecionados da coleção"
+msgstr "Remover colaboradores selecionados da coleção"
 
 msgid "Remove selected sources"
 msgstr "Remover fontes selecionadas"
@@ -2966,7 +2966,7 @@ msgid "Sound player currently not available"
 msgstr "O reprodutor de som não está disponível no momento"
 
 msgid "Sound signature"
-msgstr "Assinatura sonora"
+msgstr "Assinatura das faixas"
 
 msgid "Sound stream"
 msgstr "Fluxo de som"
@@ -2978,7 +2978,7 @@ msgid "Sounds created in last two weeks"
 msgstr "Sons criados nas últimas duas semanas"
 
 msgid "Sounds in collection ("
-msgstr "Sons na coleção ("
+msgstr "Músicas na coleção ("
 
 msgid "Sounds in pack ("
 msgstr "Sons no pacote ("
@@ -3131,7 +3131,7 @@ msgid "The user has been successfully deleted."
 msgstr "O usuário foi excluído com sucesso."
 
 msgid "The user is already a maintainer"
-msgstr "O usuário já é um mantenedor"
+msgstr "O usuário já é colaborador"
 
 msgid "The user you are trying to whitelist does not exist"
 msgstr "O usuário que você está tentando colocar na lista de permissões não existe"
@@ -3386,7 +3386,7 @@ msgid "Update Email notifications"
 msgstr "Atualizar notificações por e-mail"
 
 msgid "Update Gen AI preferences"
-msgstr "Atualizar preferências da Geração AI"
+msgstr "Atualizar preferências de IA generativa"
 
 msgid "Update credentials"
 msgstr "Atualizar credenciais"
@@ -3584,7 +3584,7 @@ msgid "Would another category be a better fit?"
 msgstr "Outra categoria seria mais adequada?"
 
 msgid "Write a URL to show on your profile"
-msgstr "Escreva um URL para mostrar em seu perfil"
+msgstr "Informe o link do seu site"
 
 msgid "Write a description for the new collection"
 msgstr "Escreva uma descrição para a nova coleção"
@@ -3593,13 +3593,13 @@ msgid "Write a signature for your forum messages"
 msgstr "Escreva uma assinatura para suas mensagens no fórum"
 
 msgid "Write a signature for your sound descriptions"
-msgstr "Escreva uma assinatura para suas descrições de som"
+msgstr "Escreva uma assinatura para as descrições das suas faixas"
 
 msgid "Write here comments about why this sound is being flagged"
 msgstr "Escreva aqui comentários sobre por que esse som está sendo sinalizado"
 
 msgid "Write something about yourself. Note that this text will only appear in the profiles of users who upload sounds."
-msgstr "Escreva algo sobre você. Observe que este texto só aparecerá nos perfis dos usuários que fizerem upload de sons."
+msgstr "Conte um pouco sobre você. Este texto só aparece no perfil de quem envia faixas."
 
 msgid "Write the first message of your thread"
 msgstr "Escreva a primeira mensagem do seu tópico"
@@ -3806,7 +3806,7 @@ msgid "Your sounds are being described and processed"
 msgstr "Seus sons estão sendo descritos e processados"
 
 msgid "Your user account will be deleted in a few moments. Note that this process could take up to several hours for users with many uploaded sounds."
-msgstr "Sua conta de usuário será excluída em alguns instantes. Observe que esse processo pode levar várias horas para usuários com muitos sons carregados."
+msgstr "A exclusão da conta foi solicitada. Se você enviou muitas faixas, o processo pode levar várias horas."
 
 msgid "Zoom"
 msgstr "Zoom"
@@ -4067,7 +4067,7 @@ msgid "false"
 msgstr "falso"
 
 msgid "featured"
-msgstr "destaque"
+msgstr "em destaque"
 
 msgid "field recordings"
 msgstr "gravações de campo"
@@ -4229,7 +4229,7 @@ msgid "login as another user"
 msgstr "faça login como outro usuário"
 
 msgid "maintainer"
-msgstr "mantenedor"
+msgstr "colaborador"
 
 msgid "major issues"
 msgstr "questões principais"
@@ -5127,10 +5127,10 @@ msgid "Recently updated"
 msgstr "Atualizadas recentemente"
 
 msgid "Name (A-Z)"
-msgstr "Nome (A?Z)"
+msgstr "Nome (A–Z)"
 
 msgid "Number of sounds"
-msgstr "Quantidade de sons"
+msgstr "Quantidade de músicas"
 
 msgid "Collections I maintain"
 msgstr "Cole??es que ajudo a manter"
@@ -5364,8 +5364,8 @@ msgid "Making music more accessible to serve the Kingdom of God"
 msgstr "Facilitando a música para servir ao Reino de Deus"
 
 #: templates/about.html
-msgid "We created Free VS Gospel to make backing tracks more accessible and easier to use for musicians, singers, churches and worship teams."
-msgstr "O Free VS Gospel nasceu para facilitar o uso de VS por músicos, cantores, igrejas e ministérios de louvor."
+msgid "Adriano Medina created Free VS Gospel to make backing tracks more accessible and easier to use for musicians, singers, churches and worship teams."
+msgstr "O Free VS Gospel nasceu por iniciativa de Adriano Medina para facilitar o uso de VS por músicos, cantores, igrejas e ministérios de louvor."
 
 #: templates/about.html
 msgid "Every moment of worship takes hours of preparation and rehearsal. Sometimes the team has already chosen a song, but finding the right arrangement is a challenge. Other times, the original key is too high or too low for the singer."
@@ -5463,9 +5463,6 @@ msgstr "Podemos atualizar recursos e realizar manutenções. Durante esses perí
 msgid "Privacy policy"
 msgstr "Política de privacidade"
 
-msgid "Adriano Medina is responsible for processing personal data at Free VS Gospel. What we process depends on the features you use."
-msgstr "Adriano Medina é o responsável pelo tratamento de dados pessoais no Free VS Gospel. Os dados utilizados dependem dos recursos que você acessa."
-
 msgid "Accounts and activity"
 msgstr "Conta e atividade"
 
@@ -5553,6 +5550,418 @@ msgstr "Como gerenciar cookies"
 msgid "You can delete or block cookies in your browser settings. This may sign you out or reset your preferences."
 msgstr "Você pode apagar ou bloquear cookies nas configurações do navegador. Isso pode encerrar sua sessão ou redefinir suas preferências."
 
+msgid "Visibility"
+msgstr "Visibilidade"
+
+msgid "Choose a name, description and songs for your collection. You can keep it private or make it public and invite others to collaborate."
+msgstr "Personalize sua coleção escolhendo um nome, uma descrição e as músicas que deseja adicionar. Você pode torná-la pública ou privada e convidar outras pessoas para colaborar nas coleções públicas."
+
+msgid "This is your default bookmarks collection. Its name, description and visibility cannot be changed."
+msgstr "Esta é sua coleção padrão de favoritos. O nome, a descrição e a visibilidade não podem ser alterados."
+
+msgid "This collection has reached its limit of %(limit)s sounds. Remove some before adding more."
+msgstr "Esta coleção atingiu o limite de %(limit)s músicas. Remova algumas antes de adicionar outras."
+
+msgid "Collection %(name)s successfully deleted."
+msgstr "Coleção %(name)s excluída com sucesso."
+
+msgid "The chosen collection has reached the maximum number of sounds allowed (%(limit)s)"
+msgstr "A coleção selecionada atingiu o limite de %(limit)s músicas."
+
+msgid "You can only feature up to %(limit)s sounds per collection."
+msgstr "Você pode destacar até %(limit)s músicas por coleção."
+
+msgid "You have exceeded the maximum number of sounds for a collection (%(limit)s)."
+msgstr "Você ultrapassou o limite de %(limit)s músicas por coleção."
+
+msgid "Add sounds to collection"
+msgstr "Adicionar músicas à coleção"
+
+msgid "Modal to add sounds to your collection"
+msgstr "Adicionar músicas à sua coleção"
+
+msgid "Add maintainers to your collection"
+msgstr "Adicionar colaboradores à sua coleção"
+
+msgid "Users not found: %(users)s."
+msgstr "Usuários não encontrados: %(users)s."
+
+msgid "%(total)s maintainer"
+msgid_plural "%(total)s maintainers"
+msgstr[0] "%(total)s colaborador"
+msgstr[1] "%(total)s colaboradores"
+
+msgid "This collection has %(total)s sound"
+msgid_plural "This collection has %(total)s sounds"
+msgstr[0] "Esta coleção tem %(total)s música"
+msgstr[1] "Esta coleção tem %(total)s músicas"
+
+msgid "Public collection"
+msgstr "Coleção pública"
+
+msgid "Private collection"
+msgstr "Coleção privada"
+
+msgid "Add songs"
+msgstr "Adicionar músicas"
+
+msgid "Downloaded once"
+msgid_plural "Downloaded %(total)s times"
+msgstr[0] "Um download"
+msgstr[1] "%(total)s downloads"
+
+msgid "%(amount)s song"
+msgid_plural "%(amount)s songs"
+msgstr[0] "%(amount)s música"
+msgstr[1] "%(amount)s músicas"
+
+
+msgid "Edit track"
+msgid_plural "Edit tracks"
+msgstr[0] "Editar faixa"
+msgstr[1] "Editar faixas"
+
+msgid "Describe track"
+msgid_plural "Describe tracks"
+msgstr[0] "Descrever faixa"
+msgstr[1] "Descrever faixas"
+
+msgid "(step %(current_round)s of %(num_rounds)s)"
+msgstr "(etapa %(current_round)s de %(num_rounds)s)"
+
+msgid "Each step includes up to %(sounds_per_round)s tracks. Save to continue."
+msgstr "Cada etapa reúne até %(sounds_per_round)s faixas. Salve para continuar."
+
+msgid "Enter a name, category, tags, description and license for each track. You can also choose a pack, mark a location or add audio sources."
+msgstr "Informe nome, categoria, tags, descrição e licença de cada faixa. Você também pode escolher um pacote, indicar um local ou adicionar fontes de áudio."
+
+msgid "Show player"
+msgstr "Mostrar player"
+
+msgid "Hide player"
+msgstr "Ocultar player"
+
+msgid "Save and continue"
+msgstr "Salvar e continuar"
+
+msgid "Save changes"
+msgstr "Salvar alterações"
+
+msgid "Tracks to edit"
+msgstr "Faixas para editar"
+
+msgid "Tracks to describe"
+msgstr "Faixas para descrever"
+
+msgid "Select a track to go to its form."
+msgstr "Selecione uma faixa para acessar o formulário."
+
+msgid "Filter packs"
+msgstr "Filtrar pacotes"
+
+msgid "Filter sounds"
+msgstr "Filtrar faixas"
+
+msgid "--- No pack ---"
+msgstr "--- Sem pacote ---"
+
+msgid "Create a new pack..."
+msgstr "Criar novo pacote..."
+
+msgid "Choose the category and subcategory that best describe this track."
+msgstr "Escolha a categoria e a subcategoria que melhor descrevem esta faixa."
+
+msgid "Enter at least three tags separated by spaces or commas. Use unaccented letters and numbers. Join words with hyphens, as in electric-guitar."
+msgstr "Digite pelo menos três tags separadas por espaços ou vírgulas. Use letras sem acentos e números. Una palavras com hífen, como em guitarra-eletrica."
+
+msgid "Use a timestamp such as #1:07 to add a playback shortcut."
+msgstr "Use uma marca de tempo como #1:07 para adicionar um atalho de reprodução."
+
+msgid "Allowed HTML tags: {tags}."
+msgstr "Tags HTML permitidas: {tags}."
+
+msgid "Please use fewer capital letters."
+msgstr "Use menos letras maiúsculas."
+
+msgid "Invalid license. Choose one of these options: %(licenses)s."
+msgstr "Licença inválida. Escolha uma destas opções: %(licenses)s."
+
+msgid "-90 to 90"
+msgstr "-90 a 90"
+
+msgid "-180 to 180"
+msgstr "-180 a 180"
+
+msgid "11 to 19"
+msgstr "11 a 19"
+
+msgid "Select the tracks from Free VS Gospel used to create this track."
+msgstr "Selecione as faixas do Free VS Gospel usadas para criar esta faixa."
+
+msgid "Add audio sources"
+msgstr "Adicionar fontes de áudio"
+
+msgid "Choose a license for the selected tracks. You can change it for each track later."
+msgstr "Escolha uma licença para as faixas selecionadas. Depois, você pode alterá-la em cada faixa."
+
+msgid "Choose an existing pack or create one for these tracks. Leave this blank to choose a pack for each track later."
+msgstr "Escolha um pacote existente ou crie um para estas faixas. Deixe em branco para escolher o pacote de cada faixa depois."
+
+msgid "Examples: {items}."
+msgstr "Exemplos: {items}."
+
+msgid "Music"
+msgstr "Música"
+
+msgid "Music excerpts, including melodies, singing, loops, fillers, drones, and short musical snippets."
+msgstr "Trechos musicais, incluindo melodias, canto, loops e notas sustentadas."
+
+msgid "Solo percussion"
+msgstr "Percussão solo"
+
+msgid "Music excerpts with solo percussive instruments."
+msgstr "Trechos apenas com percussão."
+
+msgid "rhythmic patterns, unpitched percussion excerpt, drum passage, drum loop"
+msgstr "padrões rítmicos, percussão sem altura definida, viradas e loops de bateria"
+
+msgid "Solo instrument"
+msgstr "Instrumento solo"
+
+msgid "Music excerpts with only one instrument, excluding percussion."
+msgstr "Trechos com um único instrumento, exceto percussão."
+
+msgid "isolated melody or sequence of notes, solo singing, chords from one instrument"
+msgstr "melodia isolada, sequência de notas, canto solo ou acordes de um instrumento"
+
+msgid "Multiple instruments"
+msgstr "Vários instrumentos"
+
+msgid "Music excerpts with more than one instrument."
+msgstr "Trechos com mais de um instrumento."
+
+msgid "orchestra, band, duet, multi-instrument composition or loop"
+msgstr "orquestra, banda, dueto ou loop com vários instrumentos"
+
+msgid "Music that doesn't belong to any of the above categories."
+msgstr "Outros trechos musicais."
+
+msgid "Instrument samples"
+msgstr "Amostras de instrumentos"
+
+msgid "Single notes from musical instruments, various versions of the same note, and scales."
+msgstr "Notas isoladas, variações de uma mesma nota e escalas."
+
+msgid "Percussion"
+msgstr "Percussão"
+
+msgid "Instrument samples that are percussive (idiophones or membraphones)."
+msgstr "Amostras de instrumentos de percussão."
+
+msgid "drum, snare, gong, bell, xylophone"
+msgstr "tambor, caixa, gongo, sino, xilofone"
+
+msgid "String"
+msgstr "Cordas"
+
+msgid "Instrument samples that belong to the string instrument family."
+msgstr "Amostras de instrumentos de cordas."
+
+msgid "guitar, violin, harp, mandolin"
+msgstr "violão, violino, harpa, bandolim"
+
+msgid "Wind"
+msgstr "Sopros"
+
+msgid "Instrument samples that belong to the wind instrument family (aerophones)."
+msgstr "Amostras de instrumentos de sopro."
+
+msgid "woodwind, brass, flute, trumpet, saxophone"
+msgstr "madeiras, metais, flauta, trompete, saxofone"
+
+msgid "Piano / Keyboard instruments"
+msgstr "Piano e teclados"
+
+msgid "Instrument samples of piano or other keyboard instruments, not synthesized."
+msgstr "Amostras de instrumentos de teclado."
+
+msgid "piano, harspichord, organ"
+msgstr "piano, cravo, órgão"
+
+msgid "Synths / Electronic"
+msgstr "Sintetizadores e eletrônicos"
+
+msgid "Instrument samples synthesized or produced by electronic means."
+msgstr "Amostras de instrumentos eletrônicos."
+
+msgid "synthesizers (analog/digital), synthesized or electronic samples"
+msgstr "sintetizadores analógicos ou digitais e sons sintetizados"
+
+msgid "Instrument samples that don't belong to any of the above categories."
+msgstr "Outras amostras de instrumentos."
+
+msgid "Speech"
+msgstr "Fala"
+
+msgid "Sounds where human voice is prominent."
+msgstr "Voz falada, individual ou em grupo."
+
+msgid "Solo speech"
+msgstr "Fala individual"
+
+msgid "Recording of a single voice speaking, excluding singing."
+msgstr "Uma pessoa falando."
+
+msgid "talking, script reading"
+msgstr "fala espontânea, leitura de roteiro"
+
+msgid "Conversation / Crowd"
+msgstr "Conversa e multidão"
+
+msgid "Several people talking, having a conversation or dialogue."
+msgstr "Várias pessoas falando."
+
+msgid "playground, people talking in public places, conversations"
+msgstr "parquinho, vozes em locais públicos, conversas"
+
+msgid "Processed / Synthetic"
+msgstr "Processada ou sintética"
+
+msgid "Voice(s) from an indirect source (e.g. radio), heavily processed, or synthesized."
+msgstr "Fala processada ou gerada artificialmente."
+
+msgid "phone/radio recordings, robotic voice, text-to-speech"
+msgstr "gravações de telefone ou rádio, voz robótica, síntese de fala"
+
+msgid "Voice-predominant recordings that don't belong to any of the above categories."
+msgstr "Outros tipos de fala."
+
+msgid "Sound effects"
+msgstr "Efeitos sonoros"
+
+msgid "Isolated sound effects or sound events, each happening one at a time."
+msgstr "Sons isolados de ações, objetos e fenômenos."
+
+msgid "Objects / House appliances"
+msgstr "Objetos e eletrodomésticos"
+
+msgid "Everyday objects, inside the home or smaller in size."
+msgstr "Sons de objetos do cotidiano."
+
+msgid "daily or small objects, tools, weapons, clothes, iron"
+msgstr "utensílios, ferramentas, armas, roupas, ferro de passar"
+
+msgid "Vehicles"
+msgstr "Veículos"
+
+msgid "Sounds produced from a vehicle."
+msgstr "Sons de veículos."
+
+msgid "car passing by, car screeching, wiper, car break, bike, plane, ship"
+msgstr "carro passando, pneus cantando, limpador de para-brisa, freios, bicicleta, avião, navio"
+
+msgid "Other mechanisms, engines, machines"
+msgstr "Mecanismos, motores e máquinas"
+
+msgid "Machine-like sounds, except vehicles and small house electric devices."
+msgstr "Sons de equipamentos e máquinas."
+
+msgid "drill, lawn mower, gear, electric chainsaw"
+msgstr "furadeira, cortador de grama, engrenagem, serra elétrica"
+
+msgid "Human sounds and actions"
+msgstr "Sons e ações humanas"
+
+msgid "Sounds from the human body, excluding speech."
+msgstr "Sons produzidos pelo corpo humano."
+
+msgid "breath, heartbeat, sneeze, crying, walking, clapping"
+msgstr "respiração, batimentos cardíacos, espirro, choro, passos, palmas"
+
+msgid "Animals"
+msgstr "Animais"
+
+msgid "Animal vocalizations or sounds."
+msgstr "Sons produzidos por animais."
+
+msgid "cat, insect, sheep, animal walk, growl, purr"
+msgstr "gato, inseto, ovelha, passos de animais, rosnado, ronronar"
+
+msgid "Natural elements and explosions"
+msgstr "Elementos naturais e explosões"
+
+msgid "Sound events occuring by natural processes."
+msgstr "Sons isolados de fenômenos naturais e explosões."
+
+msgid "single gusts of wind, fire flames, ice cracks, rocks, water splash, stones, explosions"
+msgstr "rajadas de vento, chamas, gelo rachando, pedras, respingos de água, explosões"
+
+msgid "Experimental"
+msgstr "Experimental"
+
+msgid "Experimental sounds or heavily processed audio recordings."
+msgstr "Efeitos criados com técnicas experimentais."
+
+msgid "reversed sounds, weird effects, unusual record techniques or processing"
+msgstr "sons invertidos, efeitos incomuns, gravação ou processamento experimental"
+
+msgid "Electronic / Design"
+msgstr "Eletrônica e design sonoro"
+
+msgid "Sound effects that are computer-made or designed for user interfaces or animations."
+msgstr "Efeitos eletrônicos ou criados para mídia."
+
+msgid "sci-fi, laser, whoosh, boink, cartoon, ui, sound alerts or notifications"
+msgstr "ficção científica, laser, deslocamento de ar, desenhos animados, alertas e notificações"
+
+msgid "Sound effects that don't belong to any of the above categories."
+msgstr "Outros efeitos sonoros."
+
+msgid "Soundscapes"
+msgstr "Paisagens sonoras"
+
+msgid "Ambiances, field-recordings with multiple events and sound environments."
+msgstr "Conjunto de sons de um ambiente."
+
+msgid "Nature"
+msgstr "Natureza"
+
+msgid "Soundscapes from natural habitats."
+msgstr "Ambientes naturais."
+
+msgid "forest ambiance, seaside, river with surrounding nature, farmland"
+msgstr "floresta, litoral, rio e arredores, área rural"
+
+msgid "Indoors"
+msgstr "Ambientes internos"
+
+msgid "Soundscapes from closed or indoor spaces."
+msgstr "Sons de espaços fechados."
+
+msgid "closed room ambience, room tone, office, factory, bar"
+msgstr "sala, escritório, fábrica, bar"
+
+msgid "Urban"
+msgstr "Urbano"
+
+msgid "Soundscapes from cityscapes or outdoor places with human intervention."
+msgstr "Ambientes urbanos."
+
+msgid "city ambience, outside airport, busy road"
+msgstr "cidade, área externa de aeroporto, via movimentada"
+
+msgid "Synthetic / Artificial"
+msgstr "Sintético ou artificial"
+
+msgid "Soundscapes that are synthesized or computer-made ambiences."
+msgstr "Ambientes criados artificialmente."
+
+msgid "artificially-created soundscapes, soundscapes from imaginary places"
+msgstr "paisagens sonoras artificiais ou de locais imaginários"
+
+msgid "Soundscapes that don't belong to any of the above categories."
+msgstr "Outras paisagens sonoras."
+
 msgid "File <a href=\"{}\">{}</a> has been described and has been added to Free VS Gospel."
 msgstr "O arquivo <a href=\"{}\">{}</a> foi descrito e adicionado ao Free VS Gospel."
 
@@ -5570,6 +5979,180 @@ msgstr "Etapa {current_round} de {num_rounds} da descrição de faixas concluíd
 
 msgid "Could not access the file {name}."
 msgstr "Não foi possível acessar o arquivo {name}."
+
+msgid "If you used generative AI to create this track, add the tag"
+msgstr "Se você usou IA generativa para criar esta faixa, adicione a tag"
+
+msgid "Authorized use on Free VS Gospel"
+msgstr "Uso autorizado no Free VS Gospel"
+
+msgid "Preview and download authorized on Free VS Gospel."
+msgstr "Prévia e download autorizados no Free VS Gospel."
+
+msgid "Attribution 4.0"
+msgstr "Atribuição 4.0"
+
+msgid "Attribution NonCommercial 4.0"
+msgstr "Atribuição Não Comercial 4.0"
+
+msgid "Attribution 3.0"
+msgstr "Atribuição 3.0"
+
+msgid "Attribution NonCommercial 3.0"
+msgstr "Atribuição Não Comercial 3.0"
+
+msgid "Inappropriate images are not allowed as avatars and will be removed."
+msgstr "Imagens impróprias não são permitidas como foto de perfil e serão removidas."
+
+msgid "Website"
+msgstr "Site"
+
+msgid "Your signature appears at the end of every track description. Changes apply to all your tracks. Use <code>${sound_url}</code> for the track URL and <code>${sound_id}</code> for its ID."
+msgstr "Sua assinatura aparece no fim da descrição de cada faixa. As alterações valem para todas as suas faixas. Use <code>${sound_url}</code> para inserir o link da faixa e <code>${sound_id}</code> para inserir o ID."
+
+msgid "Once you change your username, you cannot use the previous one again."
+msgstr "Depois da alteração, você não poderá voltar a usar o nome de usuário anterior."
+
+msgid "You have reached the limit for username changes."
+msgstr "Você atingiu o limite de alterações do nome de usuário."
+
+msgid "Your profile has been updated correctly."
+msgstr "Perfil atualizado com sucesso."
+
+msgid "It may take a while for your new signature to appear on all tracks."
+msgstr "Pode levar algum tempo até que a nova assinatura apareça em todas as faixas."
+
+#, python-format
+msgid "You can change your username %(count)d more time."
+msgid_plural "You can change your username %(count)d more times."
+msgstr[0] "Você ainda pode alterar seu nome de usuário %(count)d vez."
+msgstr[1] "Você ainda pode alterar seu nome de usuário %(count)d vezes."
+
+msgid "Choose which notifications to receive by email."
+msgstr "Escolha quais notificações deseja receber por e-mail."
+
+msgid "One of my sounds is selected as random sound of the day"
+msgstr "Uma das minhas faixas é escolhida como faixa aleatória do dia"
+
+msgid "New private message received"
+msgstr "Nova mensagem privada"
+
+msgid "New comment on one of my sounds"
+msgstr "Novo comentário em uma das minhas faixas"
+
+msgid "Weekly stream update email notifications"
+msgstr "Resumo semanal de atividades"
+
+msgid "Donation requests for Freesound"
+msgstr "Pedidos de doação para o Freesound"
+
+msgid "New post in thread I am subscribed to"
+msgstr "Nova publicação em um tópico que acompanho"
+
+msgid "One of my sounds has been remixed"
+msgstr "Novo remix de uma das minhas faixas"
+
+msgid "No additional preferences"
+msgstr "Sem preferências adicionais"
+
+msgid "The license terms you chose for each track still apply."
+msgstr "Continuam valendo os termos da licença escolhida para cada faixa."
+
+msgid "Open Source Models only"
+msgstr "Somente modelos de código aberto"
+
+msgid "I prefer that my tracks be used for training only if the resulting models are open source and freely available to everyone."
+msgstr "Prefiro que minhas faixas sejam usadas no treinamento apenas se os modelos resultantes tiverem código aberto e forem disponibilizados gratuitamente ao público."
+
+msgid "Non-Commercial Open Source Models only"
+msgstr "Somente modelos de código aberto sem fins comerciais"
+
+msgid "I prefer the same conditions as above, with no training in a commercial setting and no commercial use of the models."
+msgstr "Prefiro as mesmas condições da opção anterior, desde que o treinamento ocorra fora de ambientes comerciais e os modelos sejam usados sem fins comerciais."
+
+msgid "No generative AI"
+msgstr "Sem treinamento de IA generativa"
+
+msgid "I prefer that my tracks not be used to train generative AI models."
+msgstr "Prefiro que minhas faixas não sejam usadas para treinar modelos de IA generativa."
+
+msgid "I prefer that recordings in the “Speech > Solo speech” category not be used to train generative AI models."
+msgstr "Prefiro que as gravações da categoria “Fala > Fala individual” não sejam usadas para treinar modelos de IA generativa."
+
+msgid "Your generative AI preferences have been updated."
+msgstr "Suas preferências de IA generativa foram atualizadas."
+
+msgid "Choose how you would like your tracks to be used for training generative AI models."
+msgstr "Indique como você prefere que suas faixas sejam usadas no treinamento de modelos de IA generativa."
+
+msgid "Use depends on the license for each track and how its terms are interpreted. Your preference has no guaranteed legal effect."
+msgstr "O uso depende da licença de cada faixa e da interpretação de seus termos. Não há garantia de que sua preferência tenha efeito jurídico."
+
+msgid "You can also set a separate preference for voice recordings to help prevent misuse of voices to impersonate real people."
+msgstr "Você também pode indicar uma preferência específica para gravações de voz para ajudar a evitar que alguém use essas gravações para se passar por outra pessoa."
+
+msgid "View sound categories"
+msgstr "Ver categorias de áudio"
+
+msgid "Learn how generative AI preferences work"
+msgstr "Entenda como funcionam as preferências de IA generativa"
+
+msgid "Account deletion is permanent. Even administrators cannot restore your account."
+msgstr "A exclusão da conta é permanente. Nem os administradores podem restaurá-la."
+
+msgid "See what happens to your data when you delete your account."
+msgstr "Saiba o que acontece com seus dados ao excluir a conta."
+
+msgid "To continue, choose an option and confirm your password."
+msgstr "Para continuar, escolha uma opção e confirme sua senha."
+
+msgid "<span>Delete my account and keep my tracks and packs</span>"
+msgstr "<span>Excluir minha conta e manter minhas faixas e pacotes</span>"
+
+msgid "<span>Delete my account, tracks and packs</span>"
+msgstr "<span>Excluir minha conta, minhas faixas e meus pacotes</span>"
+
+msgid "The confirmation expired. Please try again."
+msgstr "O prazo de confirmação expirou. Tente novamente."
+
+msgid "Account deletion is already in progress. If it takes too long, <a href=\"{}\">contact us</a>."
+msgstr "A exclusão da conta já está em andamento. Se demorar, <a href=\"{}\">entre em contato</a>."
+
+msgid "Sound categories"
+msgstr "Categorias de áudio"
+
+msgid "Free VS Gospel uses the Broad Sound Taxonomy (BST) developed by Freesound. Choose a category to see its subcategories, codes and examples."
+msgstr "O Free VS Gospel usa a classificação de sons do Freesound, chamada Broad Sound Taxonomy (BST). Escolha uma categoria para consultar as subcategorias, os códigos e os exemplos."
+
+msgid "Back to categories"
+msgstr "Voltar às categorias"
+
+msgid "Examples:"
+msgstr "Exemplos:"
+
+msgid "Recipient"
+msgstr "Destinatário"
+
+msgid "Enter a username"
+msgstr "Digite o nome de usuário"
+
+msgid "Suggestions come from your previous conversations."
+msgstr "As sugestões vêm das suas conversas anteriores."
+
+msgid "What is your message about?"
+msgstr "Sobre o que você quer falar?"
+
+msgid "Formatting options"
+msgstr "Opções de formatação"
+
+msgid "Back to inbox"
+msgstr "Voltar à caixa de entrada"
+
+msgid "%(username)s wrote:"
+msgstr "%(username)s escreveu:"
+
+msgid "Archived messages"
+msgstr "Arquivadas"
 
 msgid "Upload VS"
 msgstr "Enviar VS"

@@ -2271,7 +2271,8 @@ class VSArtist(models.Model):
         ordering = ("normalized_name", "normalized_qualifier", "pk")
         constraints = [
             models.UniqueConstraint(
-                fields=("normalized_name", "normalized_qualifier"), name="vs_artist_identity_unique",
+                fields=("normalized_name", "normalized_qualifier"),
+                name="vs_artist_identity_unique",
             ),
         ]
 
@@ -2288,9 +2289,14 @@ class VSArtist(models.Model):
             raise ValidationError({"name": gettext_lazy("Enter a valid artist name.")})
         if self.qualifier and (not self.normalized_qualifier or len(self.normalized_qualifier) > 320):
             raise ValidationError({"qualifier": gettext_lazy("Enter a valid distinguishing detail.")})
-        if VSArtist.objects.filter(
-            normalized_name=self.normalized_name, normalized_qualifier=self.normalized_qualifier,
-        ).exclude(pk=self.pk).exists():
+        if (
+            VSArtist.objects.filter(
+                normalized_name=self.normalized_name,
+                normalized_qualifier=self.normalized_qualifier,
+            )
+            .exclude(pk=self.pk)
+            .exists()
+        ):
             raise ValidationError({"name": gettext_lazy("This artist already exists. Select the existing record.")})
 
     def save(self, *args, **kwargs):
@@ -2378,10 +2384,7 @@ class Pack(LicenseSummaryMixin, models.Model):
                 return self.pack_tags  # If precomputed from PackManager.bulk_query_id method
             else:
                 pack_tags_counts = get_search_engine().get_pack_tags(self.user.username, self.name)
-                return [
-                    {"name": tag, "count": count}
-                    for tag, count in pack_tags_counts
-                ]
+                return [{"name": tag, "count": count} for tag, count in pack_tags_counts]
         except SearchEngineException:
             return []
         except Exception:
@@ -2427,8 +2430,14 @@ class Pack(LicenseSummaryMixin, models.Model):
             archive_tracks = [(name, sounds_by_id[sound_id]) for sound_id, name in archive_names.items()]
         attribution = render_to_string(
             "sounds/multiple_sounds_attribution.txt",
-            dict(type="Pack", users=users, object=self, licenses=licenses, sound_list=sound_qs,
-                 archive_tracks=archive_tracks),
+            dict(
+                type="Pack",
+                users=users,
+                object=self,
+                licenses=licenses,
+                sound_list=sound_qs,
+                archive_tracks=archive_tracks,
+            ),
         )
         return attribution
 
@@ -2905,10 +2914,13 @@ class VSImport(models.Model):
     updated = models.DateTimeField(auto_now=True)
 
     class Meta:
-        constraints = [models.UniqueConstraint(
-            fields=["user"], condition=Q(state__in=["uploading", "queued", "processing"]),
-            name="unique_active_vs_import",
-        )]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user"],
+                condition=Q(state__in=["uploading", "queued", "processing"]),
+                name="unique_active_vs_import",
+            )
+        ]
 
 
 class VSDownloadQueueItem(models.Model):

@@ -131,3 +131,32 @@
     margin-bottom: 15px !important;
   }
 }
+
+.message-compose {
+  max-width: 740px;
+  margin: auto;
+  .navbar-messages {
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    justify-content: center;
+    .nav-item { margin: 0; }
+  }
+  h1 { margin: 24px 0; }
+  .bw-form { gap: 20px; }
+  .bw-form .message-compose__field {
+    label { color: inherit; font-weight: 600; }
+    input[type=text][name], textarea[name] {
+      margin: 8px 0;
+      font-size: 16px;
+    }
+    textarea { resize: vertical; min-height: 180px; }
+  }
+  details { font-size: 14px; overflow-wrap: anywhere; }
+  &__actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    @media (max-width: 480px) { flex-direction: column-reverse; button { width: 100%; } }
+  }
+}

@@ -30,8 +30,6 @@ import time
 import uuid
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
-from django.utils.translation import gettext, gettext_lazy
-from django.utils.http import url_has_allowed_host_and_scheme
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import logout
@@ -62,7 +60,9 @@ from django.http import (
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.http import base36_to_int, int_to_base36
+from django.utils.html import format_html
+from django.utils.http import base36_to_int, int_to_base36, url_has_allowed_host_and_scheme
+from django.utils.translation import gettext, gettext_lazy
 from django.views.decorators.cache import never_cache
 from django_ratelimit.decorators import ratelimit
 from oauth2_provider.models import AccessToken
@@ -353,7 +353,9 @@ def registration_modal(request):
                 "accounts/modal_registration.html",
                 {
                     "registration_form": RegistrationForm(),
-                    "rate_limit_error": gettext_lazy("Too many registration attempts. Please wait a moment and try again."),
+                    "rate_limit_error": gettext_lazy(
+                        "Too many registration attempts. Please wait a moment and try again."
+                    ),
                 },
             )
         form = RegistrationForm(request.POST)
@@ -456,7 +458,9 @@ def edit_email_settings(request):
         if form.is_valid():
             email_type_ids = form.cleaned_data["email_types"]
             request.user.profile.set_enabled_email_types(email_type_ids)
-            messages.add_message(request, messages.INFO, gettext_lazy("Your email notification preferences have been updated"))
+            messages.add_message(
+                request, messages.INFO, gettext_lazy("Your email notification preferences have been updated")
+            )
     else:
         # Get list of enabled email_types
         all_emails = request.user.profile.get_enabled_email_types()
@@ -497,7 +501,7 @@ def edit_ai_preferences(request):
             ):
                 Sound.objects.filter(user=request.user).update(is_index_dirty=True)
 
-            msg_txt = "Your Gen AI preference options have been updated correctly."
+            msg_txt = gettext("Your generative AI preferences have been updated.")
             messages.add_message(request, messages.INFO, msg_txt)
             return HttpResponseRedirect(reverse("accounts-ai-preferences"))
     else:
@@ -552,9 +556,9 @@ def edit(request):
                     Sound.objects.filter(user=request.user).update(is_index_dirty=True)
                 invalidate_user_template_caches(request.user.id)
 
-                msg_txt = "Your profile has been updated correctly."
+                msg_txt = gettext("Your profile has been updated correctly.")
                 if old_sound_signature != profile.sound_signature:
-                    msg_txt += " Please note that it might take some time until your sound signature is updated in all your sounds."
+                    msg_txt += " " + gettext("It may take a while for your new signature to appear on all tracks.")
                 messages.add_message(request, messages.INFO, msg_txt)
                 return HttpResponseRedirect(reverse("accounts-edit"))
     else:
@@ -572,7 +576,7 @@ def edit(request):
                 profile.has_avatar = True
                 profile.save()
             invalidate_user_template_caches(request.user.id)
-            msg_txt = "Your profile has been updated correctly."
+            msg_txt = gettext("Your profile has been updated correctly.")
             messages.add_message(request, messages.INFO, msg_txt)
             return HttpResponseRedirect(reverse("accounts-edit"))
     else:
@@ -918,7 +922,8 @@ def sounds_pending_description_helper(request, file_structure, files):
                         utils.sound_upload.clean_processing_before_describe_files(files[f].full_path)
                         remove_uploaded_file_from_mirror_locations(files[f].full_path)
                         utils.sound_upload.remove_empty_import_folder(
-                            files[f].full_path, request.user.profile.locations()["uploads_dir"],
+                            files[f].full_path,
+                            request.user.profile.locations()["uploads_dir"],
                         )
                     except OSError as e:
                         if e.errno == errno.ENOENT:
@@ -1009,13 +1014,18 @@ def describe_pack(request):
             if data["new_pack"] and (not with_vs_artist or data["pack"] is False):
                 artist = data.get("vs_artist")
                 pack, created = Pack.objects.get_or_create(
-                    user=owner, name=data["new_pack"], is_deleted=False,
+                    user=owner,
+                    name=data["new_pack"],
+                    is_deleted=False,
                     defaults={"vs_artist": artist, "vs_song_title": data.get("vs_song_title")},
                 )
                 if with_vs_artist and pack.vs_artist_id != (artist.pk if artist else None):
-                    form.add_error("new_pack", gettext_lazy(
-                        "A pack with this name has a different artist. Select the existing pack or edit its artist."
-                    ))
+                    form.add_error(
+                        "new_pack",
+                        gettext_lazy(
+                            "A pack with this name has a different artist. Select the existing pack or edit its artist."
+                        ),
+                    )
                 else:
                     request.session[f"{session_key_prefix}-describe_pack"] = pack.id
             elif data["pack"]:
@@ -1041,7 +1051,9 @@ def describe_pack(request):
 def describe_sounds(request):
     session_key_prefix = request.GET.get("session", "")
     return edit_and_describe_sounds_helper(
-        request, describing=True, session_key_prefix=session_key_prefix,
+        request,
+        describing=True,
+        session_key_prefix=session_key_prefix,
         reviewed_import=description_job(request, session_key_prefix, lock=request.method == "POST"),
     )  # Note that the list of sounds to describe is stored in the session object
 
@@ -1319,10 +1331,12 @@ def account(request, username):
         if cards:
             visible_pack_ids = [card["pack"].pk for card in cards]
             latest_sounds = latest_sounds.exclude(pack_id__in=visible_pack_ids)
-            has_ordinary_packs = Pack.objects.filter(user=user, is_deleted=False, num_sounds__gt=0).exclude(
-                pk__in=visible_pack_ids
-            ).exists()
-    latest_sounds = list(latest_sounds[:settings.SOUNDS_PER_PAGE_PROFILE_PACK_PAGE])
+            has_ordinary_packs = (
+                Pack.objects.filter(user=user, is_deleted=False, num_sounds__gt=0)
+                .exclude(pk__in=visible_pack_ids)
+                .exists()
+            )
+    latest_sounds = list(latest_sounds[: settings.SOUNDS_PER_PAGE_PROFILE_PACK_PAGE])
     following = follow_utils.get_users_following_qs(user)
     followers = follow_utils.get_users_followers_qs(user)
     following_tags = follow_utils.get_tags_following_qs(user)
@@ -1457,8 +1471,15 @@ def handle_uploaded_file(user_id, f):
 @login_required
 def upload(request):
     from sounds.vs_import import can_import
+    from sounds.vs_import_archive import (
+        MAX_ENTRIES,
+        MAX_EXTRACTED_BYTES,
+        MAX_TEXT_BYTES,
+        MAX_TRACKS,
+        MAX_ZIP_BYTES,
+        archive_rules,
+    )
     from utils.vs_audio import MAX_AUDIO_UPLOAD, MAX_IMPORT_SECONDS
-    from sounds.vs_import_archive import MAX_ZIP_BYTES, MAX_EXTRACTED_BYTES, MAX_TRACKS, MAX_ENTRIES, MAX_TEXT_BYTES, archive_rules
 
     enabled = settings.UPLOAD_AND_DESCRIPTION_ENABLED
     limit = settings.UPLOAD_MAX_FILE_SIZE_COMBINED
@@ -1485,12 +1506,20 @@ def upload(request):
         if request.headers.get("Accept") == "application/json":
             return JsonResponse({"uploaded": successes, "errors": errors})
     tvars = {
-        "successes": successes, "errors": errors, "uploads_enabled": enabled,
-        "vs_archive_enabled": can_import(request.user), "archive_rules": archive_rules(),
-        "max_file_size": limit, "batch_mib": limit // 1048576,
-        "max_audio_bytes": maximum, "audio_mb": maximum // 1000000,
-        "zip_gb": MAX_ZIP_BYTES // 1000000000, "extracted_gb": MAX_EXTRACTED_BYTES // 1000000000,
-        "max_tracks": MAX_TRACKS, "entries": MAX_ENTRIES, "notes_kib": MAX_TEXT_BYTES // 1024,
+        "successes": successes,
+        "errors": errors,
+        "uploads_enabled": enabled,
+        "vs_archive_enabled": can_import(request.user),
+        "archive_rules": archive_rules(),
+        "max_file_size": limit,
+        "batch_mib": limit // 1048576,
+        "max_audio_bytes": maximum,
+        "audio_mb": maximum // 1000000,
+        "zip_gb": MAX_ZIP_BYTES // 1000000000,
+        "extracted_gb": MAX_EXTRACTED_BYTES // 1000000000,
+        "max_tracks": MAX_TRACKS,
+        "entries": MAX_ENTRIES,
+        "notes_kib": MAX_TEXT_BYTES // 1024,
         "minutes": MAX_IMPORT_SECONDS // 60,
         "extensions": settings.ALLOWED_AUDIOFILE_EXTENSIONS,
     }
@@ -1572,9 +1601,12 @@ def delete(request):
                 messages.add_message(
                     request,
                     messages.INFO,
-                    f"It looks like a deletion action was already triggered for your user account and "
-                    f"your account should be deleted shortly. If you see the account not being deleted, "
-                    f'please contact us using the <a href="{reverse("contact")}">contact form</a>.',
+                    format_html(
+                        gettext(
+                            'Account deletion is already in progress. If it takes too long, <a href="{}">contact us</a>.'
+                        ),
+                        reverse("contact"),
+                    ),
                 )
             else:
                 delete_sounds = form.cleaned_data["delete_sounds"] == "delete_sounds"
@@ -1602,8 +1634,10 @@ def delete(request):
                 messages.add_message(
                     request,
                     messages.INFO,
-                    gettext_lazy("Your user account will be deleted in a few moments. Note that this process could "
-                    "take up to several hours for users with many uploaded sounds."),
+                    gettext_lazy(
+                        "Your user account will be deleted in a few moments. Note that this process could "
+                        "take up to several hours for users with many uploaded sounds."
+                    ),
                 )
 
                 # Logout user, mark account inactive, set unusable password and change email to a dummy one so that
@@ -1708,7 +1742,9 @@ def email_reset_complete(request, uidb36=None, token=None):
     try:
         user.save()
     except IntegrityError:
-        messages.add_message(request, messages.ERROR, gettext_lazy("Unable to update your email address. Please try again."))
+        messages.add_message(
+            request, messages.ERROR, gettext_lazy("Unable to update your email address. Please try again.")
+        )
         return HttpResponseRedirect(reverse("accounts-email-reset"))
 
     # Remove temporal mail change information from the DB

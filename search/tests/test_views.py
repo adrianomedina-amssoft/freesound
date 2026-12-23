@@ -9,23 +9,44 @@ from django.urls import resolve, reverse
 @override_settings(ROOT_URLCONF="deployment_urls")
 class PublicNavigationTests(TestCase):
     retired = (
-        "/browse/tags/", "/browse/tags/gospel/", "/tagsViewSingle.php",
-        "/forum/", "/forum/general/42/", "/forum/forums-search/", "/collections/",
-        "/donate/", "/donations/donate/", "/donations/donors/", "/help/tshirt/",
-        "/help/developers/", "/help/developers/history/", "/help/Developers/", "/help/TSHIRT/edit/", "/collections", "/blog/", "/charts/", "/browse/random/",
+        "/browse/tags/",
+        "/browse/tags/gospel/",
+        "/tagsViewSingle.php",
+        "/forum/",
+        "/forum/general/42/",
+        "/forum/forums-search/",
+        "/collections/",
+        "/donate/",
+        "/donations/donate/",
+        "/donations/donors/",
+        "/help/tshirt/",
+        "/help/developers/",
+        "/help/developers/history/",
+        "/help/Developers/",
+        "/help/TSHIRT/edit/",
+        "/collections",
+        "/blog/",
+        "/charts/",
+        "/browse/random/",
     )
 
     def test_bookmarks_land_on_catalog_without_legacy_parameters(self):
         for path in self.retired:
             with self.subTest(path=path):
                 self.assertRedirects(
-                    self.client.get(path, {"next": "/forum/", "q": "old"}), "/",
-                    status_code=301, fetch_redirect_response=False,
+                    self.client.get(path, {"next": "/forum/", "q": "old"}),
+                    "/",
+                    status_code=301,
+                    fetch_redirect_response=False,
                 )
 
     def test_retired_actions_do_not_accept_posts(self):
-        for path in ("/donations/donation-session-stripe/", "/donations/donation-complete-paypal/",
-                     "/forum/general/new-thread/", "/help/tshirt/edit/"):
+        for path in (
+            "/donations/donation-session-stripe/",
+            "/donations/donation-complete-paypal/",
+            "/forum/general/new-thread/",
+            "/help/tshirt/edit/",
+        ):
             with self.subTest(path=path):
                 self.assertEqual(self.client.post(path).status_code, 405)
 
@@ -86,25 +107,41 @@ class PublicNavigationTests(TestCase):
     def test_credits_follow_help_and_keep_original_attribution(self):
         page = self.client.get("/")
         footer = page.content.decode().split("<footer", 1)[1].split("</footer>", 1)[0]
-        self.assertEqual(re.findall(r'href="([^"]+)"', footer), [
-            "/sobre/", "/termos-de-uso/", "/privacidade/",
-            "/cookies/", "/help/faq/", "/creditos/",
-        ])
+        self.assertEqual(
+            re.findall(r'href="([^"]+)"', footer),
+            [
+                "/sobre/",
+                "/termos-de-uso/",
+                "/privacidade/",
+                "/cookies/",
+                "/help/faq/",
+                "/creditos/",
+            ],
+        )
         self.assertNotIn("<img", footer)
         self.assertNotIn("Pompeu Fabra", footer)
         credits = self.client.get(reverse("credits"))
         self.assertTemplateUsed(credits, "credits.html")
-        for item in (static("bw-frontend/public/upf_logo.png"), static("bw-frontend/public/phonos_logo.png"),
-                     "Universitat Pompeu Fabra",
-                     "Music Technology Group", "Phonos", "GNU Affero General Public License v3",
-                     "https://github.com/MTG/freesound/graphs/contributors", "Bram de Jong"):
+        for item in (
+            static("bw-frontend/public/upf_logo.png"),
+            static("bw-frontend/public/phonos_logo.png"),
+            "Universitat Pompeu Fabra",
+            "Music Technology Group",
+            "Phonos",
+            "GNU Affero General Public License v3",
+            "https://github.com/MTG/freesound/graphs/contributors",
+            "Bram de Jong",
+        ):
             self.assertContains(credits, item)
 
     def test_shared_routes_are_preserved(self):
         for path, name in (
-            ("/help/privacy/", "wiki-page"), ("/help/tos_web/", "wiki-page"),
-            ("/help/cookies_policy/", "wiki-page"), ("/apiv2/search/", "apiv2-sound-search"),
-            ("/collections/create/", "create-collection"), ("/vs/import/", "vs-import-start"),
+            ("/help/privacy/", "wiki-page"),
+            ("/help/tos_web/", "wiki-page"),
+            ("/help/cookies_policy/", "wiki-page"),
+            ("/apiv2/search/", "apiv2-sound-search"),
+            ("/collections/create/", "create-collection"),
+            ("/vs/import/", "vs-import-start"),
             ("/vs/1/interact/", "vs-interact"),
         ):
             with self.subTest(path=path):

@@ -12,8 +12,16 @@ from utils.vs_audio import CONTENT_TYPES, mix_filename, segment_extension
 
 
 def store_release(
-    manifest, files, sounds, upload=True, shared_originals=False, *,
-    archive_identity=None, track_displays=None, existing_archive=None, existing_index=None,
+    manifest,
+    files,
+    sounds,
+    upload=True,
+    shared_originals=False,
+    *,
+    archive_identity=None,
+    track_displays=None,
+    existing_archive=None,
+    existing_index=None,
 ):
     manifest = {name: value for name, value in manifest.items() if name != "base"}
     inventory = {}
@@ -38,14 +46,23 @@ def store_release(
     for index, stem in enumerate(manifest["stems"], 1):
         sound = sounds[stem["id"]]
         original = f"originals/{index:02d}.{sound.type}"
-        tracks.append({
-            "id": sound.pk, "source_id": sound.pk, "original": original,
-            "sha256": inventory[original]["sha256"], "md5": sound.md5, "crc": sound.crc,
-            "size": sound.filesize, "license": sound.license.deed_url,
-        })
+        tracks.append(
+            {
+                "id": sound.pk,
+                "source_id": sound.pk,
+                "original": original,
+                "sha256": inventory[original]["sha256"],
+                "md5": sound.md5,
+                "crc": sound.crc,
+                "size": sound.filesize,
+                "license": sound.license.deed_url,
+            }
+        )
     prefix = "vs-staging/" + hashlib.sha256(encoded).hexdigest()
     release = {
-        "prefix": prefix, "manifest": manifest, "tracks": tracks,
+        "prefix": prefix,
+        "manifest": manifest,
+        "tracks": tracks,
         "cover": f"{prefix}/cover.jpg" if "cover.jpg" in inventory else "",
     }
     if archive_identity:
@@ -53,13 +70,14 @@ def store_release(
     if existing_archive:
         release["archive"] = existing_archive[0]
     elif shared_originals and "original.zip" in inventory:
-        release["archive"] = f'vs-assets/{inventory["original.zip"]["sha256"]}/original.zip'
+        release["archive"] = f"vs-assets/{inventory['original.zip']['sha256']}/original.zip"
     if existing_archive:
         if not existing_index:
             raise CommandError("Missing index for the original ZIP.")
         release["archive_index"] = existing_index
     elif "original.zip" in files:
         from sounds.vs_original import index_archive
+
         release["archive_index"] = index_archive(files["original.zip"], tracks)
     if track_displays:
         release["track_displays"] = track_displays
@@ -67,7 +85,8 @@ def store_release(
         validate_archive_index(release, inventory["original.zip"]["size"])
     if upload:
         release["assets"] = vs_waves.upload(
-            manifest, files["preview/" + mix_filename(manifest)],
+            manifest,
+            files["preview/" + mix_filename(manifest)],
             {track["id"]: files[track["original"]] for track in tracks},
         )
         with ThreadPoolExecutor(max_workers=8) as pool:
@@ -84,8 +103,9 @@ def store_release(
                 result.result()
         connection = vs_r2.client()
         for name, body in (("release.json", json.dumps(release).encode()), ("inventory.json", encoded)):
-            connection.put_object(Bucket=vs_r2.bucket(), Key=f"{prefix}/{name}", Body=body,
-                                  ContentType="application/json")
+            connection.put_object(
+                Bucket=vs_r2.bucket(), Key=f"{prefix}/{name}", Body=body, ContentType="application/json"
+            )
     return release, inventory
 
 
@@ -120,7 +140,10 @@ def adopt_release(prefix, sounds):
     for track in tracks:
         sound = targets[track["md5"]]
         if (sound.type, sound.filesize, sound.crc, sound.license.deed_url) != (
-            Path(track["original"]).suffix.removeprefix("."), track["size"], track["crc"], track["license"]
+            Path(track["original"]).suffix.removeprefix("."),
+            track["size"],
+            track["crc"],
+            track["license"],
         ):
             raise CommandError(f"Source or license differs for track {sound.pk}.")
         ids[track["id"]] = sound.pk
@@ -208,12 +231,15 @@ def verify_release_objects(release, inventory):
         if "archive_index" not in release:
             expected[track.get("key", f"{prefix}/{source}")] = entry
         for chunk in range(manifest["chunks"]):
-            include(f'preview/{track["source_id"]}/{chunk}.{segment_extension(manifest)}')
+            include(f"preview/{track['source_id']}/{chunk}.{segment_extension(manifest)}")
 
     def verify(key, entry):
         remote = vs_r2.object_metadata(key)
-        if (not remote or remote["Metadata"].get("sha256") != entry["sha256"]
-                or ("size" in entry and remote["ContentLength"] != entry["size"])):
+        if (
+            not remote
+            or remote["Metadata"].get("sha256") != entry["sha256"]
+            or ("size" in entry and remote["ContentLength"] != entry["size"])
+        ):
             raise CommandError(f"R2 object is missing or failed verification: {key}")
         if "archive_index" in release and key == (release.get("archive") or f"{prefix}/original.zip"):
             validate_archive_index(release, remote["ContentLength"])
@@ -225,10 +251,15 @@ def verify_release_objects(release, inventory):
 
 
 def activate_release(pack, release):
-    descriptor = json.dumps({key: value for key, value in release.items() if key != "reference"}, sort_keys=True).encode()
+    descriptor = json.dumps(
+        {key: value for key, value in release.items() if key != "reference"}, sort_keys=True
+    ).encode()
     reference = f"vs-releases/{hashlib.sha256(descriptor).hexdigest()}.json"
     vs_r2.client().put_object(
-        Bucket=vs_r2.bucket(), Key=reference, Body=descriptor, ContentType="application/json",
+        Bucket=vs_r2.bucket(),
+        Key=reference,
+        Body=descriptor,
+        ContentType="application/json",
     )
     release["reference"] = reference
     pack.vs_r2_release = release

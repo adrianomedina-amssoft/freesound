@@ -202,7 +202,7 @@ class UserUploadAndDescribeSounds(TestCase):
         self.assertRedirects(resp, "/home/sounds/manage/processing/")
         expected = (
             "Etapa 1 de 1 da descrição de faixas concluída!"
-            if resp["Content-Language"] == "pt-br"
+            if resp.get("Content-Language", "en") == "pt-br"
             else "Successfully finished sound description round 1 of 1!"
         )
         self.assertIn(expected, [str(message) for message in resp.context["messages"]])

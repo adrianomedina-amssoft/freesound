@@ -4,8 +4,8 @@ import os
 import re
 import secrets
 from datetime import timedelta
-from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+from http.client import HTTPException, HTTPSConnection
+from urllib.parse import urlsplit
 
 from django.contrib.auth import get_user_model
 from django.core.cache import caches
@@ -29,20 +29,33 @@ def enabled(user=None):
 
 
 def slot(account):
-    url = os.environ["FREEVS_EDGE_ORIGIN"].rstrip("/") + f"/status/{account}"
     try:
-        request = Request(url, headers={
-            "Authorization": "Bearer " + os.environ["FREEVS_EDGE_SECRET"],
-            "User-Agent": "FreeVSGospel-Django/1.0",
-        })
-        with urlopen(request, timeout=4) as response:
-            return HttpResponse(response.read(), content_type="application/json",
-                                headers={"Cache-Control": "private, no-store"})
-    except HTTPError as error:
-        return HttpResponse(error.read(), status=error.code, content_type="application/json",
-                            headers={"Cache-Control": "private, no-store"})
-    except (URLError, TimeoutError):
+        origin = urlsplit(os.environ["FREEVS_EDGE_ORIGIN"])
+        if origin.scheme != "https" or not origin.hostname:
+            return HttpResponse(status=503)
+        connection = HTTPSConnection(origin.hostname, origin.port, timeout=4)
+    except ValueError:
         return HttpResponse(status=503)
+    try:
+        connection.request(
+            "GET",
+            f"{origin.path.rstrip('/')}/status/{account}",
+            headers={
+                "Authorization": "Bearer " + os.environ["FREEVS_EDGE_SECRET"],
+                "User-Agent": "FreeVSGospel-Django/1.0",
+            },
+        )
+        with connection.getresponse() as response:
+            return HttpResponse(
+                response.read(),
+                status=response.status,
+                content_type="application/json",
+                headers={"Cache-Control": "private, no-store"},
+            )
+    except (HTTPException, OSError):
+        return HttpResponse(status=503)
+    finally:
+        connection.close()
 
 
 def offer(request, pack, key, filename, export=None):
@@ -54,13 +67,23 @@ def offer(request, pack, key, filename, export=None):
     if first and (first.pack_id, first.export_id) != (pack.pk, getattr(export, "pk", None)):
         return HttpResponse(status=429)
     code = secrets.token_urlsafe(24)
-    grant = {"id": code, "account": request.user.pk, "pack": pack.pk,
-             "export": getattr(export, "pk", None), "key": key, "filename": filename}
+    grant = {
+        "id": code,
+        "account": request.user.pk,
+        "pack": pack.pk,
+        "export": getattr(export, "pk", None),
+        "key": key,
+        "filename": filename,
+    }
     caches["abuse"].set(f"edge-grant:{code}", grant, 60)
-    return HttpResponse(status=303, headers={
-        "Location": f'{os.environ["FREEVS_EDGE_ORIGIN"].rstrip("/")}/start/{code}',
-        "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer",
-    })
+    return HttpResponse(
+        status=303,
+        headers={
+            "Location": f"{os.environ['FREEVS_EDGE_ORIGIN'].rstrip('/')}/start/{code}",
+            "Cache-Control": "private, no-store",
+            "Referrer-Policy": "no-referrer",
+        },
+    )
 
 
 @csrf_exempt
@@ -68,8 +91,9 @@ def offer(request, pack, key, filename, export=None):
 @transaction.atomic
 def control(request):
     secret = os.environ.get("FREEVS_EDGE_SECRET")
-    if not configured() or not hmac.compare_digest(request.headers.get("Authorization", "").encode(),
-                                               f"Bearer {secret}".encode()):
+    if not configured() or not hmac.compare_digest(
+        request.headers.get("Authorization", "").encode(), f"Bearer {secret}".encode()
+    ):
         return HttpResponse(status=403)
     try:
         payload = json.loads(request.body)
@@ -100,8 +124,11 @@ def control(request):
     if grant["export"]:
         from sounds.vs_exports import current_state, source_snapshot
 
-        export = VSExport.objects.select_for_update().filter(pk=grant["export"], pack=pack, state="ready",
-                                                            r2_key=grant["key"]).first()
+        export = (
+            VSExport.objects.select_for_update()
+            .filter(pk=grant["export"], pack=pack, state="ready", r2_key=grant["key"])
+            .first()
+        )
         if not export or not VSExportRequest.objects.filter(user=user, export=export).exists():
             return HttpResponse(status=404)
         try:
@@ -118,7 +145,11 @@ def control(request):
         manifest = manifest_for(pack) if release else None
         if not manifest:
             return HttpResponse(status=404)
-        sounds = Sound.public.filter(pack=pack).select_related("user", "license").in_bulk() if release.get("archive_identity") else {}
+        sounds = (
+            Sound.public.filter(pack=pack).select_related("user", "license").in_bulk()
+            if release.get("archive_identity")
+            else {}
+        )
         if grant["key"] != current_r2_archive(pack, manifest, sounds):
             return HttpResponse(status=404)
     if started:
@@ -136,9 +167,11 @@ def control(request):
     mark_started(user, pack, export, original_key=grant["key"])
     if count_download_and_set_sentinel(request, DownloadType.PACK, pack.pk):
         download = PackDownload.objects.create(pack=pack, user=user)
-        PackDownloadSound.objects.bulk_create([
-            PackDownloadSound(pack_download=download, sound=sound, license_id=sound.license_id)
-            for sound in Sound.public.filter(pack=pack)
-        ])
+        PackDownloadSound.objects.bulk_create(
+            [
+                PackDownloadSound(pack_download=download, sound=sound, license_id=sound.license_id)
+                for sound in Sound.public.filter(pack=pack)
+            ]
+        )
     transaction.on_commit(lambda: cache.set(f"edge-started:{code}", True, 86400))
     return HttpResponse(status=204)

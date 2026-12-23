@@ -33,10 +33,10 @@ import follow.views
 import geotags.views
 import sounds.sitemaps as sound_sitemaps
 import sounds.views
-from sounds import multitrack, vs_exports
 import support.views
 import utils.tagrecommendation_utilities as tagrec
 from apiv2.apiv2_utils import apiv1_end_of_life_message
+from sounds import multitrack, vs_exports
 from utils.converters import MultipleTagsConverter
 from utils.prometheus_metrics import prometheus_metrics_view
 
@@ -62,8 +62,11 @@ urlpatterns = [
     path("vs/", multitrack.legacy_catalog, name="vs-catalog-legacy"),
     path("vs/mix/<int:pack_id>/<str:version>/", multitrack.mix, name="vs-mix"),
     path("vs/mix/<int:pack_id>/<str:version>/<str:display>/", multitrack.mix, name="vs-mix-display"),
-    path("vs/wave/<int:pack_id>/<str:version>/<int:sound_id>/<str:display>/",
-         multitrack.track_display, name="vs-track-display"),
+    path(
+        "vs/wave/<int:pack_id>/<str:version>/<int:sound_id>/<str:display>/",
+        multitrack.track_display,
+        name="vs-track-display",
+    ),
     path("vs/preview/<int:pack_id>/<str:version>/<int:sound_id>/<int:chunk>/", multitrack.preview),
     # Old public bookmarks.
     re_path(r"^(?:forum|donations|donate|blog|browse/random|charts)(?:/.*)?$", multitrack.retired_page),

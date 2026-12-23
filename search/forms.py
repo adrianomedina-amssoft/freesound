@@ -19,8 +19,8 @@
 #
 
 import django.forms as forms
-from django.utils.translation import gettext_lazy
 from django.conf import settings
+from django.utils.translation import gettext_lazy
 
 
 class SoundSearchForm(forms.Form):

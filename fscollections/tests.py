@@ -48,6 +48,24 @@ class CollectionTest(TestCase):
         self.assertEqual(self.collection.license_summary_name_and_id, (license.name, license.id))
         self.assertEqual(self.collection.license_summary, license)
 
+    def test_bookmark_language_does_not_change_stored_name(self):
+        bookmarks = Collection.objects.create(user=self.user, name="My bookmarks", is_default_collection=True)
+        self.client.force_login(self.user)
+        url = bookmarks.edit_url
+        for language, name, visibility in (
+            ("pt-br", "Meus favoritos", "Visibilidade"),
+            ("en", "My bookmarks", "Visibility"),
+        ):
+            self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = language
+            response = self.client.get(url)
+            self.assertContains(response, f'value="{name}"')
+            self.assertContains(response, visibility)
+            self.assertContains(self.client.get(self.collection.edit_url), self.collection.name)
+            self.assertEqual(self.client.post(url, {"name": "Changed", "public": "True"}).status_code, 302)
+            bookmarks.refresh_from_db()
+            self.assertEqual(bookmarks.name, "My bookmarks")
+            self.assertEqual(bookmarks.edit_url, url)
+
     def test_only_one_default_collection_per_user(self):
         Collection.objects.create(user=self.user, name="Another collection")
         Collection.objects.create(user=self.user, name="My bookmarks", is_default_collection=True)
@@ -278,8 +296,9 @@ class CollectionTest(TestCase):
         with TemporaryDirectory() as folder:
             source = Path(folder) / "sample.wav"
             source.write_bytes(b"collection fixture")
-            with patch("utils.downloads.prepare_sendfile_arguments_for_sound_download",
-                       return_value=(source, source.name, "")):
+            with patch(
+                "utils.downloads.prepare_sendfile_arguments_for_sound_download", return_value=(source, source.name, "")
+            ):
                 resp = self.client.get(reverse("download-collection", kwargs=self.collection.url_kwargs))
                 self.assertEqual(resp.status_code, 200)
                 with ZipFile(BytesIO(b"".join(resp.streaming_content))) as archive:
@@ -290,7 +309,9 @@ class CollectionTest(TestCase):
         url = reverse("add-sound-to-collection", args=[self.sound.id]) + "?ajax=1"
         response = self.client.post(url, {})
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json(), {"success": False, "message": gettext("Please select or create a collection.")})
+        self.assertEqual(
+            response.json(), {"success": False, "message": gettext("Please select or create a collection.")}
+        )
         self.assertFalse(CollectionSound.objects.filter(sound=self.sound).exists())
 
     def test_add_sound_modal_without_available_collections(self):
@@ -309,9 +330,11 @@ class CollectionTest(TestCase):
     def test_add_sound_modal_offers_bookmarks_without_existing_collections(self):
         self.client.force_login(self.external_user)
         url = reverse("add-sound-to-collection", args=[self.sound.id]) + "?ajax=1"
-        response = self.client.get(url)
-        self.assertContains(response, '<option value="-1" selected>My bookmarks</option>', html=True)
-        self.assertNotContains(response, gettext("No collections available for this sound."))
+        for language, label in (("pt-br", "Meus favoritos"), ("en", "My bookmarks")):
+            self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = language
+            response = self.client.get(url)
+            self.assertContains(response, f'<option value="-1" selected>{label}</option>', html=True)
+            self.assertNotContains(response, gettext("No collections available for this sound."))
 
     def test_add_remove_sounds_as_maintainer(self):
         # test edit collection's parameters as maintainer of the collection
@@ -353,7 +376,9 @@ class CollectionTest(TestCase):
         self.assertTrue(len(messages) > 0)
         self.assertEqual(
             str(messages[0]),
-            gettext("You're not allowed to delete this collection.In order to delete a collection you must be the owner."),
+            gettext(
+                "You're not allowed to delete this collection.In order to delete a collection you must be the owner."
+            ),
         )
         self.assertEqual(resp.status_code, 302)
         self.assertEqual(f"/collections/{self.collection.id}-{slugify(self.collection.name)}/", resp.url)

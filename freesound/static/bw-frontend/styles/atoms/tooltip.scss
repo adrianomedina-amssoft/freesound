@@ -99,3 +99,15 @@
   border-style: solid;
   border-color: $black transparent transparent transparent;
 }
+
+@media (max-width: 575px) {
+  .bst-category-field .tooltip_top {
+    width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+
+    .tooltiptext {
+      width: 100%;
+    }
+  }
+}

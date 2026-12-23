@@ -1,40 +1,21 @@
-.bst-taxonomy{
-    .node {
-
-        padding: 5px;
-        border-radius: 5px;
-        margin: 5px;
-        text-align: center;
-
-        &.topcat {
-            color: white;
-            font-weight: bold;
-            font-size: 120%;
-            padding: 10px;
-            
-        }
-
-        &.subcat {
-            position: relative;
-            overflow: hidden;
-            color: black;
-
-            // Apply brightness only to a background layer, not to text.
-            &::before {
-                content: "";
-                position: absolute;
-                inset: 0;
-                background-color: inherit;
-                border-radius: inherit;
-                filter: brightness(160%);
-                pointer-events: none;
-            }
- 
-            .label {
-                position: relative;
-                z-index: 1;
-            }
-        }
-    }
+.bst-taxonomy {
+  &, section, article { scroll-margin-top: 6rem; }
+  nav { display: flex; flex-wrap: wrap; gap: 10px; }
+  section { margin-top: 40px; }
+  h2 { border-left: 4px solid var(--category-color); padding-left: 12px; }
+  h3 { font-size: 18px; }
+  code { font-size: 14px; white-space: nowrap; color: inherit; }
+  &__items {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 12px;
+    margin: 16px 0;
+  }
+  article {
+    background: rgba(255, 255, 255, .055);
+    border-radius: 12px;
+    padding: 18px;
+    &:target { outline: 2px solid var(--category-color); }
+    p { margin: 10px 0 0; }
+  }
 }
-

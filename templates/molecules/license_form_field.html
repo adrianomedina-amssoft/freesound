@@ -5,19 +5,28 @@
 {% endif %}
 <div class="row">
     {% for license in form.license_qs %}
+    {% if license.abbreviation == "vs-site" %}
+        {% translate "Authorized use on Free VS Gospel" as license_label %}
+    {% else %}
+        {% translate license.name_with_version as license_label %}
+    {% endif %}
     <div class="{% if form.license_field_size == 'small' %}col-md-4 v-spacing-2{% else %}col-md-12 v-spacing-5{% endif %}">
         <label class="bw-radio-label">
             <div class="row no-gutters h-spacing-left-1">
                 <div class="col-2 col-lg-1 middle center">
-                    <input class="bw-radio" type="radio" id="id_{% if form.prefix %}{{form.prefix}}-{% endif %}license_{{ license.id }}" value="{{ license.id }}" name="{% if form.prefix %}{{form.prefix}}-{% endif %}license" title="{{ license.name_with_version }}" {% if form.license.value|slugify == license.id|slugify %}checked{% endif %}>
+                    <input class="bw-radio" type="radio" id="id_{% if form.prefix %}{{form.prefix}}-{% endif %}license_{{ license.id }}" value="{{ license.id }}" name="{% if form.prefix %}{{form.prefix}}-{% endif %}license" title="{{ license_label }}" {% if form.license.value|slugify == license.id|slugify %}checked{% endif %}>
                 </div>
                 <div class="col-10 col-lg-10">
                     {% if form.license_field_size == 'small' %}
-                    <div class="padding-left:4px;"><b>{% bw_icon license.icon_name %}{{ license.name_with_version }}</b></div>
+                    <div class="padding-left:4px;"><b>{% bw_icon license.icon_name %}{{ license_label }}</b></div>
                     {% else %}
-                    <h4>{% bw_icon license.icon_name %}{{ license.name_with_version }}</h4>
+                    <h4>{% bw_icon license.icon_name %}{{ license_label }}</h4>
                     {% endif %}
-                    <div class="text-grey {% if form.license_field_size != 'small' %}v-spacing-top-1{% endif %} ">{{ license.summary_for_describe_form }}
+                    <div class="text-grey {% if form.license_field_size != 'small' %}v-spacing-top-1{% endif %} ">{% if license.abbreviation == "vs-site" %}
+                            {% translate "Preview and download authorized on Free VS Gospel." %}
+                        {% elif license.summary_for_describe_form %}
+                            {% translate license.summary_for_describe_form %}
+                        {% endif %}
                         {% if license.deed_url %}<a {% if form.license_field_size == 'small' %}class="bw-link--black"{% endif %} href="{{ license.deed_url }}" target="_blank" rel="noopener">{% translate "Read more.." %}</a>{% endif %}
                     </div>
                 </div> 

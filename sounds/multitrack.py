@@ -7,10 +7,10 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 from django.conf import settings
-from django.contrib.auth import get_user_model
 from django.contrib import messages
-from django.contrib.sites.models import Site
+from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
+from django.contrib.sites.models import Site
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import transaction
@@ -19,18 +19,18 @@ from django.db.models.functions import Coalesce
 from django.http import Http404, HttpResponse, HttpResponsePermanentRedirect, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
-from django.utils.text import slugify
 from django.utils import timezone
+from django.utils.text import slugify
 from django.utils.translation import gettext
 from django.views.decorators.http import require_POST, require_safe
-from utils.vs_audio import mix_filename, segment_extension
 
 from comments.forms import CommentForm
 from follow import follow_utils
 from fscollections.models import Collection
-from sounds.models import CollectionPack, Pack, PackComment, PackRating, Sound, VSArtist, normalize_vs_artist
 from sounds import vs_r2
+from sounds.models import CollectionPack, Pack, PackComment, PackRating, Sound, VSArtist, normalize_vs_artist
 from utils.download_limit import user_download_limit_reached
+from utils.vs_audio import mix_filename, segment_extension
 
 
 def preview_root():
@@ -42,8 +42,9 @@ def manifest_for(pack):
     if pack.is_deleted:
         return None
     try:
-        manifest = (pack.vs_r2_release.get("manifest") if pack.vs_r2_release
-                    else json.loads(path.read_text(encoding="utf-8")))
+        manifest = (
+            pack.vs_r2_release.get("manifest") if pack.vs_r2_release else json.loads(path.read_text(encoding="utf-8"))
+        )
     except (OSError, UnicodeError, ValueError):
         return None
     if not isinstance(manifest, dict) or not isinstance(manifest.get("version"), str):
@@ -60,9 +61,13 @@ def manifest_for(pack):
     stems = manifest.get("stems")
     if type(chunks) is not int or chunks != math.ceil(manifest["duration"] / manifest["seconds"]):
         return None
-    if not isinstance(stems, list) or not stems or any(
-        not isinstance(stem, dict) or type(stem.get("id")) is not int or not isinstance(stem.get("label"), str)
-        for stem in stems
+    if (
+        not isinstance(stems, list)
+        or not stems
+        or any(
+            not isinstance(stem, dict) or type(stem.get("id")) is not int or not isinstance(stem.get("label"), str)
+            for stem in stems
+        )
     ):
         return None
     ids = {stem["id"] for stem in stems}
@@ -79,7 +84,8 @@ def vs_packs():
         if re.fullmatch(r"[0-9]{1,10}", path.parent.name)
     ]
     return Pack.objects.filter(Q(pk__in=ids) | ~Q(vs_r2_release={}), is_deleted=False).select_related(
-        "user", "vs_artist",
+        "user",
+        "vs_artist",
     )
 
 
@@ -132,8 +138,11 @@ def local_waves(pack, manifest):
         info = json.loads((base / "waves.json").read_text())
         if info["sources"] != wave_sources(pack, manifest):
             return {}
-        return {role: info[role] for role in ("main", "stems")
-                if re.fullmatch(r"[a-f0-9]{64}\.wave", info[role]) and (base / info[role]).is_file()}
+        return {
+            role: info[role]
+            for role in ("main", "stems")
+            if re.fullmatch(r"[a-f0-9]{64}\.wave", info[role]) and (base / info[role]).is_file()
+        }
     except (OSError, ValueError, TypeError, KeyError):
         return {}
 
@@ -141,12 +150,20 @@ def local_waves(pack, manifest):
 def wave_urls(pack, manifest):
     args = [pack.pk, manifest["version"]]
     assets = pack.vs_r2_release.get("assets", {})
-    remote = {role: media_url("vs-mix-display", [*args, name], assets[name])
-              for role in ("main", "stems") if (name := role + ".wave") in assets}
+    remote = {
+        role: media_url("vs-mix-display", [*args, name], assets[name])
+        for role in ("main", "stems")
+        if (name := role + ".wave") in assets
+    }
     if len(remote) == 2:
         return remote
-    return {**remote, **{role: reverse("vs-mix-display", args=[*args, filename])
-                         for role, filename in local_waves(pack, manifest).items()}}
+    return {
+        **remote,
+        **{
+            role: reverse("vs-mix-display", args=[*args, filename])
+            for role, filename in local_waves(pack, manifest).items()
+        },
+    }
 
 
 def vs_cards(packs):
@@ -158,29 +175,34 @@ def vs_cards(packs):
             mix_name = mix_filename(manifest)
             ready = bool(release) or (preview_root() / str(pack.pk) / version / mix_name).is_file()
             cover_key = mix_asset_key(release, "cover.jpg")
-            has_cover = (bool(cover_key) if release
-                         else (preview_root() / str(pack.pk) / "cover.jpg").is_file())
+            has_cover = bool(cover_key) if release else (preview_root() / str(pack.pk) / "cover.jpg").is_file()
             args = [pack.pk, version]
-            cards.append({
-                "waves": wave_urls(pack, manifest),
-                "pack": pack,
-                "detail_url": detail_url(pack),
-                "manifest": manifest,
-                "cover": media_url("vs-mix-display", [*args, "cover.jpg"], cover_key)
-                         if has_cover else "",
-                "title": pack.vs_title,
-                "artist": str(pack.vs_artist) if pack.vs_artist_id else gettext("Unknown artist"),
-                "artist_url": reverse("vs-catalog") + "?" + urlencode({"artista": pack.vs_artist_id})
-                              if pack.vs_artist_id else "",
-                "mix": media_url("vs-mix", args, mix_asset_key(release, mix_name)) if ready else "",
-                "mix_is_opus": manifest.get("preview_codec") == "opus",
-                "seconds": manifest["duration"],
-                "wave": media_url("vs-mix-display", [*args, "wave.png"], mix_asset_key(release, "wave.png"))
-                        if release or (preview_root() / str(pack.pk) / version / "wave.png").is_file() else "",
-                "spectrum": media_url("vs-mix-display", [*args, "spectrum.jpg"], mix_asset_key(release, "spectrum.jpg"))
-                            if release or (preview_root() / str(pack.pk) / version / "spectrum.jpg").is_file() else "",
-                "duration": f'{int(manifest["duration"]) // 60}:{int(manifest["duration"]) % 60:02d}',
-            })
+            cards.append(
+                {
+                    "waves": wave_urls(pack, manifest),
+                    "pack": pack,
+                    "detail_url": detail_url(pack),
+                    "manifest": manifest,
+                    "cover": media_url("vs-mix-display", [*args, "cover.jpg"], cover_key) if has_cover else "",
+                    "title": pack.vs_title,
+                    "artist": str(pack.vs_artist) if pack.vs_artist_id else gettext("Unknown artist"),
+                    "artist_url": reverse("vs-catalog") + "?" + urlencode({"artista": pack.vs_artist_id})
+                    if pack.vs_artist_id
+                    else "",
+                    "mix": media_url("vs-mix", args, mix_asset_key(release, mix_name)) if ready else "",
+                    "mix_is_opus": manifest.get("preview_codec") == "opus",
+                    "seconds": manifest["duration"],
+                    "wave": media_url("vs-mix-display", [*args, "wave.png"], mix_asset_key(release, "wave.png"))
+                    if release or (preview_root() / str(pack.pk) / version / "wave.png").is_file()
+                    else "",
+                    "spectrum": media_url(
+                        "vs-mix-display", [*args, "spectrum.jpg"], mix_asset_key(release, "spectrum.jpg")
+                    )
+                    if release or (preview_root() / str(pack.pk) / version / "spectrum.jpg").is_file()
+                    else "",
+                    "duration": f"{int(manifest['duration']) // 60}:{int(manifest['duration']) % 60:02d}",
+                }
+            )
     return cards
 
 
@@ -225,9 +247,11 @@ def collection_pack_track_ids(collection):
 
 def collection_sounds(collection):
     direct = Sound.objects.sounds_for_collection(collection.pk).order_by().values("pk")
-    return Sound.public.filter(
-        Q(pk__in=direct) | Q(pk__in=collection_pack_track_ids(collection))
-    ).select_related("user", "license").order_by("pk")
+    return (
+        Sound.public.filter(Q(pk__in=direct) | Q(pk__in=collection_pack_track_ids(collection)))
+        .select_related("user", "license")
+        .order_by("pk")
+    )
 
 
 def user_collections(user):
@@ -250,13 +274,20 @@ def pack_details(request, card):
         if key := pack.vs_r2_release.get("track_displays", {}).get(str(stem["id"]), {}).get("wave.png"):
             stem["wave"] = media_url("vs-track-display", [pack.pk, manifest["version"], stem["id"], "wave.png"], key)
         if 0 < sound.duration < manifest["duration"] - 0.002:
-            stem["wave_width"] = f'{100 * sound.duration / manifest["duration"]:.3f}'
+            stem["wave_width"] = f"{100 * sound.duration / manifest['duration']:.3f}"
         label = stem["label"].strip().casefold()
         stem["icon"] = (
-            "strings" if label.startswith(("guitarra", "violão", "baixo")) else
-            "keys" if label.startswith(("teclado", "órgão")) else
-            "drums" if label.startswith(("bateria", "percussão")) else
-            "click" if label == "clique" else "guide" if label == "guia" else "wave"
+            "strings"
+            if label.startswith(("guitarra", "violão", "baixo"))
+            else "keys"
+            if label.startswith(("teclado", "órgão"))
+            else "drums"
+            if label.startswith(("bateria", "percussão"))
+            else "click"
+            if label == "clique"
+            else "guide"
+            if label == "guia"
+            else "wave"
         )
         rows.append((index, stem))
     priority = {"click": 0, "guide": 1}
@@ -289,16 +320,32 @@ def pack_details(request, card):
     collections = user_collections(user) if user.is_authenticated else Collection.objects.none()
     comments = Paginator(pack.vs_comments.select_related("user"), 15).get_page(request.GET.get("comments"))
     return {
-        "pack": pack, "multitrack": manifest, "mix_card": card, "mixer_rows": rows,
-        "export_enabled": export_enabled, "active_export_url": active_export_url, "ready_export_url": ready_export_url,
+        "pack": pack,
+        "multitrack": manifest,
+        "mix_card": card,
+        "mixer_rows": rows,
+        "export_enabled": export_enabled,
+        "active_export_url": active_export_url,
+        "ready_export_url": ready_export_url,
         "export_login": reverse("login") + "?" + urlencode({"next": card["detail_url"] + "?tom=0#download"}),
-        "detail_url": card["detail_url"], "comments": comments, "can_moderate": user == pack.user or user.has_perm("comments.delete_comment"),
-        "comment_form": CommentForm(request), "ratings": pack.vs_ratings.count(),
+        "detail_url": card["detail_url"],
+        "comments": comments,
+        "can_moderate": user == pack.user or user.has_perm("comments.delete_comment"),
+        "comment_form": CommentForm(request),
+        "ratings": pack.vs_ratings.count(),
         "average": pack.vs_ratings.aggregate(average=Avg("rating"))["average"],
-        "user_rating": pack.vs_ratings.filter(user=user).values_list("rating", flat=True).first() if user.is_authenticated else None,
-        "collections": collections, "saved_collection_ids": set(pack.collection_memberships.filter(collection__in=collections).values_list("collection_id", flat=True)),
-        "formats": ", ".join(formats), "sample_rates": ", ".join(rates), "bitrates": ", ".join(bitrates),
-        "channels": ", ".join(map(str, channels)), "original_bytes": sum(sound.filesize for sound in sounds.values()),
+        "user_rating": pack.vs_ratings.filter(user=user).values_list("rating", flat=True).first()
+        if user.is_authenticated
+        else None,
+        "collections": collections,
+        "saved_collection_ids": set(
+            pack.collection_memberships.filter(collection__in=collections).values_list("collection_id", flat=True)
+        ),
+        "formats": ", ".join(formats),
+        "sample_rates": ", ".join(rates),
+        "bitrates": ", ".join(bitrates),
+        "channels": ", ".join(map(str, channels)),
+        "original_bytes": sum(sound.filesize for sound in sounds.values()),
         "download_limit_reached": user_download_limit_reached(request) if user.is_authenticated else False,
         "is_following": user.is_authenticated and follow_utils.is_user_following_user(user, pack.user),
     }
@@ -332,8 +379,9 @@ def catalog(request):
         # PostgreSQL NFD keeps punctuation and separates accents without requiring an extension.
         marks = "[\u0300-\u036f]"
         title = Func(Coalesce("vs_song_title", legacy_title), template="NORMALIZE(%(expressions)s, NFD)")
-        search_title = Func(title, Value(marks), Value(""), Value("g"), function="REGEXP_REPLACE",
-                            output_field=CharField())
+        search_title = Func(
+            title, Value(marks), Value(""), Value("g"), function="REGEXP_REPLACE", output_field=CharField()
+        )
         plain_query = re.sub(marks, "", unicodedata.normalize("NFD", query)) or query
         match = Q(search_title__icontains=plain_query)
         normalized = normalize_vs_artist(query)
@@ -344,8 +392,10 @@ def catalog(request):
             artist_match = Q(vs_artist__normalized_name=normalize_vs_artist(artist_name))
             name, separator, qualifier = artist_name.removesuffix(")").rpartition(" (")
             if separator and artist_name.endswith(")"):
-                artist_match |= Q(vs_artist__normalized_name=normalize_vs_artist(name),
-                                  vs_artist__normalized_qualifier=normalize_vs_artist(qualifier))
+                artist_match |= Q(
+                    vs_artist__normalized_name=normalize_vs_artist(name),
+                    vs_artist__normalized_qualifier=normalize_vs_artist(qualifier),
+                )
             match |= Q(search_title__icontains=song) & artist_match
         packs = packs.alias(search_title=search_title).filter(match)
     cards = vs_cards(packs.order_by("-created", "-pk"))
@@ -359,10 +409,16 @@ def catalog(request):
                 visible_artists.add(pack.vs_artist_id)
     if artist and artist.pk not in visible_artists:
         raise Http404
-    return render(request, "sounds/vs_catalog.html", {
-        "cards": cards, "query": query, "artists": VSArtist.objects.filter(pk__in=visible_artists),
-        "selected_artist": artist,
-    })
+    return render(
+        request,
+        "sounds/vs_catalog.html",
+        {
+            "cards": cards,
+            "query": query,
+            "artists": VSArtist.objects.filter(pk__in=visible_artists),
+            "selected_artist": artist,
+        },
+    )
 
 
 @require_safe
@@ -423,7 +479,9 @@ def interact(request, pack_id):
         selected = request.POST.get("collection", "")
         if selected == "-1" and action == "save-pack":
             collection, _ = Collection.objects.get_or_create(
-                user=user, is_default_collection=True, defaults={"name": "My bookmarks"},
+                user=user,
+                is_default_collection=True,
+                defaults={"name": "My bookmarks"},
             )
             collection = Collection.objects.select_for_update().get(pk=collection.pk)
         elif selected.isascii() and selected.isdecimal() and len(selected) <= 10:
@@ -468,7 +526,9 @@ def legacy_search(request):
         if field == "username" and re.fullmatch(r"[\w.@+-]{1,150}", value):
             if get_user_model().objects.filter(username=value, is_active=True).exists():
                 target = reverse("account", args=[value])
-        elif field in ("pack_grouping", "collection") and (match := re.fullmatch(r'([0-9]{1,10})(?:_(?:[^"\\]|\\.)*)?', value)):
+        elif field in ("pack_grouping", "collection") and (
+            match := re.fullmatch(r'([0-9]{1,10})(?:_(?:[^"\\]|\\.)*)?', value)
+        ):
             pk = int(match[1])
             if field == "collection":
                 obj = Collection.objects.filter(pk=pk, public=True).first()
@@ -489,8 +549,13 @@ def legacy_catalog(request):
 
 @require_safe
 def mix(request, pack_id, version, display=None):
-    content_types = {"mix.mp3": "audio/mpeg", "mix.ogg": "audio/ogg", "wave.png": "image/png",
-                     "spectrum.jpg": "image/jpeg", "cover.jpg": "image/jpeg"}
+    content_types = {
+        "mix.mp3": "audio/mpeg",
+        "mix.ogg": "audio/ogg",
+        "wave.png": "image/png",
+        "spectrum.jpg": "image/jpeg",
+        "cover.jpg": "image/jpeg",
+    }
     pack = Pack.objects.filter(pk=pack_id, is_deleted=False).first()
     manifest = manifest_for(pack) if pack else None
     if not manifest or version != manifest["version"]:

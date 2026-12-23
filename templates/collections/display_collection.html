@@ -19,20 +19,20 @@
     </div>
     <div class="between line-height-percentage-150 v-spacing-top-1">
         <h5 class="ellipsis">
-            <span class="bw-icon-bookmark h-spacing-1 text-light-grey"></span><a class="bw-link--black" href="{{ collection.get_absolute_url }}" title="{{ collection.name }}">{{ collection.name }}</a>
+            <span class="bw-icon-bookmark h-spacing-1 text-light-grey"></span><a class="bw-link--black" href="{{ collection.get_absolute_url }}" title="{{ collection.display_name }}">{{ collection.display_name }}</a>
         </h5>
     </div>
     <div class="between">
         <div class="ellipsis">
-            <a href="{% url "account" collection.user.username %}" title="Username: {{ collection.user.username }}">{{ collection.user.username|truncate_string:15 }}</a><span class="text-grey h-spacing-left-1 h-spacing-1"></span>
+            <a href="{% url "account" collection.user.username %}" title="{{ collection.user.username }}">{{ collection.user.username|truncate_string:15 }}</a><span class="text-grey h-spacing-left-1 h-spacing-1"></span>
             {% with collection.num_maintainers as num_maintainers %}
             {% if num_maintainers %}
-                <span class="text-grey">({{ num_maintainers }} {% translate "maintainer" %}{{ num_maintainers|pluralize }})</span>
+                <span class="text-grey">({% blocktranslate count total=num_maintainers %}{{ total }} maintainer{% plural %}{{ total }} maintainers{% endblocktranslate %})</span>
             {% endif %}
             {% endwith %}
         </div>
         <div class="right text-light-grey col-auto" style="max-height: 22px;overflow: hidden;padding-right:0px!important;padding-left:0px!important;">
-            <div class="h-spacing-left-1" title="This collection has {{ collection.num_sounds }} sound{{ collection.num_sounds|pluralize }}">
+            <div class="h-spacing-left-1" title="{% blocktranslate count total=collection.num_sounds %}This collection has {{ total }} sound{% plural %}This collection has {{ total }} sounds{% endblocktranslate %}">
                 <a href="{{ collection.get_absolute_url }}" class="bw-link--grey">
                     <span class="bw-icon-wave"></span> {{ collection.num_sounds|formatnumber }}
                 </a>

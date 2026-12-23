@@ -14,7 +14,7 @@
     <h1>{% translate "Email notifications" %}</h1>
 
     <div class="v-spacing-top-4 w-100 v-spacing-5">
-        <div class="text-grey">{% translate "Send me an email when:" %}</div>
+        <div class="text-grey">{% translate "Choose which notifications to receive by email." %}</div>
         <form method="post" action="." class="bw-form w-100">{% csrf_token %}
             <div class="bw-multiple-checkbox">
                 {{ form.as_p }}

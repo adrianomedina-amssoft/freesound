@@ -3,8 +3,8 @@ from pathlib import Path
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from sounds.multitrack import manifest_for
 from sounds.models import Pack
+from sounds.multitrack import manifest_for
 from sounds.vs_covers import request_cover_after_commit, save_cover
 
 

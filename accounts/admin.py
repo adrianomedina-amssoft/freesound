@@ -20,7 +20,6 @@
 
 import logging
 
-from django.utils.translation import gettext_lazy
 from django.contrib import admin, messages
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.forms import UserChangeForm
@@ -30,6 +29,7 @@ from django.http import HttpResponseRedirect
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils.safestring import mark_safe
+from django.utils.translation import gettext_lazy
 from django_object_actions import DjangoObjectActions, action
 
 from accounts.forms import username_taken_by_other_user
@@ -266,7 +266,10 @@ class FreesoundUserAdmin(DjangoObjectActions, UserAdmin):
 
         return render(request, "accounts/admin_delete_confirmation.html", tvars)
 
-    @action(description="Delete the user and the sounds, mark deleted user as spammer", label=gettext_lazy("Delete as spammer"))
+    @action(
+        description="Delete the user and the sounds, mark deleted user as spammer",
+        label=gettext_lazy("Delete as spammer"),
+    )
     def delete_spammer(self, request, obj):
         username = obj.username
         if request.method == "POST":

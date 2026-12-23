@@ -21,8 +21,7 @@ class Command(BaseCommand):
         if not manifest:
             raise CommandError("No active preview")
         sounds = Sound.public.filter(pack=pack).in_bulk()
-        if any(not vs_r2.matches_source(track, sounds[track["id"]])
-               for track in pack.vs_r2_release.get("tracks", [])):
+        if any(not vs_r2.matches_source(track, sounds[track["id"]]) for track in pack.vs_r2_release.get("tracks", [])):
             raise CommandError("Original tracks have changed. Rebuild the full preview.")
         name = mix_filename(manifest)
         key = mix_asset_key(pack.vs_r2_release, name)

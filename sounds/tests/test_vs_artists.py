@@ -20,13 +20,20 @@ class VSArtistTests(TestCase):
 
     def visible_pack(self, name, artist=None):
         _, (pack,), (sound,) = create_user_and_sounds(
-            user=self.publisher, num_packs=1, processing_state="OK", moderation_state="OK",
+            user=self.publisher,
+            num_packs=1,
+            processing_state="OK",
+            moderation_state="OK",
         )
         pack.name, pack.vs_artist = name, artist
         pack.vs_r2_release = {
             "cover": "",
             "manifest": {
-                "version": "a" * 32, "duration": 8, "seconds": 8, "gain": 1, "chunks": 1,
+                "version": "a" * 32,
+                "duration": 8,
+                "seconds": 8,
+                "gain": 1,
+                "chunks": 1,
                 "stems": [{"id": sound.pk, "label": "Baixo"}],
             },
         }
@@ -41,7 +48,9 @@ class VSArtistTests(TestCase):
         public = Collection.objects.create(user=self.publisher, name="VS", public=True)
         private = Collection.objects.create(user=self.publisher, name="Private")
         for path, expected in [
-            ("/browse/", "/"), ("/browse/packs/", "/"), ("/search/", "/"),
+            ("/browse/", "/"),
+            ("/browse/packs/", "/"),
+            ("/search/", "/"),
             ("/search/?s=Date+added+(newest+first)&g=1", "/"),
             ("/search/?q=%C3%9Anico+VS&g=1&next=https://example.org", "/?q=%C3%9Anico+VS"),
             ("/search/?f=username:%22publisher%22", "/people/publisher/"),
@@ -71,9 +80,16 @@ class VSArtistTests(TestCase):
         page = self.client.get(detail_url(pack))
         self.assertContains(page, reverse("your-collections"))
         self.assertContains(page, 'value="remove-pack"')
-        self.assertEqual(self.client.post(url, {
-            "action": "remove-pack", "collection": membership.collection_id,
-        }).status_code, 302)
+        self.assertEqual(
+            self.client.post(
+                url,
+                {
+                    "action": "remove-pack",
+                    "collection": membership.collection_id,
+                },
+            ).status_code,
+            302,
+        )
         self.assertFalse(pack.collection_memberships.exists())
 
     def test_normalized_name_blocks_duplicates_and_allows_homonyms(self):
@@ -112,9 +128,14 @@ class VSArtistTests(TestCase):
 
     def test_describing_and_editing_link_an_existing_artist_without_changing_url(self):
         self.client.force_login(self.publisher)
-        response = self.client.post(reverse("accounts-describe-pack"), {
-            "pack-pack": "0", "pack-new_pack": "Único", "pack-vs_artist": self.artist.pk,
-        })
+        response = self.client.post(
+            reverse("accounts-describe-pack"),
+            {
+                "pack-pack": "0",
+                "pack-new_pack": "Único",
+                "pack-vs_artist": self.artist.pk,
+            },
+        )
         self.assertEqual(response.status_code, 302)
         pack = Pack.objects.get(user=self.publisher, name="Único — Fernandinho")
         self.assertEqual(pack.vs_artist_id, self.artist.pk)
@@ -130,9 +151,14 @@ class VSArtistTests(TestCase):
         pack = Pack.objects.create(user=self.publisher, name="Único — Fernandinho")
         self.client.force_login(self.publisher)
         describe = reverse("accounts-describe-pack")
-        response = self.client.post(describe, {
-            "pack-pack": "0", "pack-new_pack": "Único", "pack-vs_artist": self.artist.pk,
-        })
+        response = self.client.post(
+            describe,
+            {
+                "pack-pack": "0",
+                "pack-new_pack": "Único",
+                "pack-vs_artist": self.artist.pk,
+            },
+        )
         self.assertEqual(response.status_code, 200)
         self.assertIn("new_pack", response.context["form"].errors)
         self.assertNotIn("-describe_pack", self.client.session)
@@ -142,19 +168,31 @@ class VSArtistTests(TestCase):
 
     def test_new_song_title_keeps_a_dash_and_can_be_searched(self):
         self.client.force_login(self.publisher)
-        response = self.client.post(reverse("accounts-describe-pack"), {
-            "pack-pack": "0", "pack-new_pack": "Único — Ao Vivo", "pack-vs_artist": self.artist.pk,
-        })
+        response = self.client.post(
+            reverse("accounts-describe-pack"),
+            {
+                "pack-pack": "0",
+                "pack-new_pack": "Único — Ao Vivo",
+                "pack-vs_artist": self.artist.pk,
+            },
+        )
         self.assertEqual(response.status_code, 302)
         pack = Pack.objects.get(user=self.publisher, name="Único — Ao Vivo — Fernandinho")
         self.assertEqual(pack.vs_title, "Único — Ao Vivo")
 
         _, _, (sound,) = create_user_and_sounds(user=self.publisher, processing_state="OK", moderation_state="OK")
         Sound.objects.filter(pk=sound.pk).update(pack=pack)
-        pack.vs_r2_release = {"manifest": {
-            "version": "b" * 32, "duration": 8, "seconds": 8, "gain": 1, "chunks": 1,
-            "stems": [{"id": sound.pk, "label": "Baixo"}],
-        }, "cover": ""}
+        pack.vs_r2_release = {
+            "manifest": {
+                "version": "b" * 32,
+                "duration": 8,
+                "seconds": 8,
+                "gain": 1,
+                "chunks": 1,
+                "stems": [{"id": sound.pk, "label": "Baixo"}],
+            },
+            "cover": "",
+        }
         pack.save(update_fields=["vs_r2_release"])
         response = self.client.get(reverse("vs-catalog"), {"q": "Único — Ao Vivo"})
         self.assertEqual([card["title"] for card in response.context["cards"]], ["Único — Ao Vivo"])
@@ -162,9 +200,14 @@ class VSArtistTests(TestCase):
         self.assertEqual([card["title"] for card in response.context["cards"]], ["Único — Ao Vivo"])
 
         edit = reverse("pack-edit", args=[self.publisher.username, pack.pk])
-        response = self.client.post(edit, {
-            "name": "Único — Acústico — Fernandinho", "description": "", "vs_artist": self.artist.pk,
-        })
+        response = self.client.post(
+            edit,
+            {
+                "name": "Único — Acústico — Fernandinho",
+                "description": "",
+                "vs_artist": self.artist.pk,
+            },
+        )
         self.assertEqual(response.status_code, 302)
         pack.refresh_from_db()
         self.assertEqual(pack.vs_title, "Único — Acústico")
@@ -180,8 +223,10 @@ class VSArtistTests(TestCase):
 
         for params in ({}, {"q": "Único"}, {"artista": self.artist.pk}):
             with self.subTest(params=params):
-                self.assertEqual({artist.pk for artist in self.client.get(home, params).context["artists"]},
-                                 {self.artist.pk, other_artist.pk})
+                self.assertEqual(
+                    {artist.pk for artist in self.client.get(home, params).context["artists"]},
+                    {self.artist.pk, other_artist.pk},
+                )
         self.assertEqual(self.client.get(home, {"artista": hidden_artist.pk}).status_code, 404)
 
     @override_settings(VS_EXPORT_ENABLED=True)
@@ -200,13 +245,22 @@ class VSArtistTests(TestCase):
 
     def test_click_and_guide_first_without_reordering_audio_or_wave_indices(self):
         _, (pack,), tracks = create_user_and_sounds(
-            user=self.publisher, num_packs=1, num_sounds=4, processing_state="OK", moderation_state="OK",
+            user=self.publisher,
+            num_packs=1,
+            num_sounds=4,
+            processing_state="OK",
+            moderation_state="OK",
         )
         labels = ["Piano", "Guia", "Baixo", "Clique"]
         pack.vs_r2_release = {
-            "prefix": "release", "assets": {"stems.wave": "waves"},
+            "prefix": "release",
+            "assets": {"stems.wave": "waves"},
             "manifest": {
-                "version": "a" * 32, "duration": 8, "seconds": 8, "gain": 1, "chunks": 1,
+                "version": "a" * 32,
+                "duration": 8,
+                "seconds": 8,
+                "gain": 1,
+                "chunks": 1,
                 "stems": [{"id": sound.pk, "label": label} for sound, label in zip(tracks, labels)],
             },
         }
@@ -214,8 +268,9 @@ class VSArtistTests(TestCase):
         detail = self.client.get(detail_url(pack))
         self.assertEqual([s["label"] for s in detail.context["multitrack"]["stems"]], labels)
         rows = detail.context["mixer_rows"]
-        self.assertEqual([(idx, s["label"]) for idx, s in rows],
-                         [(3, "Clique"), (1, "Guia"), (0, "Piano"), (2, "Baixo")])
+        self.assertEqual(
+            [(idx, s["label"]) for idx, s in rows], [(3, "Clique"), (1, "Guia"), (0, "Piano"), (2, "Baixo")]
+        )
         for idx, stem in rows:
             line = detail.content.decode().split(f'id="vs-stem-{stem["id"]}"')[1].split("</li>")[0]
             self.assertIn(f'data-index="{idx}"', line)

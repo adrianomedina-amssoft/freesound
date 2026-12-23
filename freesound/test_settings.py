@@ -2,6 +2,16 @@ from .settings import *  # noqa: F403
 
 SEARCH_ARCHIVE_ENABLED = False
 
+if ROOT_URLCONF != "deployment_urls":
+    USE_I18N = True
+    LANGUAGE_CODE = "en"
+    LANGUAGES = [("pt-br", "Português (Brasil)"), ("en", "English")]
+    LOCALE_PATHS = [os.path.abspath("locale")]
+    MIDDLEWARE = [*MIDDLEWARE]
+    MIDDLEWARE.insert(
+        MIDDLEWARE.index("django.middleware.common.CommonMiddleware"), "freesound.middleware.SiteLocaleMiddleware"
+    )
+
 postgres_username = os.getenv("FS_TEST_PG_USERNAME", None)
 if postgres_username is not None:
     DATABASES["default"]["NAME"] = "freesound"

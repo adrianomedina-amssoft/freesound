@@ -1,8 +1,8 @@
-from datetime import timedelta
 import re
+from datetime import timedelta
 
-from django.contrib.auth.decorators import login_required
 from django.contrib.auth import get_user_model
+from django.contrib.auth.decorators import login_required
 from django.core import signing
 from django.core.cache import caches
 from django.db import transaction
@@ -98,15 +98,14 @@ def dispatch(request, pack, export=None, *, original_key=None):
 def mark_started(user, pack, export=None, *, original_key=None):
     items_for(user).filter(pack=pack, export=export).delete()
     if key := resume_key(user, export, original_key):
-        transaction.on_commit(
-            lambda: caches["abuse"].set(key, True, 86400), robust=True
-        )
+        transaction.on_commit(lambda: caches["abuse"].set(key, True, 86400), robust=True)
 
 
 @login_required
 @require_GET
 def slot(request):
     from sounds import vs_edge
+
     if vs_edge.enabled(request.user):
         return vs_edge.slot(request.user.pk)
     response = HttpResponse()
@@ -138,8 +137,10 @@ def queue(request):
             if not re.fullmatch(r"[0-9]{1,10}", job_id):
                 raise Http404
             export, _ = current_job(pack.pk, job_id)
-            if (current_state(export, now) != "ready"
-                    or not VSExportRequest.objects.filter(user=request.user, export=export).exists()):
+            if (
+                current_state(export, now) != "ready"
+                or not VSExportRequest.objects.filter(user=request.user, export=export).exists()
+            ):
                 raise Http404
         elif not has_supported_originals(pack):
             raise Http404
@@ -148,11 +149,19 @@ def queue(request):
                 return JsonResponse({"message": gettext("Your download queue is full.")}, status=429)
             valid.append(VSDownloadQueueItem.objects.create(user=request.user, pack=pack, export=export))
         items.exclude(pk__in=[item.pk for item in valid]).delete()
-    response = JsonResponse({"items": [
-        {"title": item.pack.name, "semitones": item.export.semitones if item.export_id else 0,
-         "url": reverse("vs-export-download", args=[item.pack_id, item.export_id]) if item.export_id
-         else reverse("pack-download", args=[item.pack.user.username, item.pack_id])}
-        for item in valid
-    ]})
+    response = JsonResponse(
+        {
+            "items": [
+                {
+                    "title": item.pack.name,
+                    "semitones": item.export.semitones if item.export_id else 0,
+                    "url": reverse("vs-export-download", args=[item.pack_id, item.export_id])
+                    if item.export_id
+                    else reverse("pack-download", args=[item.pack.user.username, item.pack_id]),
+                }
+                for item in valid
+            ]
+        }
+    )
     response["Cache-Control"] = "private, no-store"
     return response

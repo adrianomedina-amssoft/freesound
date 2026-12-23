@@ -20,8 +20,8 @@
 
 import logging
 
-from django.contrib import messages
 from django.conf import settings
+from django.contrib import messages
 from django.http import HttpResponseRedirect
 from django.middleware.locale import LocaleMiddleware
 from django.urls import reverse
@@ -44,8 +44,12 @@ class SiteLocaleMiddleware(LocaleMiddleware):
 
 def is_policy(request):
     return request.path.lower() in {
-        "/termos-de-uso/", "/privacidade/", "/cookies/",
-        "/help/tos_web/", "/help/privacy/", "/help/cookies_policy/",
+        "/termos-de-uso/",
+        "/privacidade/",
+        "/cookies/",
+        "/help/tos_web/",
+        "/help/privacy/",
+        "/help/cookies_policy/",
     }
 
 

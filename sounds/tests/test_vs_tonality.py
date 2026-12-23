@@ -22,8 +22,10 @@ class TonalityTests(SimpleTestCase):
                 for mode, third in [("maj", 4), ("min", 3)]:
                     with self.subTest(note=note, mode=mode):
                         hz = 220 * 2 ** ((root - 9) / 12)
-                        samples = sum(weight * np.sin(2 * np.pi * time * hz * 2 ** (interval / 12))
-                                      for weight, interval in [(1, 0), (0.7, third), (0.8, 7)])
+                        samples = sum(
+                            weight * np.sin(2 * np.pi * time * hz * 2 ** (interval / 12))
+                            for weight, interval in [(1, 0), (0.7, third), (0.8, 7)]
+                        )
                         with wave.open(str(path), "wb") as output:
                             output.setparams((1, 2, tonal.RATE, 0, "NONE", "not compressed"))
                             output.writeframes((samples * 10000).astype("<i2").tobytes())
@@ -47,9 +49,30 @@ class TonalityTests(SimpleTestCase):
         for label in ("Guia", "Baixo", "Voz"):
             self.assertNotEqual(digest, tonal.analysis_inputs([(0, label, tracks[0][2]), *tracks[1:]])[0])
 
+    def test_conflicting_vocal_can_be_confirmed_without_redecoding(self):
+        triad = np.zeros((60, 12))
+        triad[:, [7, 10, 2]] = [0.45, 0.25, 0.30]
+        voice = np.zeros_like(triad)
+        voice[:10, 11] = 1
+        self.assertEqual(tonal.estimate([triad, triad, voice])["key"], "")
+        tracks = [(1, "Baixo", "a" * 64), (2, "Teclado", "b" * 64)]
+        digests = set()
+        for label, expected in [("Voz", "G:min"), ("Vocals", "G:min"), ("Outra", "")]:
+            digest, selected = tonal.analysis_inputs(tracks + [(3, label, "c" * 64)])
+            digests.add(digest)
+            with patch.object(tonal, "chroma", side_effect=[triad, triad, voice]) as decoder:
+                result = tonal.detect({1: "b", 2: "t", 3: "v"}, digest, selected)
+                self.assertEqual(result["key"], expected)
+                self.assertEqual(decoder.call_count, 3)
+        self.assertEqual(len(digests), 2)
+        for check in ([voice], [np.roll(triad, 2, axis=1)], [triad, triad, voice]):
+            self.assertEqual(tonal.estimate([triad, triad, voice], instruments=check)["key"], "")
+        voice[:20, 11] = 1
+        self.assertEqual(tonal.estimate([triad, triad, voice], instruments=[triad])["key"], "")
+
     def test_decoder_failure_is_retriable(self):
         with self.assertLogs(tonal.logger, level="WARNING"):
-            self.assertEqual(tonal.detect({1: "/missing.wav"}, "digest", [(1, False)]), {})
+            self.assertEqual(tonal.detect({1: "/missing.wav"}, "digest", [(1, tonal.HARMONY)]), {})
 
 
 class KeyStorageTests(TestCase):
@@ -59,9 +82,18 @@ class KeyStorageTests(TestCase):
         self.release = {"tracks": [{"id": 1, "sha256": "b" * 64}, {"id": 2, "sha256": "a" * 64}]}
         self.manifest = {"stems": [{"id": 1, "label": "Piano"}, {"id": 2, "label": "Guia"}]}
         digest, _ = tonal.analysis_inputs([(1, "Piano", "b" * 64), (2, "Guia", "a" * 64)])
-        self.analysis = dict(version=tonal.VERSION, signature=digest, key="C:maj", source="automatic", confidence="high")
-        VSImport.objects.create(user=self.owner, state="ready", filename="music.zip", source="local",
-                                size=50, expires=timezone.now(), key_analysis=self.analysis)
+        self.analysis = dict(
+            version=tonal.VERSION, signature=digest, key="C:maj", source="automatic", confidence="high"
+        )
+        VSImport.objects.create(
+            user=self.owner,
+            state="ready",
+            filename="music.zip",
+            source="local",
+            size=50,
+            expires=timezone.now(),
+            key_analysis=self.analysis,
+        )
 
     @patch("sounds.vs_tonality.chroma", return_value=np.zeros((10, 12)))
     def test_reuse_replacement_and_manual_protection(self, decode):

@@ -21,7 +21,6 @@
 from functools import wraps
 from operator import itemgetter
 
-from django.utils.translation import gettext, gettext_lazy
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -32,6 +31,7 @@ from django.db.models import Case, IntegerField, Q, Value, When
 from django.http import Http404, HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
+from django.utils.translation import gettext, gettext_lazy
 
 from follow import follow_utils
 from fscollections.forms import (
@@ -62,16 +62,17 @@ from utils.downloads import download_sounds, download_unavailable
 from utils.pagination import paginate
 
 PUBLIC_COLLECTIONS_SORT_OPTIONS = {
-    "recent": {"label": "Recently updated", "ordering": ["-modified", "name"]},
-    "name": {"label": "Name (A-Z)", "ordering": ["name", "-modified"]},
-    "sounds": {"label": "Number of sounds", "ordering": ["-num_sounds", "name"]},
+    "recent": {"label": gettext_lazy("Recently updated"), "ordering": ["-modified", "name"]},
+    "name": {"label": gettext_lazy("Name (A-Z)"), "ordering": ["name", "-modified"]},
+    "sounds": {"label": gettext_lazy("Number of sounds"), "ordering": ["-num_sounds", "name"]},
 }
 PUBLIC_COLLECTIONS_DEFAULT_SORT = "recent"
 
 
 def sound_saved_message(sound, collection):
     return gettext('Sound "%(sound)s" saved in "%(collection)s".') % {
-        "sound": sound.original_filename, "collection": collection.name,
+        "sound": sound.original_filename,
+        "collection": collection.display_name,
     }
 
 
@@ -191,9 +192,14 @@ def collection(request, collection):
             "created_desc": "-collection_memberships__created",
             "name": "name",
         }.get(sort_key, "collection_memberships__created")
-        tvars["vs_cards"] = vs_cards(vs_packs().filter(
-            collection_memberships__collection=collection, name__icontains=search,
-        ).order_by(pack_order, "pk"))
+        tvars["vs_cards"] = vs_cards(
+            vs_packs()
+            .filter(
+                collection_memberships__collection=collection,
+                name__icontains=search,
+            )
+            .order_by(pack_order, "pk")
+        )
     tvars.update(pagination)
     tvars["download_limit_reached"] = user_download_limit_reached(request)
     return render(request, "collections/collection.html", tvars)
@@ -222,7 +228,9 @@ def add_sound_to_collection(request, sound_id):
                 return JsonResponse({"success": False, "message": " ".join(error.messages)})
             msg_to_return = sound_saved_message(sound, saved_collection)
             if featured_skipped:
-                msg_to_return += " " + gettext("The sound was saved without being featured. The featured limit is %(limit)s.") % {
+                msg_to_return += " " + gettext(
+                    "The sound was saved without being featured. The featured limit is %(limit)s."
+                ) % {
                     "limit": settings.MAX_FEATURED_SOUNDS_PER_COLLECTION,
                 }
             return JsonResponse({"success": True, "message": msg_to_return})
@@ -294,7 +302,7 @@ def create_collection(request):
 @load_collection_and_check_visibility
 def delete_collection(request, collection):
     if request.method == "POST" and request.user == collection.user:
-        msg = f"Collection {collection.name} successfully deleted."
+        msg = gettext("Collection %(name)s successfully deleted.") % {"name": collection.display_name}
         collection.delete()
         messages.add_message(request, messages.WARNING, msg)
         return HttpResponseRedirect(reverse("your-collections"))
@@ -302,7 +310,9 @@ def delete_collection(request, collection):
         messages.add_message(
             request,
             messages.INFO,
-            gettext_lazy("You're not allowed to delete this collection.In order to delete a collection you must be the owner."),
+            gettext_lazy(
+                "You're not allowed to delete this collection.In order to delete a collection you must be the owner."
+            ),
         )
         return HttpResponseRedirect(collection.get_absolute_url())
 
@@ -404,7 +414,10 @@ def download_collection(request, collection):
     licenses_content = collection.get_attribution(sound_qs=sounds_list)
     try:
         response = download_sounds(
-            sounds_list, collection.download_filename, licenses_file_url=licenses_url, licenses_file_content=licenses_content,
+            sounds_list,
+            collection.download_filename,
+            licenses_file_url=licenses_url,
+            licenses_file_content=licenses_content,
         )
     except FileNotFoundError:
         return download_unavailable(request)
@@ -466,7 +479,12 @@ def add_sounds_modal_for_collection_edit(request, collection):
         return HttpResponse(status=403)
     saved_ids = Sound.objects.sounds_for_collection(collection.id).values_list("id", flat=True)
     tvars = add_sounds_modal_helper(request, exclude_sound_ids=saved_ids)
-    tvars.update({"modal_title": "Add sounds to collection", "help_text": "Modal to add sounds to your collection"})
+    tvars.update(
+        {
+            "modal_title": gettext("Add sounds to collection"),
+            "help_text": gettext("Modal to add sounds to your collection"),
+        }
+    )
     return render(request, "sounds/modal_add_sounds.html", tvars)
 
 
@@ -486,16 +504,11 @@ def add_maintainer_modal(request, collection):
             not_found_users.append(usr)
 
     if len(not_found_users) > 0:
-        not_found_message = "The following users could not be found: "
-        for usr in not_found_users:
-            if usr == not_found_users[-1]:
-                not_found_message += usr + "."
-            else:
-                not_found_message += usr + ", "
+        not_found_message = gettext("Users not found: %(users)s.") % {"users": ", ".join(not_found_users)}
 
     tvars = {
         "collection": collection,
-        "help_text": "Add maintainers to your collection",
+        "help_text": gettext("Add maintainers to your collection"),
         "form": form,
         "new_maintainers": new_maintainers,
         "not_found_msg": not_found_message,

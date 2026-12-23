@@ -30,6 +30,7 @@ from sounds.multitrack import retired_page
 
 def active_page(view):
     """Use the same case-insensitive names as the wiki database lookup."""
+
     @wraps(view)
     def wrapped(request, name):
         policy = {"tos_web": "terms", "privacy": "privacy", "cookies_policy": "cookies"}.get(name.casefold())

@@ -1,11 +1,11 @@
 from datetime import timedelta
 
 from django import forms
-from django.utils.translation import gettext_lazy
 from django.contrib import admin, messages
 from django.db.models import Q
 from django.http import JsonResponse
 from django.shortcuts import redirect
+from django.utils.translation import gettext_lazy
 from django_object_actions import DjangoObjectActions, action
 
 from sounds.models import Download
@@ -84,7 +84,9 @@ class FeedbackExperimentAdmin(DjangoObjectActions, admin.ModelAdmin):
     # Needed for the download URL, the button is replaced by the dates in the template
     change_actions = ("download_feedback",)
 
-    @action(description="Download the feedback of this experiment as a JSON file", label=gettext_lazy("Download feedback"))
+    @action(
+        description="Download the feedback of this experiment as a JSON file", label=gettext_lazy("Download feedback")
+    )
     def download_feedback(self, request, obj):
         # The dates come from the fields in the experiment page; without dates, all the feedback is downloaded
         form = DownloadFeedbackForm(request.GET)

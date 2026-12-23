@@ -1,11 +1,14 @@
+import re
+from pathlib import Path
+
 from django.conf import settings
 from django.http import Http404, HttpResponse
 from django.urls import path
 from django.views.i18n import JavaScriptCatalog, set_language
-from pathlib import Path
-import re
+
 from freesound.urls import urlpatterns as upstream_urls
 from utils.sound_upload import get_processing_before_describe_sound_folder
+
 
 def upload_preview(request, user_id, digest, filename):
     if (
@@ -17,9 +20,13 @@ def upload_preview(request, user_id, digest, filename):
         raise Http404
     if request.user.pk != user_id:
         job = vs_import.description_job(request, request.GET.get("review_session", ""))
-        if not job or job.user_id != user_id or not any(
-            Path(get_processing_before_describe_sound_folder(str(track))).name == digest
-            for track in vs_import.pending_tracks(job)
+        if (
+            not job
+            or job.user_id != user_id
+            or not any(
+                Path(get_processing_before_describe_sound_folder(str(track))).name == digest
+                for track in vs_import.pending_tracks(job)
+            )
         ):
             raise Http404
     if not (Path(settings.PROCESSING_BEFORE_DESCRIPTION_DIR) / str(user_id) / digest / filename).is_file():
@@ -28,6 +35,7 @@ def upload_preview(request, user_id, digest, filename):
     del response["Content-Type"]
     response["X-Accel-Redirect"] = f"/secret/upload-previews/{user_id}/{digest}/{filename}"
     return response
+
 
 from sounds import vs_download_queue, vs_edge, vs_import
 

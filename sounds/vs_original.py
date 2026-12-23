@@ -48,11 +48,17 @@ def current_r2_archive(pack, manifest, sounds, *, target=None):
             # Old releases used a different identity. Check their original manifest
             # without requiring a rewrite of the existing catalog.
             tracks = {track["id"]: track for track in release.get("tracks", [])}
-            if ("archive_index" in release or not tracks or tracks.keys() != sounds.keys()
-                    or any(not vs_r2.matches_source(tracks[pk], sound)
-                           or tracks[pk]["license"] != sound.license.deed_url for pk, sound in sounds.items())):
+            if (
+                "archive_index" in release
+                or not tracks
+                or tracks.keys() != sounds.keys()
+                or any(
+                    not vs_r2.matches_source(tracks[pk], sound) or tracks[pk]["license"] != sound.license.deed_url
+                    for pk, sound in sounds.items()
+                )
+            ):
                 return None
-    return release.get("archive") or f'{release["prefix"]}/original.zip'
+    return release.get("archive") or f"{release['prefix']}/original.zip"
 
 
 def build_original_archive(pack, manifest, sounds, originals=None, destination=None):
@@ -114,7 +120,9 @@ def reusable_remote_archive(pack, identity, sounds):
     if active.get("archive_identity") != identity:
         return None
     tracks = {track["id"]: track for track in active.get("tracks", [])}
-    if tracks.keys() != sounds.keys() or any(not vs_r2.matches_source(track, sounds[pk]) for pk, track in tracks.items()):
+    if tracks.keys() != sounds.keys() or any(
+        not vs_r2.matches_source(track, sounds[pk]) for pk, track in tracks.items()
+    ):
         return None
     key = active.get("archive") or ""
     if not (match := re.fullmatch(r"vs-assets/([a-f0-9]{64})/original\.zip", key)):
@@ -137,9 +145,7 @@ def store_remote_archive(pack, manifest, sounds, release):
         if active_index := active.get("archive_index"):
             positions = {(t["id"], t["sha256"]): active_index[t["original"]] for t in active["tracks"]}
             if all((t["id"], t["sha256"]) in positions for t in release["tracks"]):
-                reused["archive_index"] = {
-                    t["original"]: positions[t["id"], t["sha256"]] for t in release["tracks"]
-                }
+                reused["archive_index"] = {t["original"]: positions[t["id"], t["sha256"]] for t in release["tracks"]}
                 return reused
     with TemporaryDirectory() as directory:
         scratch = Path(directory)

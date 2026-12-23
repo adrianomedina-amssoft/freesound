@@ -4,15 +4,17 @@
 {% load util %}
 {% load bw_templatetags %}
 
-{% block title %}{% if describing %}{% translate "Describe sound file" %}{{num_forms|pluralize}}{% else %}{% translate "Edit sound" %}{{num_forms|pluralize:",s'"}}{% if num_forms == 1 %} - {{ forms.0.name.value }}{% endif %}{% endif %}{% endblock %}
-{% block page-title %}{% if describing %}{% translate "Describe sound file" %}{{num_forms|pluralize}}{% else %}{% translate "Edit sound" %}{{num_forms|pluralize:",s'"}} {% translate "description" %}{% endif %} {% if num_rounds > 1 %}{% translate "(round" %} {{ current_round }} of {{ num_rounds }}){% endif %}{% endblock %}
+{% block title %}{% if describing %}{% blocktranslate count total=num_forms %}Describe track{% plural %}Describe tracks{% endblocktranslate %}{% else %}{% blocktranslate count total=num_forms %}Edit track{% plural %}Edit tracks{% endblocktranslate %}{% if num_forms == 1 %} – {{ forms.0.name.value }}{% endif %}{% endif %}{% endblock %}
+{% block page-title %}
+    {% if describing %}{% blocktranslate count total=num_forms %}Describe track{% plural %}Describe tracks{% endblocktranslate %}
+    {% else %}{% blocktranslate count total=num_forms %}Edit track{% plural %}Edit tracks{% endblocktranslate %}{% endif %}
+    {% if num_rounds > 1 %}{% blocktranslate %}(step {{ current_round }} of {{ num_rounds }}){% endblocktranslate %}{% endif %}
+{% endblock %}
 
 {% block page-content %}
-
 <div class="v-spacing-5 v-spacing-top-2">
-<p>{% if describing and total_sounds_to_describe > 1 %}{% translate "This is the last step of the description process." %} {% endif %}{% if num_rounds > 1 %}{% translate "If you've selected more than" %} {{ sounds_per_round }} {% translate "sounds, you will be asked to" %} {% if describe %}{% translate "describe" %}{% else %}{% translate "edit" %}{% endif %} {% translate "them in rounds of" %} {{ sounds_per_round }} {% translate "sounds until all are done." %} {% endif %}
-    {% if num_forms > 1 %}{% translate "For each sound y" %}{% else %}Y{% endif %}{% translate "ou'll have to at least specify a" %} <b>{% translate "name" %}</b>{% translate ", some" %} <b>{% translate "tags" %}</b>, a <b>{% translate "description" %}</b> {% translate "and a" %} <b>{% translate "license" %}</b>{% translate ". Additionally, you can also provide a" %} <b>{% translate "pack" %}</b>, <b>{% translate "geolocation" %}</b> {% translate "data (only recommended for field recordings), and a list of" %} <b>{% translate "sound sources" %}</b>{% translate ", that is to say, a list of other Freesound sounds that were used to create this one." %}
-    {% if num_forms > 1 %}<strong>{% translate "Click on the sound filenames below to display the form for" %} {% if describing %}{% translate "describing" %}{% else %}{% translate "editing" %}{% endif %} {% translate "each sound" %}</strong>.{% endif %}</p>
+    <p>{% translate "Enter a name, category, tags, description and license for each track. You can also choose a pack, mark a location or add audio sources." %}</p>
+    {% if num_rounds > 1 %}<p>{% blocktranslate %}Each step includes up to {{ sounds_per_round }} tracks. Save to continue.{% endblocktranslate %}</p>{% endif %}
 </div>
 
 <form action=".?{% if next %}next={{next}}&{% endif %}session={{session_key_prefix}}" id="edit_describe_form" method="post" novalidate class="disable-on-submit do-not-submit-on-enter bw-form">{% csrf_token %}
@@ -33,7 +35,7 @@
                 </div>
                 <div>
                     <div class="text-center v-spacing-top-2">
-                        <span data-target="sound-player-{{ forloop.counter0 }}" data-show-text="Show player" data-hide-text="Hide player" {% if num_forms > 1 %}data-hide-on-load{% endif %} class="collapsable-toggle"></span>
+                        <span data-target="sound-player-{{ forloop.counter0 }}" data-show-text="{% translate 'Show player' %}" data-hide-text="{% translate 'Hide player' %}" {% if num_forms > 1 %}data-hide-on-load{% endif %} class="collapsable-toggle"></span>
                     </div>
                     <div class="collapsable-block" id="sound-player-{{ forloop.counter0 }}">
                         <div class="v-spacing-5 v-spacing-top-2">
@@ -115,13 +117,13 @@
             {% endfor %}
         </div>
         {% if num_forms == 1 %}
-        <button type="submit" class="btn-primary v-spacing-top-6 w-100 center">{% if current_round < num_rounds %}{% translate "Save sound description" %}{{ num_forms|pluralize }} {% translate "and continue to next round" %}{% else %}{% translate "Save sound description" %}{{ num_forms|pluralize }}{% endif %}</button>
+        <button type="submit" class="btn-primary v-spacing-top-6 w-100 center">{% if current_round < num_rounds %}{% translate "Save and continue" %}{% else %}{% translate "Save changes" %}{% endif %}</button>
         {% endif %}
     </div>
     <div class="{% if num_forms > 1 %}col-lg-3 offset-lg-1 d-lg-block {% endif %}display-none">
         <div class="bw-sticky-top">
-            <h4 class="v-spacing-2 text-grey">{% translate "Sounds to" %} {% if describing %}{% translate "describe" %}{% else %}{% translate "edit" %}{% endif %}</h4>
-            <div class="w-75 text-grey v-spacing-2">{% translate "Click on the sound names below to scroll to their" %} {% if describing %}{% translate "description" %}{% else %}{% translate "editing" %}{% endif %} {% translate "form:" %}</div>
+            <h4 class="v-spacing-2 text-grey">{% if describing %}{% translate "Tracks to describe" %}{% else %}{% translate "Tracks to edit" %}{% endif %}</h4>
+            <div class="w-75 text-grey v-spacing-2">{% translate "Select a track to go to its form." %}</div>
             {% if forms_have_errors %}
             <ul class="errorlist v-spacing-2"><li>{% translate "There are errors in the descriptions provided for some of the sounds. Please check the description of the sounds marked with a warning symbol." %}</li></ul>
             {% endif %}
@@ -131,13 +133,13 @@
             </div>
             {% endfor %}
             {% if num_forms > 1 %}
-            <button type="submit" class="btn-primary v-spacing-top-6 w-100 center">{% if current_round < num_rounds %}{% translate "Save sound description" %}{{ num_forms|pluralize }} {% translate "and continue to next round" %}{% else %}{% translate "Save sound description" %}{{ num_forms|pluralize }}{% endif %}</button>
+            <button type="submit" class="btn-primary v-spacing-top-6 w-100 center">{% if current_round < num_rounds %}{% translate "Save and continue" %}{% else %}{% translate "Save changes" %}{% endif %}</button>
             {% endif %}
         </div>
     </div>
     <div class="col-12 d-lg-none">
         {% if num_forms > 1 %}
-        <button type="submit" class="btn-primary v-spacing-top-6 w-100 center">{% if current_round < num_rounds %}{% translate "Save sound description" %}{{ num_forms|pluralize }} {% translate "and continue to next round" %}{% else %}{% translate "Save sound description" %}{{ num_forms|pluralize }}{% endif %}</button>
+        <button type="submit" class="btn-primary v-spacing-top-6 w-100 center">{% if current_round < num_rounds %}{% translate "Save and continue" %}{% else %}{% translate "Save changes" %}{% endif %}</button>
         {% endif %}
     </div>
 </div>

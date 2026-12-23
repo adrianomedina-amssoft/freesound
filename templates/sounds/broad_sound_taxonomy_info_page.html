@@ -1,55 +1,35 @@
-{% extends "simple_page.html" %}{% load i18n %}
-{% load util %}
-{% load bw_templatetags %}
+{% extends "simple_page.html" %}
+{% load i18n util %}
 
-{% block title %}{% translate "Broad Sound Taxonomy" %}{% endblock %}
-{% block page-title %}{% translate "The Broad Sound Taxonomy" %}{% endblock %}
-
+{% block title %}{% translate "Sound categories" %}{% endblock %}
+{% block page-title %}{% translate "Sound categories" %}{% endblock %}
 {% block page-content %}
-
-<p>{% translate "Freesound categorizes sounds into broad categories using the" %} <b>{% translate "Broad Sound Taxonomy" %}</b> {% translate "(BST). The BST is designed to be a simple yet comprehensive system to organize sounds. By using this taxonomy, we ensure that sounds are easier to find, whether you're searching, browsing, or filtering results. The" %} <b>{% translate "BST was added to Freesound on April 2025" %}</b>{% translate ". Here is a diagram with the top-level and second-level categories (" %}<i>{% translate "categories" %}</i> {% translate "and" %} <i>{% translate "subcategories" %}</i>). </p>
-
-<div class="row no-gutters center bst-taxonomy">
-{% for cat_key, _ in bst_top_level_categories %}
-  {% with bst|dict_element:cat_key as top_level_cat_info %}
-  <div class="col-6 col-md-4 col-lg-2">
-    <a href="#{{ cat_key }}"><div class="node topcat" style="background-color: {{ top_level_cat_info.color }};">{{ top_level_cat_info.top_level }}</div></a>
-    {% for cat_key, cat_info in bst.items %}
-      {% if cat_info.top_level == top_level_cat_info.top_level and cat_info.level == 2 %}
-        <a href="#{{ cat_key }}"><div class="node subcat" style="background-color: {{ top_level_cat_info.color }};"><span class="label">{{ cat_info.second_level }} ({{cat_key}})</span></div></a>
-      {% endif %}
+<div class="bst-taxonomy" id="categories">
+    <p>{% translate "Free VS Gospel uses the Broad Sound Taxonomy (BST) developed by Freesound. Choose a category to see its subcategories, codes and examples." %}</p>
+    <nav aria-label="{% translate 'Sound categories' %}">
+        {% for key, label in bst_top_level_categories %}
+            <a class="btn-inverse" href="#{{ key }}">{% translate label %}</a>
+        {% endfor %}
+    </nav>
+    {% for key, label in bst_top_level_categories %}
+        {% with bst|dict_element:key as group %}
+        <section id="{{ key }}" style="--category-color: {{ group.color }}">
+            <h2>{% translate group.top_level %} <code>{{ key }}</code></h2>
+            <p>{% translate group.description %}</p>
+            <div class="bst-taxonomy__items">
+                {% for code, item in bst.items %}
+                    {% if item.top_level == group.top_level and item.level == 2 %}
+                    <article id="{{ code }}">
+                        <h3>{% translate item.second_level %} <code>{{ code }}</code></h3>
+                        <p>{% translate item.description %}</p>
+                        {% if item.examples %}<p class="text-grey">{% translate "Examples:" %} {% translate item.examples %}.</p>{% endif %}
+                    </article>
+                    {% endif %}
+                {% endfor %}
+            </div>
+            <a href="#categories">{% translate "Back to categories" %}</a>
+        </section>
+        {% endwith %}
     {% endfor %}
-  </div>
-  {% endwith %}
-{% endfor %}
 </div>
-
-<p>{% translate "The following table provides a more detailed listing of all the available categories and subcategories including descriptions and examples." %} </p>
-
-<div style="overflow-x: auto; -webkit-overflow-scrolling: touch;">
-<table>
-<thead>
-<tr>
-  <th>{% translate "Category" %}</th>
-  <th>{% translate "Subcategory" %}</th>
-  <th>ID</th>
-  <th>{% translate "Description" %}</th>
-  <th>{% translate "Examples" %}</th>
-</tr>
-</thead>
-<tbody>
-{% for cat_key, cat_info in bst.items %}
-<tr id="{{ cat_key }}">
-  <td>{{ cat_info.top_level }}</td>
-  <td>{{ cat_info.second_level }}</td>
-  <td>{{ cat_key }}</td>
-  <td>{{ cat_info.description }}</td>
-  <td>{{ cat_info.examples }}</td>
-</tr>
-{% endfor %}
-</tbody>
-</table>
-</div>
-
-
 {% endblock %}

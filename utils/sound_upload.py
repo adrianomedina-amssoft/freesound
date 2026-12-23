@@ -129,7 +129,11 @@ def get_processing_before_describe_sound_folder(audio_file_path):
     should be stored.
     """
     relative = os.path.relpath(audio_file_path, settings.UPLOADS_PATH).split(os.sep)
-    user_id = relative[0] if len(relative) > 1 and relative[0].isdigit() else os.path.basename(os.path.dirname(audio_file_path))
+    user_id = (
+        relative[0]
+        if len(relative) > 1 and relative[0].isdigit()
+        else os.path.basename(os.path.dirname(audio_file_path))
+    )
     hash = str(hashlib.md5(audio_file_path.encode()).hexdigest())
     return os.path.join(settings.PROCESSING_BEFORE_DESCRIPTION_DIR, user_id, hash)
 

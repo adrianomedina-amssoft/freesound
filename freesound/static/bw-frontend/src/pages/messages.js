@@ -1,5 +1,4 @@
 import { wrapInDiv } from '../utils/wrap';
-import debounce from 'lodash.debounce';
 
 const translate = window.gettext || (message => message);
 const checkboxSelectAllElement = document.getElementById('selectAll');
@@ -104,6 +103,7 @@ const notifyUsernameInvalidWarning = () => {
   ) {
     const ulElement = document.createElement('ul');
     ulElement.id = usernameWarningElementId;
+    ulElement.setAttribute('role', 'status');
     ulElement.classList.add('errorlist');
     const liElement = document.createElement('li');
     liElement.textContent = translate('We are sorry, but this username does not exist...');
@@ -143,7 +143,7 @@ const checkUsername = async () => {
     const response = await fetch(`${usernameToFormField.dataset.checkUsernameUrl}?${query}`);
     if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) return;
     const { exists } = await response.json();
-    if (usernameToFormField.value.trim() !== username) return;
+    if (usernameToFormField.value.trim() !== username || document.activeElement === usernameToFormField) return;
     if (exists) {
       removeUsernameInvalidWarning();
     } else {
@@ -155,19 +155,8 @@ const checkUsername = async () => {
 };
 
 if (usernameToFormField !== null) {
-  const debouncedCheckUsername = debounce(checkUsername, 200, {
-    leading: false,
-    trailing: true,
-  });
-  usernameToFormField.addEventListener('input', async evt =>
-    debouncedCheckUsername()
-  );
-  usernameToFormField.addEventListener('focusin', async evt =>
-    debouncedCheckUsername()
-  );
-  usernameToFormField.addEventListener('focusout', async evt =>
-    debouncedCheckUsername()
-  );
+  usernameToFormField.addEventListener('input', removeUsernameInvalidWarning);
+  usernameToFormField.addEventListener('blur', checkUsername);
 }
 
 // Username autocomplete functionality
@@ -197,6 +186,7 @@ const onSuggestionSelectedFromDropdown = (
 ) => {
   suggestionsWrapper.classList.add('hidden');
   inputElement.value = suggestion.value;
+  removeUsernameInvalidWarning();
 };
 
 if (usernameToFormField !== null) {
@@ -207,4 +197,16 @@ if (usernameToFormField !== null) {
     onSuggestionSelectedFromDropdown,
     usernameToFormField.parentNode
   );
+}
+
+const subjectCount = document.getElementById('subject-count');
+if (subjectCount) {
+  const subject = document.getElementById('id_subject');
+  const updateCount = () => {
+    subjectCount.textContent = `${subject.value.length}/${subject.maxLength}`;
+    subjectCount.hidden = false;
+  };
+  subject.addEventListener('input', updateCount);
+  updateCount();
+  document.querySelector('.message-compose [aria-invalid="true"]')?.focus();
 }

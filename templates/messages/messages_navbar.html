@@ -1,7 +1,7 @@
 {% load i18n %}<div class="divider-light v-spacing-top-4 v-spacing-1"></div>
 <div class="row middle">
+    {% if list_type %}
     <div class="col-md-4 col-6 row v-spacing-1 v-spacing-top-1 d-md-flex d-none">
-        {% if list_type %}
         <label for="selectAll" class="padding-left-2 between label-message-action padding-left-5 middle">
             <div class="bw-search__filter-checkbox">
                 <input type="checkbox" class="bw-checkbox" id="selectAll" onchange="">
@@ -34,9 +34,9 @@
             <input id="action_choice" type="hidden" name="choice" />
             <input type="hidden" name="next" value="{{ request.path }}" />
         </form>
-        {% endif %}
     </div>
-    <div class="col-md-4 col-6 center v-spacing-1 v-spacing-top-1">
+    {% endif %}
+    <nav class="{% if list_type %}col-md-4 col-6{% else %}col-12{% endif %} center v-spacing-1 v-spacing-top-1" aria-label="{% translate 'Messages' %}">
         <ul class="navbar-messages">
             <li class="nav-item">
                 <a class="nav-link {% if list_type == "inbox" %}active{% endif %}" href="{% url 'messages' %}">{% translate "Inbox" %}</a>
@@ -45,14 +45,14 @@
                 <a class="nav-link {% if list_type == "sent" %}active{% endif %}" href="{% url 'messages-sent' %}">{% translate "Sent" %}</a>
             </li>
             <li class="nav-item">
-                <a class="nav-link {% if list_type == "archived" %}active{% endif %}" href="{% url 'messages-archived' %}">{% translate "Archived" %}</a>
+                <a class="nav-link {% if list_type == "archived" %}active{% endif %}" href="{% url 'messages-archived' %}">{% translate "Archived messages" %}</a>
             </li>
         </ul>
-    </div>
+    </nav>
+    {% if list_type %}
     <div class="col-md-4 col-6 v-spacing-1 v-spacing-top-1 right">
-        {% if list_type %}
         <a class="btn-primary" href="{% url 'messages-new' %}"><span class="padding-right-1">+</span>{% translate "New message" %}</a>
-        {% endif %}
     </div>
+    {% endif %}
 </div>
 <div class="divider-light v-spacing-top-1"></div>

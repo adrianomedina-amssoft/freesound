@@ -22,18 +22,19 @@
 import re
 
 from django import forms
-from django.utils.translation import gettext_lazy
 from django.conf import settings
 from django.core.exceptions import PermissionDenied
 from django.core.signing import BadSignature, SignatureExpired
 from django.db.models import Q
 from django.forms import ModelForm, Textarea, TextInput
+from django.utils.text import format_lazy
 from django.utils.timezone import now
-from utils.recaptcha import LocalizedCaptchaField
+from django.utils.translation import gettext_lazy
 
 from sounds.models import Flag, License, Pack, Sound, VSArtist
 from utils.encryption import sign_with_timestamp, unsign_with_timestamp
 from utils.forms import CommaSeparatedIdField, HtmlCleaningCharField, TagField
+from utils.recaptcha import LocalizedCaptchaField
 
 
 def _remix_form_clean_sources_helper(cleaned_data):
@@ -96,8 +97,10 @@ def _pack_form_clean_helper(cleaned_data):
 
 def vs_artist_choice():
     return forms.ModelChoiceField(
-        queryset=VSArtist.objects.all(), required=False,
-        label=gettext_lazy("Artist or band"), empty_label=gettext_lazy("Unknown artist"),
+        queryset=VSArtist.objects.all(),
+        required=False,
+        label=gettext_lazy("Artist or band"),
+        empty_label=gettext_lazy("Unknown artist"),
     )
 
 
@@ -120,8 +123,8 @@ class PackForm(forms.Form):
             self.fields["new_pack"].widget.attrs["placeholder"] = gettext_lazy("Song title")
         pack_choices = pack_choices.extra(select={"lower_name": "lower(name)"}).order_by("lower_name")
         self.fields["pack"].choices = [
-            (self.NO_PACK_CHOICE_VALUE, "--- No pack ---"),
-            (self.NEW_PACK_CHOICE_VALUE, "Create a new pack..."),
+            (self.NO_PACK_CHOICE_VALUE, gettext_lazy("--- No pack ---")),
+            (self.NEW_PACK_CHOICE_VALUE, gettext_lazy("Create a new pack...")),
         ] + ([(pack.id, pack.name) for pack in pack_choices] if pack_choices else [])
         # The attrs below are used so that some elements of the dropdown are displayed in gray and to enable
         # pre-selecting options using keyboard
@@ -139,7 +142,7 @@ class PackForm(forms.Form):
             data["vs_song_title"] = data["new_pack"]
             artist = data.get("vs_artist")
             if artist:
-                data["new_pack"] = f'{data["new_pack"]} — {artist}'
+                data["new_pack"] = f"{data['new_pack']} — {artist}"
             if len(data["new_pack"]) > Pack._meta.get_field("name").max_length:
                 self.add_error("new_pack", gettext_lazy("The pack name is too long."))
         return data
@@ -174,13 +177,15 @@ class PackEditForm(ModelForm):
         title = self.instance.vs_song_title
         if title is not None and "name" in self.changed_data and "name" in cleaned_data:
             stored_name = self.instance.name
-            suffix = stored_name[len(title):] if stored_name.startswith(f"{title} — ") else ""
+            suffix = stored_name[len(title) :] if stored_name.startswith(f"{title} — ") else ""
             cleaned_data["vs_song_title"] = cleaned_data["name"].removesuffix(suffix)
         # Ids in both lists cancel out, so validate what the save will actually add
         added = cleaned_data.get("added_sounds", set()) - cleaned_data.get("removed_sounds", set())
         owned = set(Sound.objects.filter(id__in=added, user=self.instance.user).values_list("id", flat=True))
         if added - owned:
-            self.add_error("added_sounds", forms.ValidationError(gettext_lazy("You can only add your own sounds to a pack.")))
+            self.add_error(
+                "added_sounds", forms.ValidationError(gettext_lazy("You can only add your own sounds to a pack."))
+            )
         else:
             cleaned_data["added_sounds"] = added
         return cleaned_data
@@ -226,7 +231,9 @@ class PackEditForm(ModelForm):
 
 def _license_form_clean_license_helper(cleaned_data):
     if "3.0" in cleaned_data["license"].name_with_version:
-        raise forms.ValidationError(gettext_lazy("We are in the process of removing 3.0 licences, please choose the 4.0 equivalent."))
+        raise forms.ValidationError(
+            gettext_lazy("We are in the process of removing 3.0 licences, please choose the 4.0 equivalent.")
+        )
     return cleaned_data["license"]
 
 
@@ -271,7 +278,9 @@ class FlagForm(forms.Form):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["email"].widget.attrs["placeholder"] = gettext_lazy("Your email")
-        self.fields["reason"].widget.attrs["placeholder"] = gettext_lazy("Write here comments about why this sound is being flagged")
+        self.fields["reason"].widget.attrs["placeholder"] = gettext_lazy(
+            "Write here comments about why this sound is being flagged"
+        )
 
     def save(self):
         f = Flag()
@@ -310,32 +319,38 @@ class SoundEditAndDescribeForm(forms.Form):
     license_field_size = "small"  # Used to show the small license field UI with this form
     file_full_path = None
     name = forms.CharField(
-        max_length=512, min_length=5, widget=forms.TextInput(attrs={"size": 65, "class": "inputText"})
+        label=gettext_lazy("Name"),
+        max_length=512,
+        min_length=5,
+        widget=forms.TextInput(attrs={"size": 65, "class": "inputText"}),
     )
     bst_category = forms.ChoiceField(
         choices=settings.BST_SUBCATEGORY_CHOICES,
-        help_text="Choose the most appropriate <i>Category</i> and <i>Subcategory</i> for the sound. "
-        'These categories come from the <a class="bw-link--grey" href="/help/broad-sound-taxonomy">Broad Sound Taxonomy</a>, '
-        "and are used to improve Freesound search capabilities.",
+        help_text=gettext_lazy("Choose the category and subcategory that best describe this track."),
         error_messages={"invalid_choice": gettext_lazy("Please select a valid category and a subcategory.")},
         required=True,
     )
     tags = TagField(
+        label=gettext_lazy("Tags"),
         widget=forms.Textarea(attrs={"cols": 80, "rows": 3}),
-        help_text="At least 3 tags, separated by spaces or commas. "
-        "Join words with dashes (example: <i>field-recording</i>). "
-        "Only letters (a-z) and numbers (0-9), no accents/diacritics. "
-        "You can <b>copy</b>/<b>paste</b> between tag fields.",
+        help_text=gettext_lazy(
+            "Enter at least three tags separated by spaces or commas. Use unaccented letters and numbers. Join words with hyphens, as in electric-guitar."
+        ),
     )
     description = HtmlCleaningCharField(
+        label=gettext_lazy("Description"),
         widget=forms.Textarea(attrs={"cols": 80, "rows": 10, "class": "unsecure-image-check"}),
-        help_text='You can add timestamps to the description using the syntax #minute:second (e.g. "#1:07 nice bird chirp"). '
-        "This will be rendered with a little play button to play the sound at that timestamp. "
-        + HtmlCleaningCharField.make_help_text(),
+        help_text=format_lazy(
+            "{} {}",
+            gettext_lazy("Use a timestamp such as #1:07 to add a playback shortcut."),
+            HtmlCleaningCharField.make_help_text(),
+        ),
     )
     is_explicit = forms.BooleanField(required=False, label=gettext_lazy("The sound contains explicit content"))
     license_qs = description_licenses()
-    license = forms.ModelChoiceField(queryset=license_qs, required=True, widget=forms.RadioSelect())
+    license = forms.ModelChoiceField(
+        label=gettext_lazy("License"), queryset=license_qs, required=True, widget=forms.RadioSelect()
+    )
     pack = forms.ChoiceField(label=gettext_lazy("Select a pack for this sound:"), choices=[], required=False)
     new_pack = forms.CharField(
         widget=forms.TextInput(attrs={"placeholder": gettext_lazy("Fill in the name for the new pack")}),
@@ -348,7 +363,7 @@ class SoundEditAndDescribeForm(forms.Form):
         min_value=-90,
         max_value=90,
         required=False,
-        widget=forms.NumberInput(attrs={"placeholder": "-90 to 90"}),
+        widget=forms.NumberInput(attrs={"placeholder": gettext_lazy("-90 to 90")}),
         error_messages={
             "min_value": gettext_lazy("Latitude must be between -90 and 90."),
             "max_value": gettext_lazy("Latitude must be between -90 and 90."),
@@ -359,7 +374,7 @@ class SoundEditAndDescribeForm(forms.Form):
         min_value=-180,
         max_value=180,
         required=False,
-        widget=forms.NumberInput(attrs={"placeholder": "-180 to 180"}),
+        widget=forms.NumberInput(attrs={"placeholder": gettext_lazy("-180 to 180")}),
         error_messages={
             "min_value": gettext_lazy("Longitude must be between -180 and 180."),
             "max_value": gettext_lazy("Longitude must be between -180 and 180."),
@@ -369,7 +384,7 @@ class SoundEditAndDescribeForm(forms.Form):
     zoom = forms.IntegerField(
         min_value=11,
         max_value=19,
-        widget=forms.NumberInput(attrs={"placeholder": "11 to 19"}),
+        widget=forms.NumberInput(attrs={"placeholder": gettext_lazy("11 to 19")}),
         error_messages={"min_value": gettext_lazy("The zoom value should be at least 11.")},
         required=False,
         label=gettext_lazy("Zoom"),
@@ -397,7 +412,10 @@ class SoundEditAndDescribeForm(forms.Form):
         self.fields["license"].queryset = self.license_qs
         valid_licenses = ", ".join([f'"{name}"' for name in list(self.license_qs.values_list("name", flat=True))])
         self.fields["license"].error_messages.update(
-            {"invalid_choice": f"Invalid license. Should be one of {valid_licenses}"}
+            {
+                "invalid_choice": gettext_lazy("Invalid license. Choose one of these options: %(licenses)s.")
+                % {"licenses": valid_licenses}
+            }
         )
 
         # Prepare pack field
@@ -406,8 +424,8 @@ class SoundEditAndDescribeForm(forms.Form):
         else:
             user_packs = []
         self.fields["pack"].choices = [
-            (PackForm.NO_PACK_CHOICE_VALUE, "--- No pack ---"),
-            (PackForm.NEW_PACK_CHOICE_VALUE, "Create a new pack..."),
+            (PackForm.NO_PACK_CHOICE_VALUE, gettext_lazy("--- No pack ---")),
+            (PackForm.NEW_PACK_CHOICE_VALUE, gettext_lazy("Create a new pack...")),
         ] + ([(pack.id, pack.name) for pack in user_packs] if user_packs else [])
         # The attrs below are used so that some elements of the dropdown are displayed in gray and to enable
         # pre-selecting options using keyboard
@@ -428,11 +446,11 @@ class SoundEditAndDescribeForm(forms.Form):
                 # the geotag), then show "required field" errors where appropriate
                 validation_errors_dict = {}
                 if not lat and "lat" not in self.errors:
-                    validation_errors_dict["lat"] = ["This field is required."]
+                    validation_errors_dict["lat"] = [gettext_lazy("This field is required.")]
                 if not lon and "lon" not in self.errors:
-                    validation_errors_dict["lon"] = ["This field is required."]
+                    validation_errors_dict["lon"] = [gettext_lazy("This field is required.")]
                 if not zoom and "zoom" not in self.errors:
-                    validation_errors_dict["zoom"] = ["This field is required."]
+                    validation_errors_dict["zoom"] = [gettext_lazy("This field is required.")]
                 raise forms.ValidationError(validation_errors_dict)
         return data
 
@@ -460,6 +478,8 @@ class SoundCSVDescriptionForm(SoundEditAndDescribeForm):
         self.fields["name"].required = False  # Make sound name not required
         self.fields["bst_category"].error_messages.update(
             {
-                "invalid_choice": gettext_lazy("Please use a valid BST subcategory ID. See bulk describe instructions for more details.")
+                "invalid_choice": gettext_lazy(
+                    "Please use a valid BST subcategory ID. See bulk describe instructions for more details."
+                )
             }
         )

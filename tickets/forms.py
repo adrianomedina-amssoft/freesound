@@ -19,16 +19,18 @@
 #
 
 from django import forms
-from django.utils.translation import gettext_lazy
 from django.db import models
 from django.utils.safestring import mark_safe
+from django.utils.translation import gettext_lazy
 
 from utils.forms import HtmlCleaningCharField
 
 
 class ModeratorMessageForm(forms.Form):
     message = HtmlCleaningCharField(widget=forms.Textarea, label=None)
-    moderator_only = forms.BooleanField(required=False, label=gettext_lazy("Make this message only visible to other moderators"))
+    moderator_only = forms.BooleanField(
+        required=False, label=gettext_lazy("Make this message only visible to other moderators")
+    )
 
     def __init__(self, *args, **kwargs):
         kwargs.update(dict(label_suffix=""))
@@ -64,7 +66,9 @@ IS_EXPLICIT_FLAG_CHOICES = (
 class SoundModerationForm(forms.Form):
     action = forms.ChoiceField(choices=ModerationChoices.choices, required=True, widget=forms.RadioSelect(), label="")
 
-    ticket = forms.CharField(widget=forms.widgets.HiddenInput, error_messages={"required": gettext_lazy("No sound selected...")})
+    ticket = forms.CharField(
+        widget=forms.widgets.HiddenInput, error_messages={"required": gettext_lazy("No sound selected...")}
+    )
 
     is_explicit = forms.ChoiceField(
         choices=IS_EXPLICIT_FLAG_CHOICES,
@@ -80,7 +84,9 @@ class SoundModerationForm(forms.Form):
 
 class ModerationMessageForm(forms.Form):
     message = HtmlCleaningCharField(widget=forms.Textarea, required=False, label=None)
-    moderator_only = forms.BooleanField(required=False, label=gettext_lazy("Make this message only visible to moderators"))
+    moderator_only = forms.BooleanField(
+        required=False, label=gettext_lazy("Make this message only visible to moderators")
+    )
 
     def __init__(self, *args, **kwargs):
         kwargs.update(dict(label_suffix=""))

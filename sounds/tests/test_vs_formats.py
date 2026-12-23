@@ -24,8 +24,9 @@ from utils.test_helpers import create_user_and_sounds
 from utils.vs_audio import UPLOAD_EXTENSIONS
 
 
-@override_settings(ROOT_URLCONF="deployment_urls", ALLOWED_AUDIOFILE_EXTENSIONS=UPLOAD_EXTENSIONS,
-                   VS_VALIDATE_AUDIO_UPLOADS=True)
+@override_settings(
+    ROOT_URLCONF="deployment_urls", ALLOWED_AUDIOFILE_EXTENSIONS=UPLOAD_EXTENSIONS, VS_VALIDATE_AUDIO_UPLOADS=True
+)
 class VSFormatTests(TestCase):
     fixtures = ["licenses"]
     codecs = {"mp3": "mp3", "wav": "pcm_s24le", "m4a": "aac", "aiff": "pcm_s24be", "flac": "flac"}
@@ -33,8 +34,11 @@ class VSFormatTests(TestCase):
     def test_canvas_preserves_quiet_and_opposite_channels_without_amplifying_silence(self):
         with TemporaryDirectory() as directory:
             path = Path(directory) / "signal.wav"
-            for signal, peak in (("0.35*sin(2*PI*220*t)|-0.35*sin(2*PI*220*t)", 11),
-                                 ("0.01*sin(2*PI*220*t)", 8), ("0", 0)):
+            for signal, peak in (
+                ("0.35*sin(2*PI*220*t)|-0.35*sin(2*PI*220*t)", 11),
+                ("0.01*sin(2*PI*220*t)", 8),
+                ("0", 0),
+            ):
                 with self.subTest(signal=signal):
                     ffmpeg("-f", "lavfi", "-i", f"aevalsrc={signal}:duration=1", path)
                     row = vs_waves.encode(path, 2048)[2:]
@@ -45,7 +49,10 @@ class VSFormatTests(TestCase):
 
     def prepare_pack(self, duration="9.3333", aac_duration=None):
         _, packs, sounds = create_user_and_sounds(
-            num_packs=1, num_sounds=len(self.codecs) + 1, processing_state="OK", moderation_state="OK",
+            num_packs=1,
+            num_sounds=len(self.codecs) + 1,
+            processing_state="OK",
+            moderation_state="OK",
         )
         originals = {}
         formats = [("mp3", "mp3"), *self.codecs.items()]
@@ -55,8 +62,17 @@ class VSFormatTests(TestCase):
             path = Path(sound.locations("path"))
             path.parent.mkdir(parents=True, exist_ok=True)
             length = aac_duration if extension == "m4a" and aac_duration else duration
-            ffmpeg("-f", "lavfi", "-i", f"sine=f={440+index*100}:d={length}:r=44100",
-                   "-ac", "2", "-c:a", "libmp3lame" if extension == "mp3" else codec, path)
+            ffmpeg(
+                "-f",
+                "lavfi",
+                "-i",
+                f"sine=f={440 + index * 100}:d={length}:r=44100",
+                "-ac",
+                "2",
+                "-c:a",
+                "libmp3lame" if extension == "mp3" else codec,
+                path,
+            )
             payload = path.read_bytes()
             upload = SimpleUploadedFile(path.name, payload, content_type="application/octet-stream")
             validate_file_extension(upload)
@@ -75,7 +91,9 @@ class VSFormatTests(TestCase):
             root = Path(directory)
             pack, sounds, originals = self.prepare_pack()
             license = License.objects.create(
-                name=License.VS_SITE_NAME, abbreviation=License.VS_SITE_ABBREVIATION, is_public=False,
+                name=License.VS_SITE_NAME,
+                abbreviation=License.VS_SITE_ABBREVIATION,
+                is_public=False,
             )
             for sound in sounds.values():
                 sound.license = license
@@ -106,12 +124,16 @@ class VSFormatTests(TestCase):
                     self.assertEqual(archive.read(name), originals[pk].read_bytes())
 
             release, inventory = store_release(
-                manifest, release_files(manifest, output, preview / "manifest.json", originals, target, None),
-                sounds, upload=False,
+                manifest,
+                release_files(manifest, output, preview / "manifest.json", originals, target, None),
+                sounds,
+                upload=False,
             )
             self.assertIn("preview/mix.ogg", inventory)
-            self.assertEqual({Path(track["original"]).suffix for track in release["tracks"]},
-                             {f".{extension}" for extension in self.codecs})
+            self.assertEqual(
+                {Path(track["original"]).suffix for track in release["tracks"]},
+                {f".{extension}" for extension in self.codecs},
+            )
 
             key, _, _, _ = source_snapshot(pack, 2)
             export = VSExport.objects.create(pack=pack, key=key, semitones=2, state="processing")
@@ -137,8 +159,20 @@ class VSFormatTests(TestCase):
             output = Path(directory) / "multitrack" / str(pack.pk) / manifest["version"]
             for pk in sounds:
                 self.assertEqual(list((output / str(pk)).iterdir()), [output / str(pk) / "0.ogg"])
-            pcm = run("ffmpeg", "-v", "error", "-i", str(output / "mix.ogg"),
-                      "-ar", "24000", "-ac", "2", "-f", "s16le", "pipe:1")
+            pcm = run(
+                "ffmpeg",
+                "-v",
+                "error",
+                "-i",
+                str(output / "mix.ogg"),
+                "-ar",
+                "24000",
+                "-ac",
+                "2",
+                "-f",
+                "s16le",
+                "pipe:1",
+            )
             self.assertEqual(len(pcm), 8 * 24000 * 4)
 
     @patch("sounds.vs_r2.enabled", return_value=False)
@@ -164,8 +198,20 @@ class VSFormatTests(TestCase):
             self.assertAlmostEqual(manifest["duration"], 9.3333, places=3)
 
             output = Path(directory) / "multitrack" / str(pack.pk) / manifest["version"]
-            pcm = run("ffmpeg", "-v", "error", "-i", str(output / str(short.pk) / "1.ogg"),
-                      "-ar", "24000", "-ac", "2", "-f", "s16le", "pipe:1")
+            pcm = run(
+                "ffmpeg",
+                "-v",
+                "error",
+                "-i",
+                str(output / str(short.pk) / "1.ogg"),
+                "-ar",
+                "24000",
+                "-ac",
+                "2",
+                "-f",
+                "s16le",
+                "pipe:1",
+            )
             self.assertEqual(pcm, bytes(4 * 24000 * 4))
             archive, names = original_archive(pack, manifest, sounds)
             with ZipFile(archive) as zip_file:
@@ -195,14 +241,17 @@ class VSFormatTests(TestCase):
     @patch("sounds.vs_exports.probe", return_value=(96000, 2, 825))
     def test_pcm_export_size_is_based_on_24_bit_output(self, probe, directory, reserve, r2_enabled):
         ids = range(4)
-        sounds = {
-            pk: SimpleNamespace(type="aiff" if pk % 2 else "wav", filesize=96000 * 2 * 825 * 4)
-            for pk in ids
-        }
+        sounds = {pk: SimpleNamespace(type="aiff" if pk % 2 else "wav", filesize=96000 * 2 * 825 * 4) for pk in ids}
         manifest = {"stems": [{"id": pk, "label": "Instrument"} for pk in ids]}
         with self.assertRaisesMessage(OSError, "stop before rendering"):
-            build_export(SimpleNamespace(pk=1, key="test"), manifest, sounds, {}, Path("."),
-                         {pk: Path(f"{pk}.{sounds[pk].type}") for pk in ids})
+            build_export(
+                SimpleNamespace(pk=1, key="test"),
+                manifest,
+                sounds,
+                {},
+                Path("."),
+                {pk: Path(f"{pk}.{sounds[pk].type}") for pk in ids},
+            )
         estimate = reserve.call_args.args[1]
         self.assertEqual(estimate, 4 * (96000 * 2 * 3 * 826 + 1024))
         self.assertLess(estimate, 2 * GIB)
@@ -229,9 +278,12 @@ class VSFormatTests(TestCase):
 
     def test_pcm_fallback_encodes_16_bit_sources_without_reducing_24_bit_tracks(self):
         # A small test limit exercises the large-pack branch with real audio.
-        with TemporaryDirectory() as directory, patch("sounds.vs_exports.GIB", 1_000_000), \
-                patch("sounds.vs_r2.enabled", return_value=False), \
-                patch("sounds.vs_exports.source_snapshot", return_value=("example",)):
+        with (
+            TemporaryDirectory() as directory,
+            patch("sounds.vs_exports.GIB", 1_000_000),
+            patch("sounds.vs_r2.enabled", return_value=False),
+            patch("sounds.vs_exports.source_snapshot", return_value=("example",)),
+        ):
             root = Path(directory)
             codecs = {1: "pcm_s16le", 2: "pcm_s16be", 3: "pcm_s24le"}
             names = {1: "Keys.wav", 2: "Bass.aiff", 3: "Drums.wav"}
@@ -248,6 +300,16 @@ class VSFormatTests(TestCase):
                     self.assert_codec(path, codecs[pk])
 
     def assert_codec(self, path, codec):
-        actual = run("ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries",
-                     "stream=codec_name", "-of", "csv=p=0", str(path))
+        actual = run(
+            "ffprobe",
+            "-v",
+            "error",
+            "-select_streams",
+            "a:0",
+            "-show_entries",
+            "stream=codec_name",
+            "-of",
+            "csv=p=0",
+            str(path),
+        )
         self.assertEqual(actual.decode().strip(), codec)

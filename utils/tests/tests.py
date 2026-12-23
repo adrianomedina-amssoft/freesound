@@ -63,7 +63,10 @@ class UtilsTest(TestCase):
         licenses_url = reverse("pack-licenses", args=["testuser", pack.id])
         licenses_content = pack.get_attribution(sound_qs=sounds_list)
         ret = utils.downloads.download_sounds(
-            sounds_list, pack.friendly_filename(), licenses_file_url=licenses_url, licenses_file_content=licenses_content,
+            sounds_list,
+            pack.friendly_filename(),
+            licenses_file_url=licenses_url,
+            licenses_file_content=licenses_content,
         )
         self.assertEqual(ret.status_code, 200)
 
@@ -149,10 +152,13 @@ class BulkDescribeUtils(TestCase):
                     self.assertEqual(float(lines_csv[j][header_value]), float(lines_xls[j][header_value]))
                     self.assertEqual(float(lines_xls[j][header_value]), float(lines_xlsx[j][header_value]))
                 else:
-                    self.assertEqual(lines_xls[j][header_value].lower().splitlines(),
-                                     lines_xlsx[j][header_value].lower().splitlines())
-                    self.assertEqual(lines_csv[j][header_value].lower().splitlines(),
-                                     lines_xls[j][header_value].lower().splitlines())
+                    self.assertEqual(
+                        lines_xls[j][header_value].lower().splitlines(),
+                        lines_xlsx[j][header_value].lower().splitlines(),
+                    )
+                    self.assertEqual(
+                        lines_csv[j][header_value].lower().splitlines(), lines_xls[j][header_value].lower().splitlines()
+                    )
 
         # NOTE: more advance testing of this function would mean testing with different types of "good" and "bad" files
         # for each of the formats. For the CSV case that would rather feasible as we can generate the files
@@ -170,7 +176,9 @@ class BulkDescribeUtils(TestCase):
         os.makedirs(user_upload_path, exist_ok=True)
         create_test_files(
             ["file1.wav", "file2.wav", "file3.wav", "file4.wav", "file5.wav", "file7.wav", "file8.wav"],
-            user_upload_path, make_valid_wav_files=True, duration=1.0,
+            user_upload_path,
+            make_valid_wav_files=True,
+            duration=1.0,
         )
 
         # Create CSV files folder with descriptions
@@ -353,7 +361,9 @@ class BulkDescribeUtils(TestCase):
         os.makedirs(user_upload_path, exist_ok=True)
         create_test_files(
             ["file1.wav", "file2.wav", "file3.wav", "file4.wav", "file5.wav", "file6.wav"],
-            user_upload_path, make_valid_wav_files=True, duration=1.0,
+            user_upload_path,
+            make_valid_wav_files=True,
+            duration=1.0,
         )
 
         # Create CSV files folder with descriptions

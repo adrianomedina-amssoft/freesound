@@ -37,6 +37,7 @@ from django.core.management import call_command
 from django.http import HttpResponse
 from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
+from django.utils.translation import get_language
 
 import accounts
 from comments.models import Comment
@@ -44,8 +45,6 @@ from general.templatetags.filter_img import replace_img
 from geotags.models import GeoTag
 from sounds.forms import PackForm
 from sounds.models import DeletedSound, Download, License, Pack, PackDownload, PackDownloadSound, Sound, SoundAnalysis
-from django.utils.translation import get_language
-
 from utils.cache import get_template_cache_key
 from utils.test_helpers import create_user_and_sounds, override_analysis_path_with_temp_directory
 
@@ -554,11 +553,21 @@ class SoundPackDownloadTestCase(TestCase):
         from sounds.vs_download_queue import has_supported_originals
         from sounds.vs_original import original_archive
 
-        manifest = {"version": "a" * 32, "duration": 8, "seconds": 8, "gain": 1, "chunks": 1,
-                    "stems": [{"id": self.sound.pk, "label": "Baixo"}]}
+        manifest = {
+            "version": "a" * 32,
+            "duration": 8,
+            "seconds": 8,
+            "gain": 1,
+            "chunks": 1,
+            "stems": [{"id": self.sound.pk, "label": "Baixo"}],
+        }
         target, _ = original_archive(self.pack, manifest, {self.sound.pk: self.sound})
-        self.pack.vs_r2_release = {"prefix": "pack", "archive": "original.zip", "manifest": manifest,
-                                   "archive_identity": target.stem}
+        self.pack.vs_r2_release = {
+            "prefix": "pack",
+            "archive": "original.zip",
+            "manifest": manifest,
+            "archive_identity": target.stem,
+        }
         self.pack.save(update_fields=["vs_r2_release"])
         self.client.force_login(self.user)
         url = reverse("pack-download", args=[self.user.username, self.pack.pk])
@@ -689,7 +698,9 @@ class SoundTemplateCacheTests(TestCase):
         return [get_template_cache_key("bw_sound_page", self.sound.id, get_language())]
 
     def _get_sound_display_cache_keys(self, is_authenticated=True, is_explicit=False, player_size="small"):
-        return [get_template_cache_key("bw_display_sound", self.sound.id, player_size, is_authenticated, get_language())]
+        return [
+            get_template_cache_key("bw_display_sound", self.sound.id, player_size, is_authenticated, get_language())
+        ]
 
     def _assertCacheAbsent(self, cache_keys):
         for cache_key in cache_keys:

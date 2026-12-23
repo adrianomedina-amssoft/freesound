@@ -15,11 +15,10 @@
 
     <div class="v-spacing-top-4 w-100 v-spacing-5">
         <form method="post" action="." class="bw-form w-100">{% csrf_token %}
+            <p>{% translate "Choose how you would like your tracks to be used for training generative AI models." %}</p>
             <p>
-                {% translate "This section allows you to set your preferences regarding the" %} <b>{% translate "use of your uploaded sounds for the purpose of training generative Artificial Intelligence (Gen AI) models." %}</b>
-            </p>
-            <p>
-                {% translate "The use of sounds for Gen AI training depends on your chosen" %} <a href="{% url "wiki-page" "faq" %}#licenses">{% translate "Creative Commons license terms" %}</a> {% translate "and how those terms are interpreted and applied. You can add" %} <b>{% translate "a statement to express your preferences for the specific case of training Gen AI models" %}</b>{% translate ", however there is no guarantee that these will have any legal effect. Please, select one of the options below:" %}
+                {% translate "Use depends on the license for each track and how its terms are interpreted. Your preference has no guaranteed legal effect." %}
+                <a href="{% url 'terms' %}">{% translate "Terms of use" %}</a>
             </p>
             <div class="v-spacing-top-4">
                 {% if form.ai_sound_usage_preference.errors %}
@@ -31,30 +30,30 @@
                         <label class="bw-radio-label">
                             <div class="row no-gutters h-spacing-left-1">
                                 <div class="col-2 col-lg-1 middle center">
-                                    <input class="bw-radio" type="radio" id="id_ai_sound_usage_preference_{{ ai_option.code }}" value="{{ ai_option.code }}" name="ai_sound_usage_preference" title="{{ ai_option.label }}" {% if form.ai_sound_usage_preference.value == ai_option.code %}checked{% endif %}>
+                                    <input class="bw-radio" type="radio" id="id_ai_sound_usage_preference_{{ ai_option.code }}" value="{{ ai_option.code }}" name="ai_sound_usage_preference" title="{% translate ai_option.label %}" {% if form.ai_sound_usage_preference.value == ai_option.code %}checked{% endif %}>
                                 </div>
                                 <div class="col-10 col-lg-10">
-                                    <h5>{{ ai_option.label }}</h5>
-                                    <div class="text-grey v-spacing-top-1">{{ ai_option.explanation|safe }}</div>
-                                </div> 
+                                    <h5>{% translate ai_option.label %}</h5>
+                                    <div class="text-grey v-spacing-top-1">{% translate ai_option.explanation %}</div>
+                                </div>
                             </div>
                         </label>
                     </div>
                     {% endfor %}
                 </div>
-                
+
                 <div>
-                    {% translate "Complementarily to the options above, you can make an extra statement to" %} <b>{% translate "opt-out from Gen AI model training for the particular case of voice recordings" %}</b>{% translate ". This option is designed to express a preference against the use of such sounds for training models that may generate speech that could be misused to impersonate real people. Mark the checkbox below to enable this option:" %}
+                    {% translate "You can also set a separate preference for voice recordings to help prevent misuse of voices to impersonate real people." %}
+                    <a href="{% url 'bst-info-page' %}#sp-s">{% translate "View sound categories" %}</a>
                 </div>
-                <div class="v-spacing-top-2">                    
+                <div class="v-spacing-top-2">
                     {{ form.opt_out_speech.errors }}
-                    <label for="{{ form.opt_out_speech.id_for_label }}">{{ form.opt_out_speech.label }}</label> 
+                    <label for="{{ form.opt_out_speech.id_for_label }}">{{ form.opt_out_speech.label }}</label>
                     {{ form.opt_out_speech }}
                 </div>
             </div>
             <div class="v-spacing-top-4">
-                {% translate "For more details about Generative AI preferences, including the way in which such preferences are treated, please read the" %}
-                <a href="/help/faq/#can-my-sounds-be-used-to-train-generative-artificial-intelligence-gen-ai-models">{% translate "Usage of my sounds for training generative AI models" %}</a> {% translate "help section." %}
+                <a href="{% url 'wiki-page' 'faq' %}#can-my-sounds-be-used-to-train-generative-artificial-intelligence-gen-ai-models">{% translate "Learn how generative AI preferences work" %}</a>
             </div>
             <button class="btn-primary w-100 v-spacing-top-5">{% translate "Update Gen AI preferences" %}</button>
         </form>

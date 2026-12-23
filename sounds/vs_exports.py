@@ -7,11 +7,10 @@ import subprocess
 from datetime import timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from urllib.parse import urlencode
 from zipfile import ZIP_STORED, ZipFile
 
-from celery import shared_task
 from botocore.exceptions import BotoCoreError, ClientError
+from celery import shared_task
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.db import connection, transaction
@@ -26,7 +25,16 @@ from django.utils.translation import gettext
 from django.views.decorators.http import require_GET, require_POST
 
 from sounds import vs_r2
-from sounds.models import License, Pack, PackDownload, PackDownloadSound, Sound, VSDownloadQueueItem, VSExport, VSExportRequest
+from sounds.models import (
+    License,
+    Pack,
+    PackDownload,
+    PackDownloadSound,
+    Sound,
+    VSDownloadQueueItem,
+    VSExport,
+    VSExportRequest,
+)
 from sounds.multitrack import archive_track_names, detail_url, manifest_for
 from utils.download_limit import DownloadType, count_download_and_set_sentinel, new_download_blocked
 from utils.vs_audio import CONTENT_TYPES, aac_timeline_filter
@@ -65,17 +73,19 @@ def source_snapshot(pack, semitones):
         raise Http404
     if any(sound.type not in CONTENT_TYPES for sound in sounds.values()):
         raise Http404
-    if any(sound.license.abbreviation not in {"cc0", "by", "by-nc", License.VS_SITE_ABBREVIATION}
-           for sound in sounds.values()):
+    if any(
+        sound.license.abbreviation not in {"cc0", "by", "by-nc", License.VS_SITE_ABBREVIATION}
+        for sound in sounds.values()
+    ):
         raise Http404
     names = archive_track_names(pack, manifest, sounds)
     source = [
         (pk, label["label"], sounds[pk].crc, sounds[pk].filesize, sounds[pk].license_id, names[pk])
-        for label in manifest["stems"] for pk in [label["id"]]
+        for label in manifest["stems"]
+        for pk in [label["id"]]
     ]
     profile = "mp3-cbr320-v2" if all(sound.type == "mp3" for sound in sounds.values()) else "original-formats-v1"
-    key = hashlib.sha256(json.dumps([profile, pack.pk,
-                                    manifest["version"], semitones, source]).encode()).hexdigest()
+    key = hashlib.sha256(json.dumps([profile, pack.pk, manifest["version"], semitones, source]).encode()).hexdigest()
     return key, manifest, sounds, names
 
 
@@ -100,8 +110,7 @@ def current_state(job, now):
 
 def active_exports(now):
     return VSExport.objects.filter(
-        Q(state="queued", updated__gte=now - QUEUED_TTL)
-        | Q(state="processing", updated__gte=now - PROCESSING_TTL)
+        Q(state="queued", updated__gte=now - QUEUED_TTL) | Q(state="processing", updated__gte=now - PROCESSING_TTL)
     )
 
 
@@ -126,7 +135,9 @@ def job_json(job):
 def user_exports(request):
     items = []
     if settings.VS_EXPORT_ENABLED:
-        jobs = VSExport.objects.filter(vsexportrequest__user=request.user, pack__is_deleted=False).select_related("pack")
+        jobs = VSExport.objects.filter(vsexportrequest__user=request.user, pack__is_deleted=False).select_related(
+            "pack"
+        )
         for job in jobs.order_by("-updated", "-pk")[:30]:
             data = job_data(job)
             try:
@@ -136,8 +147,14 @@ def user_exports(request):
             if not valid:
                 data["state"] = "expired"
                 data.pop("download_url", None)
-            items.append({**data, "title": job.pack.name, "pack": job.pack_id,
-                          "vs_url": f"{detail_url(job.pack)}?tom={job.semitones}#download"})
+            items.append(
+                {
+                    **data,
+                    "title": job.pack.name,
+                    "pack": job.pack_id,
+                    "vs_url": f"{detail_url(job.pack)}?tom={job.semitones}#download",
+                }
+            )
     response = JsonResponse({"items": items})
     response["Cache-Control"] = "private, no-store"
     return response
@@ -173,9 +190,7 @@ def create_export(request, pack_id):
             except (BotoCoreError, ClientError):
                 return JsonResponse({"message": gettext("Could not prepare the VS export. Try again.")}, status=503)
         requests = VSExportRequest.objects.filter(user=request.user)
-        if job and (state == "ready" or (
-            state in {"queued", "processing"} and requests.filter(export=job).exists()
-        )):
+        if job and (state == "ready" or (state in {"queued", "processing"} and requests.filter(export=job).exists())):
             VSExportRequest.objects.get_or_create(user=request.user, export=job)
             return job_json(job)
         active = active_exports(now)
@@ -192,9 +207,17 @@ def create_export(request, pack_id):
             VSExportRequest.objects.filter(export=job).delete()
             VSDownloadQueueItem.objects.filter(export=job).delete()
         job, _ = VSExport.objects.update_or_create(
-            key=key, defaults={"pack": pack, "semitones": int(value), "state": "queued",
-                               "tracks_done": 0, "tracks_total": len(manifest["stems"]),
-                               "cache_expires_at": None, "last_downloaded_at": None, "r2_key": ""}
+            key=key,
+            defaults={
+                "pack": pack,
+                "semitones": int(value),
+                "state": "queued",
+                "tracks_done": 0,
+                "tracks_total": len(manifest["stems"]),
+                "cache_expires_at": None,
+                "last_downloaded_at": None,
+                "r2_key": "",
+            },
         )
         VSExportRequest.objects.get_or_create(user=request.user, export=job)
     try:
@@ -235,9 +258,9 @@ def export_download(request, pack_id, job_id):
         raise Http404
     if new_download_blocked(request, DownloadType.PACK, pack_id):
         from utils.download_limit import download_limit_reached_response
+
         return download_limit_reached_response(request)
-    from sounds import vs_download_queue
-    from sounds import vs_edge
+    from sounds import vs_download_queue, vs_edge
 
     if vs_edge.enabled(request.user):
         name = f"{Path(job.pack.friendly_filename()).stem} {job.semitones:+d} semitons.zip"
@@ -271,7 +294,10 @@ def export_download(request, pack_id, job_id):
     if count_download_and_set_sentinel(request, DownloadType.PACK, pack_id):
         download = PackDownload.objects.create(pack_id=pack_id, user=request.user)
         PackDownloadSound.objects.bulk_create(
-            [PackDownloadSound(pack_download=download, sound=sound, license_id=sound.license_id) for sound in sounds.values()]
+            [
+                PackDownloadSound(pack_download=download, sound=sound, license_id=sound.license_id)
+                for sound in sounds.values()
+            ]
         )
     response["Content-Disposition"] = disposition
     response["Cache-Control"] = "private, no-store"
@@ -287,16 +313,40 @@ def ffmpeg(*args):
 
 
 def probe(path):
-    data = json.loads(run("ffprobe", "-v", "error", "-select_streams", "a:0",
-                          "-show_entries", "stream=sample_rate,channels,duration_ts,time_base,duration",
-                          "-of", "json", str(path)))["streams"][0]
+    data = json.loads(
+        run(
+            "ffprobe",
+            "-v",
+            "error",
+            "-select_streams",
+            "a:0",
+            "-show_entries",
+            "stream=sample_rate,channels,duration_ts,time_base,duration",
+            "-of",
+            "json",
+            str(path),
+        )
+    )["streams"][0]
     return int(data["sample_rate"]), int(data["channels"]), float(data["duration"])
 
 
 def legacy_mp3_trim(path, rate):
-    packets = json.loads(run("ffprobe", "-v", "error", "-select_streams", "a:0",
-                             "-read_intervals", "%+#1", "-show_entries", "packet_side_data=skip_samples",
-                             "-of", "json", str(path)))["packets"]
+    packets = json.loads(
+        run(
+            "ffprobe",
+            "-v",
+            "error",
+            "-select_streams",
+            "a:0",
+            "-read_intervals",
+            "%+#1",
+            "-show_entries",
+            "packet_side_data=skip_samples",
+            "-of",
+            "json",
+            str(path),
+        )
+    )["packets"]
     if any(side.get("skip_samples") for packet in packets for side in packet.get("side_data_list", [])):
         return 0
     # REAPER skips this priming delay on legacy MPEG-1 streams without gapless metadata.
@@ -327,8 +377,11 @@ def clean_exports():
     root = export_root()
     cutoff = now - OLD_TTL
     ready = VSExport.objects.filter(state="ready")
-    for job in ready.filter(cache_expires_at__isnull=True).select_related("pack").order_by("pk").select_for_update(
-        of=("self",), no_key=True
+    for job in (
+        ready.filter(cache_expires_at__isnull=True)
+        .select_related("pack")
+        .order_by("pk")
+        .select_for_update(of=("self",), no_key=True)
     ):
         try:
             current = source_snapshot(job.pack, job.semitones)[0] == job.key
@@ -380,9 +433,12 @@ def reserve_cache_space(root, archive_size, free_needed, *, replacing=None, evic
     if need <= 0:
         return True
     now = timezone.now()
-    candidates = list(VSExport.objects.filter(state="ready", r2_key="", key__in=files, updated__lt=now - NEW_FILE_GRACE).filter(
-        Q(last_downloaded_at__isnull=True) | Q(last_downloaded_at__lt=now - OLD_TTL)
-    ).order_by(Coalesce("last_downloaded_at", "updated"), "pk").select_for_update(no_key=True))
+    candidates = list(
+        VSExport.objects.filter(state="ready", r2_key="", key__in=files, updated__lt=now - NEW_FILE_GRACE)
+        .filter(Q(last_downloaded_at__isnull=True) | Q(last_downloaded_at__lt=now - OLD_TTL))
+        .order_by(Coalesce("last_downloaded_at", "updated"), "pk")
+        .select_for_update(no_key=True)
+    )
     if sum(files[job.key] for job in candidates) < need and not reclaim_partial:
         return False
     if not evict and available >= free_needed:
@@ -412,7 +468,8 @@ def render_export(job_id, queued_at=None):
         release = job.pack.vs_r2_release
         if release:
             download_bytes = sum(
-                track["size"] for track in release["tracks"]
+                track["size"]
+                for track in release["tracks"]
                 if track["id"] in sounds and vs_r2.matches_source(track, sounds[track["id"]])
             )
             volume = shutil.disk_usage(root)
@@ -442,8 +499,7 @@ def build_export(job, manifest, sounds, names, root, originals):
             bytes_per_second = rate * channels * 3
         else:
             bytes_per_second = rate * channels * 4
-        archive_bytes[pk] = (sounds[pk].filesize if pk in copied
-                             else int((duration + 1) * bytes_per_second)) + 1024
+        archive_bytes[pk] = (sounds[pk].filesize if pk in copied else int((duration + 1) * bytes_per_second)) + 1024
         scratch_bytes[pk] = 0 if pk in copied else int(rate * channels * (duration + 1) * 11)
     # Avoid expanding 16-bit PCM beyond the ZIP limit. Keep the usual 24-bit
     # output for smaller exports and never reduce a higher precision source.
@@ -452,8 +508,18 @@ def build_export(job, manifest, sounds, names, root, originals):
         for pk, (rate, channels, duration) in sources.items():
             if pk in copied or sounds[pk].type not in {"wav", "aiff"}:
                 continue
-            codec = run("ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries",
-                        "stream=codec_name", "-of", "csv=p=0", str(originals[pk])).strip()
+            codec = run(
+                "ffprobe",
+                "-v",
+                "error",
+                "-select_streams",
+                "a:0",
+                "-show_entries",
+                "stream=codec_name",
+                "-of",
+                "csv=p=0",
+                str(originals[pk]),
+            ).strip()
             if codec in {b"pcm_s16le", b"pcm_s16be"}:
                 pcm16.add(pk)
                 archive_bytes[pk] = int((duration + 1) * rate * channels * 2) + 1024
@@ -485,16 +551,23 @@ def build_export(job, manifest, sounds, names, root, originals):
                 else:
                     trim = legacy_mp3_trim(original, sources[pk][0]) if audio_type == "mp3" else 0
                     timeline = aac_timeline_filter(original) if audio_type == "m4a" else f"atrim=start_sample={trim}"
-                    ffmpeg("-i", original, "-map", "0:a:0", "-af", timeline,
-                           "-c:a", "pcm_s24le", decoded)
+                    ffmpeg("-i", original, "-map", "0:a:0", "-af", timeline, "-c:a", "pcm_s24le", decoded)
                     rate, channels, duration = probe(decoded)
                     frames = round(rate * duration)
                     run("rubberband", "--no-threads", "--pitch", str(job.semitones), str(decoded), str(shifted))
                     if abs(probe(shifted)[2] - duration) > 0.05:
                         raise ValueError("Unexpected shifted duration")
                     options = {
-                        "mp3": ("-ar", rate if rate in {32000, 44100, 48000} else 44100,
-                                "-c:a", "libmp3lame", "-b:a", "320k", "-write_xing", "1"),
+                        "mp3": (
+                            "-ar",
+                            rate if rate in {32000, 44100, 48000} else 44100,
+                            "-c:a",
+                            "libmp3lame",
+                            "-b:a",
+                            "320k",
+                            "-write_xing",
+                            "1",
+                        ),
                         "m4a": ("-c:a", "aac", "-b:a", "256k"),
                         "wav": ("-c:a", "pcm_s16le" if pk in pcm16 else "pcm_s24le"),
                         "aiff": ("-c:a", "pcm_s16be" if pk in pcm16 else "pcm_s24be"),

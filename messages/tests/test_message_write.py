@@ -20,9 +20,10 @@
 import json
 
 import pytest
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.management import call_command
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from messages.models import Message, MessageBody
@@ -78,6 +79,23 @@ class RecaptchaPresenceInMessageForms(TestCase):
         )
 
         self.message_sender = User.objects.create_user(username="sender", email="sender@example.com")
+
+    def test_localized_composer_preserves_invalid_draft(self):
+        self.client.force_login(self.no_spammer)
+        for lang, label in (("pt-br", "Destinatário"), ("en", "Recipient")):
+            with self.subTest(language=lang):
+                self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = lang
+                response = self.client.post(
+                    reverse("messages-new"),
+                    {
+                        "to": "unknown-recipient",
+                        "subject": "Hi",
+                        "body": "Draft text",
+                    },
+                )
+                self.assertContains(response, label)
+                self.assertContains(response, "Draft text")
+                self.assertEqual(set(response.context["form"].errors), {"to", "subject"})
 
     def test_captcha_presence_in_new_message_form(self):
         # Not a spammer case, recaptcha field should NOT be shown
@@ -188,7 +206,14 @@ class UsernameLookup(TestCase):
         )
 
 
+@override_settings(LANGUAGE_CODE="en")
 class QuoteMessageTestCase(TestCase):
+    def test_portuguese_quote(self):
+        from django.utils.translation import override
+
+        with override("pt-br"):
+            self.assertEqual(quote_message_for_reply("Olá", "ana"), "> --- ana escreveu:\n>\n> Olá")
+
     def test_oneline(self):
         body = "This is a message"
         username = "testuser"

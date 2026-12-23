@@ -22,7 +22,6 @@ import json
 from textwrap import wrap
 
 from bs4 import BeautifulSoup
-from django.utils.translation import gettext_lazy
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -32,6 +31,7 @@ from django.db.models import Q
 from django.http import Http404, HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import render
 from django.urls import reverse
+from django.utils.translation import gettext, gettext_lazy
 
 from messages.forms import ManualUserField, MessageReplyForm, MessageReplyFormWithCaptcha
 from messages.models import Message, MessageBody
@@ -126,8 +126,10 @@ def new_message(request, username=None, message_id=None):
             messages.add_message(
                 request,
                 messages.INFO,
-                gettext_lazy("You're not allowed to send the message because your account "
-                "has been temporally blocked after multiple spam reports"),
+                gettext_lazy(
+                    "You're not allowed to send the message because your account "
+                    "has been temporally blocked after multiple spam reports"
+                ),
             )
         else:
             if form.is_valid():
@@ -185,7 +187,9 @@ def new_message(request, username=None, message_id=None):
                 body = message.body.body.replace("\r\n", "\n").replace("\r", "\n")
                 body = quote_message_for_reply(body, message.user_from.username)
 
-                subject = "re: " + message.subject
+                subject = message.subject
+                if not subject.lower().startswith("re:") and len(subject) <= 124:
+                    subject = "Re: " + subject
 
                 form = form_class(request, initial={"to": to, "subject": subject, "body": body})
             except Message.DoesNotExist:
@@ -204,7 +208,7 @@ def quote_message_for_reply(body, username):
     body = "\n".join(
         [(">" if line.startswith(">") else "> ") + "\n> ".join(wrap(line.strip(), 60)) for line in body.split("\n")]
     )
-    body = "> --- " + username + " wrote:\n>\n" + body
+    body = "> --- " + (gettext("%(username)s wrote:") % {"username": username}) + "\n>\n" + body
     return body
 
 

@@ -1,10 +1,10 @@
 import hashlib
 import json
-import subprocess
-import sys
 import re
 import shutil
 import stat
+import subprocess
+import sys
 import time
 import unicodedata
 import zipfile
@@ -12,7 +12,6 @@ import zlib
 from pathlib import Path, PurePosixPath
 
 from utils.vs_audio import MAX_AUDIO_UPLOAD, UPLOAD_EXTENSIONS
-
 
 MAX_ZIP_BYTES = 2_000_000_000
 MAX_EXTRACTED_BYTES = 4_000_000_000
@@ -22,21 +21,40 @@ MAX_TEXT_BYTES = 64 * 1024
 MAX_INDEX_BYTES = 256 * 1024
 BLOCK_SIZE = 1024 * 1024
 MIN_FREE_BYTES = 512 * BLOCK_SIZE
-RESERVED_NAMES = {"CON", "PRN", "AUX", "NUL"} | {f"{kind}{number}" for kind in ("COM", "LPT") for number in range(1, 10)}
+RESERVED_NAMES = {"CON", "PRN", "AUX", "NUL"} | {
+    f"{kind}{number}" for kind in ("COM", "LPT") for number in range(1, 10)
+}
 
 
 # Exact basenames only. These entries count towards the limits but are never extracted.
-COMPANION_NAMES = frozenset({
-    "album.jpg", "album.jpeg", "album.png", "cover.jpg", "cover.jpeg", "cover.png",
-    "desktop.ini", "thumbs.db", "multitrack.als", "mticon.icns", "mticon.ico", "project8_1.cfg",
-})
+COMPANION_NAMES = frozenset(
+    {
+        "album.jpg",
+        "album.jpeg",
+        "album.png",
+        "cover.jpg",
+        "cover.jpeg",
+        "cover.png",
+        "desktop.ini",
+        "thumbs.db",
+        "multitrack.als",
+        "mticon.icns",
+        "mticon.ico",
+        "project8_1.cfg",
+    }
+)
 
 
 def archive_rules():
     return {
-        "companions": sorted(COMPANION_NAMES), "audio": UPLOAD_EXTENSIONS,
-        "maxEntries": MAX_ENTRIES, "maxTracks": MAX_TRACKS, "maxIndex": MAX_INDEX_BYTES,
-        "maxFile": MAX_AUDIO_UPLOAD, "maxTotal": MAX_EXTRACTED_BYTES, "maxText": MAX_TEXT_BYTES,
+        "companions": sorted(COMPANION_NAMES),
+        "audio": UPLOAD_EXTENSIONS,
+        "maxEntries": MAX_ENTRIES,
+        "maxTracks": MAX_TRACKS,
+        "maxIndex": MAX_INDEX_BYTES,
+        "maxFile": MAX_AUDIO_UPLOAD,
+        "maxTotal": MAX_EXTRACTED_BYTES,
+        "maxText": MAX_TEXT_BYTES,
         "reserved": sorted(RESERVED_NAMES),
     }
 
@@ -71,27 +89,40 @@ def archive_entries(source):
     # Bound the central directory before ZipFile allocates memory for it. CPython
     # handles the regular and ZIP64 end records in the same reader.
     end = zipfile._EndRecData(source)
-    if (not end or end[zipfile._ECD_DISK_NUMBER] or end[zipfile._ECD_DISK_START]
-            or end[zipfile._ECD_ENTRIES_THIS_DISK] != end[zipfile._ECD_ENTRIES_TOTAL]
-            or end[zipfile._ECD_ENTRIES_TOTAL] > MAX_ENTRIES
-            or not 0 < end[zipfile._ECD_SIZE] <= MAX_INDEX_BYTES):
+    if (
+        not end
+        or end[zipfile._ECD_DISK_NUMBER]
+        or end[zipfile._ECD_DISK_START]
+        or end[zipfile._ECD_ENTRIES_THIS_DISK] != end[zipfile._ECD_ENTRIES_TOTAL]
+        or end[zipfile._ECD_ENTRIES_TOTAL] > MAX_ENTRIES
+        or not 0 < end[zipfile._ECD_SIZE] <= MAX_INDEX_BYTES
+    ):
         raise ImportRejected("index")
 
 
 def entry_details(info):
     name = unicodedata.normalize("NFC", info.orig_filename)
     components = name.removesuffix("/").split("/")
-    if (not name or len(name.encode()) > 768 or any(
-        not part or part in {".", ".."} or part != part.strip(" .")
-        or re.search(r'[<>:"\\|?*\x00-\x1f\x7f]', part)
-        or part.split(".", 1)[0].upper() in RESERVED_NAMES
-        for part in components
-    )):
+    if (
+        not name
+        or len(name.encode()) > 768
+        or any(
+            not part
+            or part in {".", ".."}
+            or part != part.strip(" .")
+            or re.search(r'[<>:"\\|?*\x00-\x1f\x7f]', part)
+            or part.split(".", 1)[0].upper() in RESERVED_NAMES
+            for part in components
+        )
+    ):
         raise ImportRejected("entry")
     mode = stat.S_IFMT(info.external_attr >> 16) if info.create_system == 3 else 0
     allowed_mode = stat.S_IFDIR if info.is_dir() else stat.S_IFREG
-    if (mode not in (0, allowed_mode) or info.flag_bits & 1
-            or info.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)):
+    if (
+        mode not in (0, allowed_mode)
+        or info.flag_bits & 1
+        or info.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
+    ):
         raise ImportRejected("entry")
     if info.is_dir():
         if info.file_size:
@@ -117,7 +148,8 @@ def zip_entries(source):
                 raise ImportRejected("index")
             entries = (
                 (details, info.file_size, lambda entry=info: archive.open(entry))
-                for info in archive.infolist() if (details := entry_details(info))
+                for info in archive.infolist()
+                if (details := entry_details(info))
             )
             # The directory is bounded. Check even the last member before writing any audio.
             yield from list(checked_entries(entries))
@@ -155,8 +187,9 @@ def rar_volume(header):
 
 def native_entries(source):
     import ctypes
-    import libarchive
     from contextlib import nullcontext
+
+    import libarchive
 
     encrypted = libarchive.ffi.libarchive.archive_entry_is_encrypted
     encrypted.argtypes = [ctypes.c_void_p]
@@ -176,8 +209,14 @@ def native_entries(source):
                 raise ImportRejected("index")
             if not archive.format_name.lower().startswith(b"rar" if rar else b"7-zip"):
                 raise ImportRejected("archive")
-            if (not isinstance(item.pathname, str) or item.linkpath or encrypted(item._entry_p)
-                    or not (item.isdir or item.isreg) or item.size is None or item.size < 0):
+            if (
+                not isinstance(item.pathname, str)
+                or item.linkpath
+                or encrypted(item._entry_p)
+                or not (item.isdir or item.isreg)
+                or item.size is None
+                or item.size < 0
+            ):
                 raise ImportRejected("entry")
             name = item.pathname
             if "\x00" in name or (not item.isdir and name.endswith("/")):
@@ -187,7 +226,7 @@ def native_entries(source):
             if details := entry_details(info):
                 # Never pass an archive pathname to a filesystem extraction API.
                 blocks = item.get_blocks(BLOCK_SIZE)
-                yield details, item.size, lambda: nullcontext(blocks)
+                yield details, item.size, lambda blocks=blocks: nullcontext(blocks)
 
 
 def checked_entries(entries):
@@ -255,8 +294,8 @@ def unpack(source, destination, native, reserve):
 
 
 def extract_archive(source, destination):
-    from utils.forms import is_vs_audio
     from sounds.vs_exports import minimum_free_bytes
+    from utils.forms import is_vs_audio
 
     reserve = max(MIN_FREE_BYTES, minimum_free_bytes(shutil.disk_usage(destination).total))
     if not 0 < source.stat().st_size <= MAX_ZIP_BYTES:
@@ -270,7 +309,9 @@ def extract_archive(source, destination):
         elif source.suffix.lower() in {".rar", ".7z"}:
             child = subprocess.run(
                 [sys.executable, "-m", "sounds.vs_import_archive", str(source), str(destination), str(reserve)],
-                capture_output=True, timeout=600, check=True,
+                capture_output=True,
+                timeout=600,
+                check=True,
             )
             result = json.loads(child.stdout)
             if isinstance(result, str):
@@ -279,8 +320,17 @@ def extract_archive(source, destination):
             raise ImportRejected("archive")
     except subprocess.TimeoutExpired as error:
         raise ImportRejected("timeout") from error
-    except (zipfile.BadZipFile, zipfile.LargeZipFile, RuntimeError, EOFError, NotImplementedError,
-            UnicodeError, zlib.error, subprocess.CalledProcessError, json.JSONDecodeError) as error:
+    except (
+        zipfile.BadZipFile,
+        zipfile.LargeZipFile,
+        RuntimeError,
+        EOFError,
+        NotImplementedError,
+        UnicodeError,
+        zlib.error,
+        subprocess.CalledProcessError,
+        json.JSONDecodeError,
+    ) as error:
         raise ImportRejected("archive") from error
     for name in result[0]:
         if not is_vs_audio(destination / name, import_check=True):

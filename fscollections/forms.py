@@ -19,11 +19,11 @@
 #
 
 from django import forms
-from django.utils.translation import gettext_lazy
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.db import transaction
 from django.forms import Textarea, TextInput
+from django.utils.translation import gettext_lazy
 
 from fscollections.models import Collection, CollectionSound
 from sounds.models import Sound
@@ -81,7 +81,9 @@ class SelectCollectionForm(forms.Form):
 
         super().__init__(*args, **kwargs)
         self.fields["collection"].choices = (
-            [(self.BOOKMARK_COLLECTION_CHOICE_VALUE, "My bookmarks")] if display_bookmark_collection else []
+            [(self.BOOKMARK_COLLECTION_CHOICE_VALUE, gettext_lazy("My bookmarks"))]
+            if display_bookmark_collection
+            else []
         ) + (
             [(collection.id, collection.name) for collection in self.user_available_collections]
             if self.user_available_collections
@@ -147,7 +149,8 @@ class SelectCollectionForm(forms.Form):
                 collection.check_track_limit(added=[sound.pk])
             elif collection.num_sounds >= settings.MAX_SOUNDS_PER_COLLECTION:
                 raise forms.ValidationError(
-                    f"The chosen collection has reached the maximum number of sounds allowed ({settings.MAX_SOUNDS_PER_COLLECTION})"
+                    gettext_lazy("The chosen collection has reached the maximum number of sounds allowed (%(limit)s)")
+                    % {"limit": settings.MAX_SOUNDS_PER_COLLECTION}
                 )
             # Pending/refused sounds also occupy the unique (sound, collection) slot.
             if CollectionSound.objects.filter(collection=collection, sound=sound).exists():
@@ -182,12 +185,10 @@ class CollectionEditForm(forms.ModelForm):
         self.is_owner = kwargs.pop("is_owner", False)
         self.is_maintainer = kwargs.pop("is_maintainer", False)
         super().__init__(*args, **kwargs)
-        self.fields["public"].label = "Visibility"
 
-        self.fields["added_sounds"].help_text = (
-            f"You have reached the maximum number of sounds available for a collection ({settings.MAX_SOUNDS_PER_COLLECTION}). "
-            "In order to add new sounds, first remove some of the current ones."
-        )
+        self.fields["added_sounds"].help_text = gettext_lazy(
+            "This collection has reached its limit of %(limit)s sounds. Remove some before adding more."
+        ) % {"limit": settings.MAX_SOUNDS_PER_COLLECTION}
 
         if self.instance.is_default_collection:
             self.fields["name"].disabled = True
@@ -205,19 +206,24 @@ class CollectionEditForm(forms.ModelForm):
         cleaned_data = super().clean()
         if not self.is_owner and not self.is_maintainer:
             self.add_error(
-                field=None, error=forms.ValidationError(gettext_lazy("You don't have permissions to edit this collection"))
+                field=None,
+                error=forms.ValidationError(gettext_lazy("You don't have permissions to edit this collection")),
             )
             return cleaned_data
 
         name = cleaned_data.get("name")
         if name is not None and name != self.instance.name:
             if Collection.objects.filter(user=self.instance.user, name=name).exists():
-                self.add_error("name", forms.ValidationError(gettext_lazy("You already have a collection with this name")))
+                self.add_error(
+                    "name", forms.ValidationError(gettext_lazy("You already have a collection with this name"))
+                )
             elif name.lower() == "my bookmarks":
                 self.add_error(
                     "name",
                     forms.ValidationError(
-                        gettext_lazy("This collection name is reserved for your personal default collection. Please choose another one.")
+                        gettext_lazy(
+                            "This collection name is reserved for your personal default collection. Please choose another one."
+                        )
                     ),
                 )
 
@@ -226,7 +232,8 @@ class CollectionEditForm(forms.ModelForm):
             self.add_error(
                 "featured_sounds",
                 forms.ValidationError(
-                    f"You can only feature up to {settings.MAX_FEATURED_SOUNDS_PER_COLLECTION} sounds per collection."
+                    gettext_lazy("You can only feature up to %(limit)s sounds per collection.")
+                    % {"limit": settings.MAX_FEATURED_SOUNDS_PER_COLLECTION}
                 ),
             )
 
@@ -252,7 +259,8 @@ class CollectionEditForm(forms.ModelForm):
             self.add_error(
                 "added_sounds",
                 forms.ValidationError(
-                    f"You have exceeded the maximum number of sounds for a collection ({settings.MAX_SOUNDS_PER_COLLECTION})."
+                    gettext_lazy("You have exceeded the maximum number of sounds for a collection (%(limit)s).")
+                    % {"limit": settings.MAX_SOUNDS_PER_COLLECTION}
                 ),
             )
         return cleaned_data
@@ -317,11 +325,18 @@ class CollectionEditForm(forms.ModelForm):
 
     class Meta:
         model = Collection
+        labels = {
+            "name": gettext_lazy("Name"),
+            "description": gettext_lazy("Description"),
+            "public": gettext_lazy("Visibility"),
+        }
         fields = ["name", "description", "public"]
         widgets = {
             "name": TextInput(),
             "description": Textarea(attrs={"rows": 5, "cols": 50}),
-            "public": forms.RadioSelect(choices=[(True, "Public"), (False, "Private")], attrs={"class": "bw-radio"}),
+            "public": forms.RadioSelect(
+                choices=[(True, gettext_lazy("Public")), (False, gettext_lazy("Private"))], attrs={"class": "bw-radio"}
+            ),
         }
 
 
@@ -342,7 +357,9 @@ class CollectionEditFormAsMaintainer(CollectionEditForm):
         cleaned_data["maintainers"] = set(self.instance.maintainers.values_list("id", flat=True))
         for field in CollectionEditForm.Meta.fields:
             if cleaned_data[field] != getattr(self.instance, field):
-                self.add_error(field, forms.ValidationError(gettext_lazy("You don't have permissions to edit this field")))
+                self.add_error(
+                    field, forms.ValidationError(gettext_lazy("You don't have permissions to edit this field"))
+                )
         return cleaned_data
 
 
@@ -351,11 +368,18 @@ class CreateCollectionForm(forms.ModelForm):
 
     class Meta:
         model = Collection
+        labels = {
+            "name": gettext_lazy("Name"),
+            "description": gettext_lazy("Description"),
+            "public": gettext_lazy("Visibility"),
+        }
         fields = ("name", "description", "public")
         widgets = {
             "name": TextInput(),
             "description": Textarea(attrs={"rows": 5, "cols": 50}),
-            "public": forms.RadioSelect(choices=[(True, "Public"), (False, "Private")], attrs={"class": "bw-radio"}),
+            "public": forms.RadioSelect(
+                choices=[(True, gettext_lazy("Public")), (False, gettext_lazy("Private"))], attrs={"class": "bw-radio"}
+            ),
         }
 
     def __init__(self, *args, **kwargs):
@@ -363,8 +387,9 @@ class CreateCollectionForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["name"].widget.attrs["placeholder"] = gettext_lazy("Fill in the name for the new collection")
         self.fields["name"].widget.attrs["autocomplete"] = "off"
-        self.fields["description"].widget.attrs["placeholder"] = gettext_lazy("Write a description for the new collection")
-        self.fields["public"].label = "Visibility"
+        self.fields["description"].widget.attrs["placeholder"] = gettext_lazy(
+            "Write a description for the new collection"
+        )
 
     def clean(self):
         cleaned_data = super().clean()
@@ -378,7 +403,9 @@ class MaintainerForm(forms.Form):
     maintainer = forms.CharField(
         widget=TextInput(
             attrs={
-                "placeholder": gettext_lazy("Please type the exact usernames separated by commas, then press Enter to search"),
+                "placeholder": gettext_lazy(
+                    "Please type the exact usernames separated by commas, then press Enter to search"
+                ),
                 "autocomplete": "off",
             }
         ),

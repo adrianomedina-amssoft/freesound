@@ -20,7 +20,6 @@
 
 import json
 
-from django.utils.translation import gettext_lazy
 from django.contrib import admin, messages
 from django.core.cache import cache
 from django.core.management import call_command
@@ -29,6 +28,7 @@ from django.template.defaultfilters import truncatechars
 from django.urls import path, reverse
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
+from django.utils.translation import gettext_lazy
 from django_object_actions import DjangoObjectActions
 
 from sounds.models import (
@@ -304,8 +304,12 @@ class VSImportAdmin(admin.ModelAdmin):
     @admin.display(description=gettext_lazy("Pending description"))
     def review_link(self, job):
         if job.state == "ready" and pending_tracks(job):
-            return format_html('<a href="{}?vs_import={}">{}</a>', reverse("accounts-describe-license"),
-                               job.pk, gettext_lazy("Review imported tracks"))
+            return format_html(
+                '<a href="{}?vs_import={}">{}</a>',
+                reverse("accounts-describe-license"),
+                job.pk,
+                gettext_lazy("Review imported tracks"),
+            )
         return ""
 
 
@@ -412,7 +416,9 @@ class SoundOfTheDayAdmin(admin.ModelAdmin):
         try:
             for key in cache.keys("*random_sound*"):
                 cache.delete(key)
-            messages.add_message(request, messages.INFO, gettext_lazy("Current cache for sound of the day has been cleared!"))
+            messages.add_message(
+                request, messages.INFO, gettext_lazy("Current cache for sound of the day has been cleared!")
+            )
         except AttributeError:
             messages.add_message(
                 request,

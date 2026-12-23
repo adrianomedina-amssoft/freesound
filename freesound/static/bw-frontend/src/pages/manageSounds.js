@@ -30,6 +30,8 @@ if (describeSelectedSoundsButton !== null) {
 const objectSelector = [
   ...document.getElementsByClassName('bw-object-selector-container'),
 ];
+const translate = window.gettext || (message => message);
+
 objectSelector.forEach(selectorElement => {
   initializeObjectSelector(selectorElement, element => {
     if (editSelectedSoundsButton !== null) {
@@ -126,25 +128,25 @@ if (removeSelectedItemsButton !== null) {
       if (objectSelector[0].dataset.type == 'packs') {
         if (multipleElementsSelected) {
           confirmationModalTitle.innerText =
-            'Are you sure you want to remove these packs?';
+            translate('Are you sure you want to remove these packs?');
           confirmationModalHelpText.innerText =
-            'Note that the sounds inside these packs will not be deleted.';
+            translate('Note that the sounds inside these packs will not be deleted.');
         } else {
           confirmationModalTitle.innerText =
-            'Are you sure you want to remove this pack?';
+            translate('Are you sure you want to remove this pack?');
           confirmationModalHelpText.innerText =
-            'Note that the sounds inside this pack will not be deleted.';
+            translate('Note that the sounds inside this pack will not be deleted.');
         }
       } else {
         if (multipleElementsSelected) {
           confirmationModalTitle.innerText =
-            'Are you sure you want to remove these sounds?';
+            translate('Are you sure you want to remove these sounds?');
         } else {
           confirmationModalTitle.innerText =
-            'Are you sure you want to remove this sound?';
+            translate('Are you sure you want to remove this sound?');
         }
         confirmationModalHelpText.innerText =
-          'Be aware that this action is irreversible...';
+          translate('Be aware that this action is irreversible...');
       }
     } else {
       // Pending description tab
@@ -154,13 +156,13 @@ if (removeSelectedItemsButton !== null) {
         ) > 1
       ) {
         confirmationModalTitle.innerText =
-          'Are you sure you want to remove these sound files?';
+          translate('Are you sure you want to remove these sound files?');
       } else {
         confirmationModalTitle.innerText =
-          'Are you sure you want to remove this sound file?';
+          translate('Are you sure you want to remove this sound file?');
       }
       confirmationModalHelpText.innerText =
-        'Be aware that this action is irreversible...';
+        translate('Be aware that this action is irreversible...');
     }
     const confirmationModalAcceptForm = document.getElementById(
       'confirmationModalAcceptSubmitForm'

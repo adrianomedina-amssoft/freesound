@@ -29,6 +29,8 @@ from django import forms
 from django.conf import settings
 from django.core import validators
 from django.core.exceptions import ValidationError
+from django.utils.text import format_lazy
+from django.utils.translation import gettext_lazy
 
 from utils.tags import clean_and_split_tags, validate_normalized_tags
 from utils.text import clean_html, is_shouting
@@ -55,13 +57,33 @@ def is_vs_audio(source, *, import_check=False):
     def probe(path):
         if Path(path).stat().st_size > MAX_AUDIO_UPLOAD:
             return False
-        result = subprocess.run([
-            "ffprobe", "-v", "error", "-max_alloc", "67108864", "-protocol_whitelist", "file",
-            "-format_whitelist", container, "-read_intervals", "%+#16", "-show_packets", "-show_streams",
-            "-show_entries", "packet=stream_index:stream=index,codec_type,codec_name,sample_rate,channels,duration:"
-                             "stream_disposition=attached_pic:format=duration",
-            "-of", "json", "-i", str(path),
-        ], capture_output=True, timeout=15, check=True)
+        result = subprocess.run(
+            [
+                "/usr/bin/ffprobe",
+                "-v",
+                "error",
+                "-max_alloc",
+                "67108864",
+                "-protocol_whitelist",
+                "file",
+                "-format_whitelist",
+                container,
+                "-read_intervals",
+                "%+#16",
+                "-show_packets",
+                "-show_streams",
+                "-show_entries",
+                "packet=stream_index:stream=index,codec_type,codec_name,sample_rate,channels,duration:"
+                "stream_disposition=attached_pic:format=duration",
+                "-of",
+                "json",
+                "-i",
+                str(path),
+            ],
+            capture_output=True,
+            timeout=15,
+            check=True,
+        )
         data = json.loads(result.stdout)
         streams = data.get("streams", [])
         audio = [stream for stream in streams if stream.get("codec_type") == "audio"]
@@ -79,15 +101,43 @@ def is_vs_audio(source, *, import_check=False):
         if import_check:
             stream = audio[0]
             duration = float(stream.get("duration") or data.get("format", {}).get("duration", "nan"))
-            if (not math.isfinite(duration) or not 0 < duration <= MAX_IMPORT_SECONDS
-                    or not 1 <= int(stream.get("channels", 0)) <= 8
-                    or not 1 <= int(stream.get("sample_rate", 0)) <= 192000):
+            if (
+                not math.isfinite(duration)
+                or not 0 < duration <= MAX_IMPORT_SECONDS
+                or not 1 <= int(stream.get("channels", 0)) <= 8
+                or not 1 <= int(stream.get("sample_rate", 0)) <= 192000
+            ):
                 return False
-            subprocess.run([
-                "ffmpeg", "-nostdin", "-v", "error", "-xerror", "-max_alloc", "67108864",
-                "-protocol_whitelist", "file", "-format_whitelist", container, "-threads", "1",
-                "-i", str(path), "-map", "0:a:0", "-t", "1", "-f", "null", "-",
-            ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15, check=True)
+            subprocess.run(
+                [
+                    "/usr/bin/ffmpeg",
+                    "-nostdin",
+                    "-v",
+                    "error",
+                    "-xerror",
+                    "-max_alloc",
+                    "67108864",
+                    "-protocol_whitelist",
+                    "file",
+                    "-format_whitelist",
+                    container,
+                    "-threads",
+                    "1",
+                    "-i",
+                    str(path),
+                    "-map",
+                    "0:a:0",
+                    "-t",
+                    "1",
+                    "-f",
+                    "null",
+                    "-",
+                ],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=15,
+                check=True,
+            )
         return True
 
     try:
@@ -121,10 +171,27 @@ def is_mp3_audio(source):
             source.seek(0)
             data = source.read()
         output = subprocess.run(
-            ["ffprobe", "-v", "error", "-protocol_whitelist", "file,pipe", "-format_whitelist", "mp3",
-             "-select_streams", "a:0",
-             "-show_entries", "stream=codec_name:format=format_name", "-of", "csv=p=0", "-i", probe_input],
-            input=data, capture_output=True, timeout=15, check=True,
+            [
+                "/usr/bin/ffprobe",
+                "-v",
+                "error",
+                "-protocol_whitelist",
+                "file,pipe",
+                "-format_whitelist",
+                "mp3",
+                "-select_streams",
+                "a:0",
+                "-show_entries",
+                "stream=codec_name:format=format_name",
+                "-of",
+                "csv=p=0",
+                "-i",
+                probe_input,
+            ],
+            input=data,
+            capture_output=True,
+            timeout=15,
+            check=True,
         ).stdout
         return output.splitlines() == [b"mp3", b"mp3"]
     except (OSError, subprocess.SubprocessError):
@@ -158,12 +225,14 @@ class HtmlCleaningCharField(forms.CharField):
 
     @classmethod
     def make_help_text(klass):
-        return "Allowed HTML tags: " + ", ".join([f"<code>{tag}</code>" for tag in klass.ok_tags]) + "."
+        return format_lazy(
+            gettext_lazy("Allowed HTML tags: {tags}."), tags=", ".join(f"<code>{tag}</code>" for tag in klass.ok_tags)
+        )
 
     def clean(self, value):
         value = super().clean(value)
         if is_shouting(value):
-            raise forms.ValidationError("Please moderate the amount of upper case characters in your post...")
+            raise forms.ValidationError(gettext_lazy("Please use fewer capital letters."))
         return clean_html(value, ok_tags=self.ok_tags, ok_attributes=self.ok_attributes)
 
 

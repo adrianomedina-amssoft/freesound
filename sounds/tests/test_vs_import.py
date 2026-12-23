@@ -66,10 +66,15 @@ class ArchiveTests(SimpleTestCase):
 
         audio = archive()[1]
         files = {
-            "VS/Album.JPG": b"cover", "VS/Desktop.ini": b"ini", "VS/MultiTrack.als": b"project",
-            "VS/Ableton Project Info/MTicon.icns": b"icon", "VS/Ableton Project Info/MTicon.ico": b"icon",
-            "VS/Ableton Project Info/Project8_1.cfg": b"config", "VS/Ableton Project Info/Thumbs.db": b"thumb",
-            "VS/MultiTracks/Bass.wav": audio, "VS/Notas.txt": b"notes",
+            "VS/Album.JPG": b"cover",
+            "VS/Desktop.ini": b"ini",
+            "VS/MultiTrack.als": b"project",
+            "VS/Ableton Project Info/MTicon.icns": b"icon",
+            "VS/Ableton Project Info/MTicon.ico": b"icon",
+            "VS/Ableton Project Info/Project8_1.cfg": b"config",
+            "VS/Ableton Project Info/Thumbs.db": b"thumb",
+            "VS/MultiTracks/Bass.wav": audio,
+            "VS/Notas.txt": b"notes",
         }
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -93,8 +98,14 @@ class ArchiveTests(SimpleTestCase):
         link = ZipInfo("Album.jpg")
         link.create_system = 3
         link.external_attr = 0o120777 << 16
-        for item, reason in (("Album.jpg", "audio"), ("../Album.jpg", "entry"), (link, "entry"),
-                             ("album.jpg.exe", "entry"), ("unknown.cfg", "entry"), ("backup.zip", "entry")):
+        for item, reason in (
+            ("Album.jpg", "audio"),
+            ("../Album.jpg", "entry"),
+            (link, "entry"),
+            ("album.jpg.exe", "entry"),
+            ("unknown.cfg", "entry"),
+            ("backup.zip", "entry"),
+        ):
             with self.subTest(name=item), TemporaryDirectory() as tmp:
                 folder = Path(tmp) / "out"
                 folder.mkdir()
@@ -150,8 +161,10 @@ class ArchiveTests(SimpleTestCase):
         import libarchive
 
         for names, reason in (
-            (["../a.wav"], "entry"), (["nested/a.exe"], "entry"),
-            (["a.wav", "A.wav"], "duplicate"), (["a.wav", "b.wav"], "duplicate"),
+            (["../a.wav"], "entry"),
+            (["nested/a.exe"], "entry"),
+            (["a.wav", "A.wav"], "duplicate"),
+            (["a.wav", "b.wav"], "duplicate"),
         ):
             with self.subTest(names=names), TemporaryDirectory() as tmp:
                 root = Path(tmp)
@@ -227,8 +240,12 @@ class ArchiveTests(SimpleTestCase):
             self.assertEqual((tracks, notes), (["Baixo.wav", "Teclado.wav"], ""))
 
 
-@override_settings(ROOT_URLCONF="deployment_urls", VS_IMPORT_STORAGE="local",
-                   ALLOWED_AUDIOFILE_EXTENSIONS=["wav"], UPLOAD_AND_DESCRIPTION_ENABLED=True)
+@override_settings(
+    ROOT_URLCONF="deployment_urls",
+    VS_IMPORT_STORAGE="local",
+    ALLOWED_AUDIOFILE_EXTENSIONS=["wav"],
+    UPLOAD_AND_DESCRIPTION_ENABLED=True,
+)
 class VSImportTests(TestCase):
     fixtures = ["licenses"]
 
@@ -237,7 +254,8 @@ class VSImportTests(TestCase):
         self.addCleanup(self.directory.cleanup)
         root = Path(self.directory.name)
         self.settings = override_settings(
-            UPLOADS_PATH=str(root / "uploads"), SOUNDS_PATH=str(root / "sounds"),
+            UPLOADS_PATH=str(root / "uploads"),
+            SOUNDS_PATH=str(root / "sounds"),
             CDN_SOUNDS_SYMLINKS_PATH=str(root / "cdn"),
             PROCESSING_BEFORE_DESCRIPTION_DIR=str(root / "processing"),
         )
@@ -258,8 +276,9 @@ class VSImportTests(TestCase):
 
     def create_job(self, size, payload=None):
         width = vs_import.PART_BYTES
-        hashes = [hashlib.sha256(payload[i:i + width]).hexdigest() if payload else "0" * 64
-                  for i in range(0, size, width)]
+        hashes = [
+            hashlib.sha256(payload[i : i + width]).hexdigest() if payload else "0" * 64 for i in range(0, size, width)
+        ]
         return self.post_json(self.start, {"size": size, "filename": "Música.zip", "part_hashes": hashes})
 
     def test_upload_methods_and_disabled_post(self):
@@ -281,9 +300,13 @@ class VSImportTests(TestCase):
         audio = archive()[1]
 
         def send():
-            return self.client.post(reverse("accounts-upload"), {
-                "files": [SimpleUploadedFile("instrument.wav", audio, "audio/wav")],
-            }, HTTP_ACCEPT="application/json").json()
+            return self.client.post(
+                reverse("accounts-upload"),
+                {
+                    "files": [SimpleUploadedFile("instrument.wav", audio, "audio/wav")],
+                },
+                HTTP_ACCEPT="application/json",
+            ).json()
 
         with override_settings(UPLOAD_MAX_FILE_SIZE_COMBINED=len(audio)):
             self.assertTrue(send()["errors"])
@@ -377,8 +400,14 @@ class VSImportTests(TestCase):
         first, second = vs_import.pending_tracks(job)
         first.unlink()
         VSImport.objects.create(
-            user=job.user, filename="Done.zip", size=100, source="local",
-            state="ready", cleaned=True, tracks=["Moved.wav"], expires=timezone.now(),
+            user=job.user,
+            filename="Done.zip",
+            size=100,
+            source="local",
+            state="ready",
+            cleaned=True,
+            tracks=["Moved.wav"],
+            expires=timezone.now(),
         )
         remaining = self.client.get(self.start).json()
         self.assertEqual((remaining["id"], remaining["tracks"]), (str(job.pk), 1))
@@ -394,9 +423,15 @@ class VSImportTests(TestCase):
     def official_pending_job(self):
         user = User.objects.create_user(vs_import.CATALOG_PUBLISHER)
         job = VSImport.objects.create(
-            user=user, filename="Tudo é Perda.zip", size=100, source="local",
-            state="ready", cleaned=True, tracks=["Baixo.wav", "Clique.wav"],
-            notes="Referência da gravação", expires=timezone.now(),
+            user=user,
+            filename="Tudo é Perda.zip",
+            size=100,
+            source="local",
+            state="ready",
+            cleaned=True,
+            tracks=["Baixo.wav", "Clique.wav"],
+            notes="Referência da gravação",
+            expires=timezone.now(),
         )
         folder = vs_import.destination(job)
         folder.mkdir(parents=True)
@@ -422,9 +457,14 @@ class VSImportTests(TestCase):
         self.assertContains(self.client.get(license_step), "Referência da gravação")
         self.assertContains(self.client.get(license_step), License.VS_SITE_NAME)
         pack_step = self.client.post(license_step, {"license": site_license.pk})["Location"]
-        describe_step = self.client.post(pack_step, {
-            "pack-pack": "0", "pack-new_pack": "Tudo é Perda", "pack-vs_artist": artist.pk,
-        })["Location"]
+        describe_step = self.client.post(
+            pack_step,
+            {
+                "pack-pack": "0",
+                "pack-new_pack": "Tudo é Perda",
+                "pack-vs_artist": artist.pk,
+            },
+        )["Location"]
         pack = Pack.objects.get(user=publisher, name="Tudo é Perda — Felipe Rodrigues")
         preview = Path(get_processing_before_describe_sound_folder(str(vs_import.pending_tracks(job)[0])))
         preview.mkdir(parents=True)
@@ -437,9 +477,16 @@ class VSImportTests(TestCase):
 
         data = {}
         for index, name in enumerate(job.tracks):
-            data.update({f"{index}-audio_filename": name, f"{index}-description": "Faixa do VS",
-                         f"{index}-license": site_license.pk, f"{index}-name": name,
-                         f"{index}-bst_category": "m-si", f"{index}-tags": "vs gospel faixa"})
+            data.update(
+                {
+                    f"{index}-audio_filename": name,
+                    f"{index}-description": "Faixa do VS",
+                    f"{index}-license": site_license.pk,
+                    f"{index}-name": name,
+                    f"{index}-bst_category": "m-si",
+                    f"{index}-tags": "vs gospel faixa",
+                }
+            )
         with override_settings(SOUNDS_PER_DESCRIBE_ROUND=3):
             stale = self.client.post(describe_step, {**data, "0-audio_filename": "Outra faixa.wav"})
             self.assertEqual(stale.status_code, 200)
@@ -497,12 +544,18 @@ class VSImportTests(TestCase):
                 user = User.objects.create_user("ordinary-" + name, name + "@example.invalid")
                 self.client.force_login(user)
                 payload = (root / name).read_bytes()
-                data = self.post_json(self.start, {
-                    "size": len(payload), "filename": name.upper(),
-                    "part_hashes": [hashlib.sha256(payload).hexdigest()],
-                }).json()
+                data = self.post_json(
+                    self.start,
+                    {
+                        "size": len(payload),
+                        "filename": name.upper(),
+                        "part_hashes": [hashlib.sha256(payload).hexdigest()],
+                    },
+                ).json()
                 part = reverse("vs-import-part", args=[data["id"], 1])
-                self.assertEqual(self.client.put(part, payload, content_type="application/octet-stream").status_code, 200)
+                self.assertEqual(
+                    self.client.put(part, payload, content_type="application/octet-stream").status_code, 200
+                )
                 self.assertEqual(self.post_json(data["url"], {"action": "complete"}).json()["state"], "queued")
                 vs_import.run_import(data["id"])
                 job = VSImport.objects.get(pk=data["id"], user=user)
@@ -718,8 +771,11 @@ class VSImportTests(TestCase):
         s3 = storage.return_value
         s3.create_multipart_upload.return_value = {"UploadId": "test-upload"}
         presigner = boto3.client(
-            "s3", endpoint_url="https://example.invalid", region_name="auto",
-            aws_access_key_id="fake", aws_secret_access_key="fake",
+            "s3",
+            endpoint_url="https://example.invalid",
+            region_name="auto",
+            aws_access_key_id="fake",
+            aws_secret_access_key="fake",
             config=Config(signature_version="s3v4", s3={"addressing_style": "path"}),
         )
         s3.generate_presigned_url.side_effect = presigner.generate_presigned_url
@@ -737,7 +793,10 @@ class VSImportTests(TestCase):
         s3.complete_multipart_upload.assert_not_called()
         s3.list_parts.return_value["Parts"][0]["ETag"] = '"first"'
         s3.list_parts.return_value["Parts"].append({"PartNumber": 2, "Size": 7, "ETag": '"second"'})
-        s3.head_object.return_value = {"ContentLength": data["size"], "Metadata": {"vs-import": data["id"].replace("-", "")}}
+        s3.head_object.return_value = {
+            "ContentLength": data["size"],
+            "Metadata": {"vs-import": data["id"].replace("-", "")},
+        }
         self.assertEqual(self.post_json(data["url"], {"action": "complete"}).json()["state"], "queued")
 
     @override_settings(VS_IMPORT_STORAGE="r2")
@@ -827,7 +886,8 @@ class VSImportTests(TestCase):
             query.update(remote_id="test-upload", state="queued")
             key = query.get().pk.hex
             s3.get_object.return_value = {
-                "ContentLength": len(payload), "Metadata": {"vs-import": key},
+                "ContentLength": len(payload),
+                "Metadata": {"vs-import": key},
                 "Body": io.BytesIO(payload if valid else payload[:-1] + b"x"),
             }
             s3.delete_object.side_effect = [OSError(), None]
@@ -851,7 +911,9 @@ class VSImportTests(TestCase):
                 payload, _ = archive(note=text)
                 data = self.create_job(len(payload), payload).json()
                 part = reverse("vs-import-part", args=[data["id"], 1])
-                self.assertEqual(self.client.put(part, payload, content_type="application/octet-stream").status_code, 200)
+                self.assertEqual(
+                    self.client.put(part, payload, content_type="application/octet-stream").status_code, 200
+                )
                 self.assertEqual(self.post_json(data["url"], {"action": "complete"}).json()["state"], "queued")
                 vs_import.run_import(data["id"])
                 job = VSImport.objects.get(pk=data["id"])
@@ -926,7 +988,8 @@ class VSImportTests(TestCase):
                 jobs = VSImport.objects.filter(pk=data["id"])
                 jobs.update(remote_id="upload", state="queued")
                 s3.get_object.side_effect = ClientError(
-                    {"Error": {"Code": str(status)}, "ResponseMetadata": {"HTTPStatusCode": status}}, "GetObject")
+                    {"Error": {"Code": str(status)}, "ResponseMetadata": {"HTTPStatusCode": status}}, "GetObject"
+                )
                 for _ in range(3):
                     vs_import.run_import(data["id"])
                 job = jobs.get()

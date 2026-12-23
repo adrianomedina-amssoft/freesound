@@ -1,4 +1,3 @@
-from django.utils.translation import gettext_lazy
 #
 # Freesound is (c) MUSIC TECHNOLOGY GROUP, UNIVERSITAT POMPEU FABRA
 #
@@ -18,8 +17,8 @@ from django.utils.translation import gettext_lazy
 # Authors:
 #     See AUTHORS file.
 #
-
 from django import forms
+from django.utils.translation import gettext_lazy
 
 from utils.forms import HtmlCleaningCharField
 from utils.spam import is_spam
@@ -30,7 +29,9 @@ class CommentForm(forms.Form):
         widget=forms.Textarea,
         max_length=4000,
         label="",
-        help_text=gettext_lazy('You can add comments with a timestamp using the syntax #minute:second (e.g., "The sound at #1:34 is really neat").'),
+        help_text=gettext_lazy(
+            'You can add comments with a timestamp using the syntax #minute:second (e.g., "The sound at #1:34 is really neat").'
+        ),
     )
 
     def __init__(self, request, *args, **kwargs):
@@ -47,7 +48,9 @@ class CommentForm(forms.Form):
 
         if is_spam(self.request, comment):
             raise forms.ValidationError(
-                gettext_lazy("Your comment was considered spam, please edit and repost. If it keeps failing please contact the admins.")
+                gettext_lazy(
+                    "Your comment was considered spam, please edit and repost. If it keeps failing please contact the admins."
+                )
             )
 
         return comment

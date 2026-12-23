@@ -5,16 +5,16 @@
 <div>
     <ol>
         <li class="v-spacing-3">
-            {% if collection.public %} {% bw_icon 'eye' 'text-light-grey' %} <span class="text-19 bw-link--black">{% translate "Public" %} {% else %} {% bw_icon 'eye-blocked' 'text-light-grey' %} <span class="text-19 bw-link--black">{% translate "Private" %} {% endif %}{% translate "collection" %}</span>
+            {% if collection.public %} {% bw_icon 'eye' 'text-light-grey' %} <span class="text-19 bw-link--black">{% translate "Public collection" %} {% else %} {% bw_icon 'eye-blocked' 'text-light-grey' %} <span class="text-19 bw-link--black">{% translate "Private collection" %} {% endif %}</span>
         </li>
         <li class="v-spacing-3">
-            {% bw_icon 'wave' 'text-light-grey' %} <a class="text-19 bw-link--black" title="This collection has {{ collection.num_sounds|bw_intcomma }} sound{{ collection.num_sounds|pluralize }}" href="{{ collection.get_absolute_url }}"> {{ collection.num_sounds|formatnumber }} {% translate "sound" %}{{ collection.num_sounds|pluralize }}</a>
+            {% bw_icon 'wave' 'text-light-grey' %} <a class="text-19 bw-link--black" title="{% blocktranslate count total=collection.num_sounds %}This collection has {{ total }} sound{% plural %}This collection has {{ total }} sounds{% endblocktranslate %}" href="{{ collection.get_absolute_url }}"> {% blocktranslate with amount=collection.num_sounds|formatnumber count total=collection.num_sounds %}{{ amount }} song{% plural %}{{ amount }} songs{% endblocktranslate %}</a>
         </li>
         <li class="v-spacing-3">
             {% bw_icon 'clock' 'text-light-grey' %} <span class="text-19"> {{ collection.get_total_collection_sounds_length|smart_duration_with_units }}</span>
         </li>
         <li class="v-spacing-3">
-            {% bw_icon 'download' 'text-light-grey' %}<a class="text-19 bw-link--black" title="This collection has been downloaded {{ collection.num_downloads|bw_intcomma }} time{{ collection.num_downloads|pluralize }}" href="javascript:void(0);" data-toggle="modal-default" data-modal-content-url="{% url 'collection-downloaders' collection.id collection.url_kwargs.collection_name %}?ajax=1" data-modal-activation-param="downloaders">{{ collection.num_downloads|formatnumber }} {% translate "download" %}{{ collection.num_downloads|pluralize }}</a>
+            {% bw_icon 'download' 'text-light-grey' %}<a class="text-19 bw-link--black" title="{% blocktranslate count total=collection.num_downloads %}Downloaded once{% plural %}Downloaded {{ total }} times{% endblocktranslate %}" href="javascript:void(0);" data-toggle="modal-default" data-modal-content-url="{% url 'collection-downloaders' collection.id collection.url_kwargs.collection_name %}?ajax=1" data-modal-activation-param="downloaders">{{ collection.num_downloads|formatnumber }} {% translate "download" %}{{ collection.num_downloads|pluralize }}</a>
         </li>
     </ol>
 </div>

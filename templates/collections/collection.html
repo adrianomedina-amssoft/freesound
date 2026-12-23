@@ -6,7 +6,7 @@
 {% load display_user %}
 {% load util %}
 
-{% block title %}{{collection.name}} {% translate "- Collection" %}{% endblock title %}
+{% block title %}{{collection.display_name}} {% translate "- Collection" %}{% endblock title %}
 
 {% block content %}
 <div class="container">
@@ -16,7 +16,7 @@
                 <div class="bw-sound-page__information word-wrap-break-word">
                     <div class="row middle">
                         <div class="col-10">
-                            <h1><span class="text-light-grey">{% translate "Collection:" %} </span>{{ collection.name }}</h1>
+                            <h1><span class="text-light-grey">{% translate "Collection:" %} </span>{{ collection.display_name }}</h1>
                         </div>
                     </div>
                     <div class="middle v-spacing-top-2">{% bw_generic_stars collection.avg_rating %}<span class="text-grey h-spacing-left-1">{% if collection.num_ratings %}{% translate "Collection sound's overall rating (" %}{{ collection.num_ratings|formatnumber }}){% else %}{% translate "Not enough ratings" %}{% endif %}</span></div>
@@ -167,7 +167,7 @@
                     {% else %}
                     <div class="text-center v-spacing-top-4">
                         <h5>{% translate "No sounds... &#128543" %}</h5>
-                        <div class="text-grey v-spacing-top-1">{% translate "Looks like" %} {{ collection.name }} {% translate "has no sounds yet" %}</div>
+                        <div class="text-grey v-spacing-top-1">{% translate "Looks like" %} {{ collection.display_name }} {% translate "has no sounds yet" %}</div>
                     </div>
                     {% endif %}
                 </div>

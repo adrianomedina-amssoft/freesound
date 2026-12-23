@@ -344,6 +344,32 @@ class UserDelete(TestCase):
             )
         return user
 
+    def test_delete_form_languages(self):
+        user = self.create_user_and_content(is_index_dirty=False)
+        self.client.force_login(user)
+        for lang, keep, remove, error in (
+            ("pt-br", "manter minhas faixas e pacotes", "minhas faixas e meus pacotes", "Senha incorreta."),
+            ("en", "keep my tracks and packs", "Delete my account, tracks and packs", "Incorrect password."),
+        ):
+            with self.subTest(lang=lang):
+                self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = lang
+                page = self.client.get(reverse("accounts-delete"))
+                self.assertContains(page, keep)
+                self.assertContains(page, remove)
+                form = page.context["delete_form"]
+                self.assertEqual(form["delete_sounds"].value(), "only_user")
+                response = self.client.post(
+                    reverse("accounts-delete"),
+                    {
+                        "encrypted_link": form["encrypted_link"].value(),
+                        "password": "wrong-password",
+                        "delete_sounds": "only_user",
+                    },
+                )
+                self.assertContains(response, error)
+                user.refresh_from_db()
+                self.assertTrue(user.is_active)
+
     def test_user_delete_make_invalid_password(self):
         user = self.create_user_and_content(is_index_dirty=False)
         user.profile.delete_user()
@@ -454,6 +480,7 @@ class UserDelete(TestCase):
 
         user = self.create_user_and_content(is_index_dirty=False)
         self.client.force_login(user)
+        self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = "en"
         form = DeleteUserForm(user_id=user.id)
         encr_link = form.initial["encrypted_link"]
         resp = self.client.post(
@@ -495,6 +522,7 @@ class UserDelete(TestCase):
 
         user = self.create_user_and_content(is_index_dirty=False)
         self.client.force_login(user)
+        self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = "pt-br"
         form = DeleteUserForm(user_id=user.id)
         encr_link = form.initial["encrypted_link"]
         resp = self.client.post(
@@ -528,7 +556,7 @@ class UserDelete(TestCase):
         self.assertRedirects(resp, reverse("front-page"))
 
         # Check loaded page contains message about user deletion
-        self.assertContains(resp, "Your user account will be deleted in a few moments")
+        self.assertContains(resp, "A exclusão da conta foi solicitada.")
 
     def test_fail_user_delete_include_sounds_using_web_form(self):
         # Test delete user account form with wrong password does not delete

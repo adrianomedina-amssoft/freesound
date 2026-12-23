@@ -7,15 +7,15 @@ from io import BytesIO
 from pathlib import Path
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 
+import requests
 from botocore.exceptions import BotoCoreError, ClientError
 from celery import shared_task
 from django.core.management.base import CommandError
 from django.db import transaction
 from PIL import Image, ImageOps
-import requests
 
-from sounds.models import Pack, VSArtist, normalize_vs_artist
 from sounds import vs_r2
+from sounds.models import Pack, VSArtist, normalize_vs_artist
 from sounds.vs_release import activate_release
 
 logger = logging.getLogger(__name__)
@@ -39,8 +39,11 @@ def approved_match(title, artist, tracks, catalog):
             variants.add(track_id)
     if len(exact) == 1:
         return catalog.get(next(iter(exact)))
-    originals = [catalog[track_id] for track_id in exact or variants
-                 if track_id in catalog and catalog[track_id].get("original") is True]
+    originals = [
+        catalog[track_id]
+        for track_id in exact or variants
+        if track_id in catalog and catalog[track_id].get("original") is True
+    ]
     return originals[0] if len(originals) == 1 else None
 
 
@@ -56,8 +59,13 @@ def approved_catalog():
 
 
 def request_cover_after_commit(pack):
-    if (pack.user.username == PUBLISHER and pack.vs_artist_id and pack.vs_r2_release
-            and not pack.vs_r2_release.get("cover") and not pack.vs_r2_release.get("cover_disabled")):
+    if (
+        pack.user.username == PUBLISHER
+        and pack.vs_artist_id
+        and pack.vs_r2_release
+        and not pack.vs_r2_release.get("cover")
+        and not pack.vs_r2_release.get("cover_disabled")
+    ):
         transaction.on_commit(lambda: find_vs_cover.delay(pack.pk), robust=True)
 
 
@@ -65,21 +73,35 @@ def request_cover_after_commit(pack):
 def retry_uncovered_vs():
     if vs_r2.enabled() and approved_catalog():
         packs = Pack.objects.filter(
-            is_deleted=False, user__username=PUBLISHER, vs_artist__isnull=False, vs_r2_release__cover="",
+            is_deleted=False,
+            user__username=PUBLISHER,
+            vs_artist__isnull=False,
+            vs_r2_release__cover="",
         ).exclude(vs_r2_release__cover_disabled=True)
         for pack_id in packs.values_list("pk", flat=True).iterator():
             find_vs_cover.delay(pack_id)
 
 
-@shared_task(queue="async_tasks_queue", rate_limit="10/m", retry_backoff=True, max_retries=3,
-             autoretry_for=(requests.RequestException, BotoCoreError, ClientError))
+@shared_task(
+    queue="async_tasks_queue",
+    rate_limit="10/m",
+    retry_backoff=True,
+    max_retries=3,
+    autoretry_for=(requests.RequestException, BotoCoreError, ClientError),
+)
 def find_vs_cover(pack_id):
     from sounds.multitrack import manifest_for
 
     pack = Pack.objects.select_related("user", "vs_artist").filter(pk=pack_id, is_deleted=False).first()
-    if (not pack or pack.user.username != PUBLISHER or not pack.vs_artist_id or not pack.vs_r2_release
-            or pack.vs_r2_release.get("cover") or pack.vs_r2_release.get("cover_disabled")
-            or not manifest_for(pack)):
+    if (
+        not pack
+        or pack.user.username != PUBLISHER
+        or not pack.vs_artist_id
+        or not pack.vs_r2_release
+        or pack.vs_r2_release.get("cover")
+        or pack.vs_r2_release.get("cover_disabled")
+        or not manifest_for(pack)
+    ):
         return
     title, artist = pack.vs_title, pack.vs_artist.name
     if VSArtist.objects.filter(normalized_name=pack.vs_artist.normalized_name).exclude(pk=pack.vs_artist_id).exists():
@@ -87,17 +109,29 @@ def find_vs_cover(pack_id):
     catalog = approved_catalog()
     if not title or not artist or not catalog or not vs_r2.enabled():
         return
-    response = requests.get("https://itunes.apple.com/search", params={
-        "term": f"{title} {artist}", "country": "BR", "media": "music", "entity": "song", "limit": 20,
-    }, timeout=(3, 6))
+    response = requests.get(
+        "https://itunes.apple.com/search",
+        params={
+            "term": f"{title} {artist}",
+            "country": "BR",
+            "media": "music",
+            "entity": "song",
+            "limit": 20,
+        },
+        timeout=(3, 6),
+    )
     response.raise_for_status()
     entry = approved_match(title, artist, response.json().get("results", []), catalog)
     if not entry:
         logger.info("No unambiguous approved cover for VS %s", pack_id)
         return
     key = entry.get("key", "")
-    if (not isinstance(entry.get("source"), str) or not entry["source"].strip() or not isinstance(key, str)
-            or not re.fullmatch(r"vs-assets/[0-9a-f]{64}/cover\.jpg", key)):
+    if (
+        not isinstance(entry.get("source"), str)
+        or not entry["source"].strip()
+        or not isinstance(key, str)
+        or not re.fullmatch(r"vs-assets/[0-9a-f]{64}/cover\.jpg", key)
+    ):
         logger.warning("Invalid approved cover reference for VS %s", pack_id)
         return
     try:
@@ -121,12 +155,24 @@ def find_vs_cover(pack_id):
         logger.warning("Invalid approved JPEG for VS %s", pack_id)
         return
     with transaction.atomic():
-        current = (Pack.objects.select_for_update(of=("self",)).select_related("user", "vs_artist")
-                   .filter(pk=pack_id, is_deleted=False).first())
-        if (not current or current.user_id != pack.user_id or current.user.username != PUBLISHER
-                or current.vs_title != title or current.vs_artist_id != pack.vs_artist_id
-                or current.vs_artist.name != artist or not current.vs_r2_release or not manifest_for(current)
-                or current.vs_r2_release.get("cover") or current.vs_r2_release.get("cover_disabled")):
+        current = (
+            Pack.objects.select_for_update(of=("self",))
+            .select_related("user", "vs_artist")
+            .filter(pk=pack_id, is_deleted=False)
+            .first()
+        )
+        if (
+            not current
+            or current.user_id != pack.user_id
+            or current.user.username != PUBLISHER
+            or current.vs_title != title
+            or current.vs_artist_id != pack.vs_artist_id
+            or current.vs_artist.name != artist
+            or not current.vs_r2_release
+            or not manifest_for(current)
+            or current.vs_r2_release.get("cover")
+            or current.vs_r2_release.get("cover_disabled")
+        ):
             return
         activate_release(current, {**current.vs_r2_release, "cover": key, "cover_source": entry["source"]})
 
@@ -145,7 +191,9 @@ def save_cover(pack, image):
         with Image.open(image, formats=("JPEG", "PNG", "WEBP")) as original:
             if original.width * original.height > 20_000_000:
                 raise CommandError("Image exceeds 20 megapixels.")
-            cover = ImageOps.fit(ImageOps.exif_transpose(original).convert("RGB"), (640, 640))
+            # Keep edge lettering and portraits inside the square artwork.
+            artwork = ImageOps.exif_transpose(original).convert("RGB")
+            cover = ImageOps.pad(artwork, (640, 640), color=(17, 17, 29))
         if pack.vs_r2_release:
             with TemporaryDirectory() as scratch:
                 path = Path(scratch) / "cover.jpg"
@@ -163,5 +211,5 @@ def save_cover(pack, image):
             temporary_path.replace(target)
         finally:
             temporary_path.unlink(missing_ok=True)
-    except (OSError, Image.DecompressionBombError) as error:
+    except (OSError, ValueError, Image.DecompressionBombError) as error:
         raise CommandError("Could not read or save the cover image.") from error

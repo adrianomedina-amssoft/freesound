@@ -156,6 +156,7 @@ class UserEditProfile(TestCase):
 
     def test_edit_user_profile(self):
         user = User.objects.create_user("testuser")
+        initial_theme = user.profile.ui_theme_preference
         self.client.force_login(user)
         self.client.post(
             "/home/edit/",
@@ -172,7 +173,10 @@ class UserEditProfile(TestCase):
         self.assertEqual(user.profile.home_page, "http://www.example.com/")
         self.assertEqual(user.profile.about, "About test text")
         self.assertEqual(user.profile.signature, "Signature test text")
-        self.assertEqual(user.profile.ui_theme_preference, "d")
+        if settings.ROOT_URLCONF == "deployment_urls":
+            self.assertEqual(user.profile.ui_theme_preference, initial_theme)
+        else:
+            self.assertEqual(user.profile.ui_theme_preference, "d")
 
         # Now we change the username the maximum allowed times
         for i in range(settings.USERNAME_CHANGE_MAX_TIMES):
@@ -233,6 +237,14 @@ class UserEditProfile(TestCase):
             },
         )
 
+        self.assertEqual(resp.status_code, 302)
+        for lang, label in (("pt-br", "Somente modelos de código aberto"), ("en", "Open Source Models only")):
+            self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = lang
+            page = self.client.get("/home/ai-preferences/")
+            self.assertContains(page, label)
+            self.assertEqual(page.context["form"]["ai_sound_usage_preference"].value(), new_preference)
+            self.assertTrue(page.context["form"]["opt_out_speech"].value())
+
         # Check that new preference is set and that sounds were marked as dirty
         user = User.objects.select_related("profile").get(username="testuser")
         self.assertEqual(user.profile.get_gen_ai_preference(), new_preference)
@@ -253,19 +265,23 @@ class UserEditProfile(TestCase):
         self.assertEqual(user.profile.get_gen_ai_preference_opt_out_speech(), False)
 
     def test_edit_user_email_settings(self):
-        EmailPreferenceType.objects.create(name="email", display_name="email")
         user = User.objects.create_user("testuser")
         self.client.force_login(user)
-        response = self.client.post(
-            "/home/email-settings/",
-            {
-                "email_types": 1,
-            },
-        )
-        user = User.objects.select_related("profile").get(username="testuser")
-        email_types = user.profile.get_enabled_email_types()
-        self.assertEqual(len(email_types), 1)
-        self.assertTrue(email_types.pop().name, "email")
+        option = EmailPreferenceType.objects.get(name="private_message")
+        for lang, label, success in (
+            ("pt-br", "Nova mensagem privada", "Suas preferências de notificação por e-mail foram atualizadas"),
+            ("en", "New private message received", "Your email notification preferences have been updated"),
+        ):
+            with self.subTest(language=lang):
+                self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = lang
+                response = self.client.get("/home/email-settings/")
+                self.assertContains(response, label)
+                self.assertNotContains(response, "Email types:")
+                response = self.client.post("/home/email-settings/", {"email_types": [option.pk]})
+                self.assertContains(response, success)
+                self.assertContains(response, label)
+                user.refresh_from_db()
+                self.assertEqual(set(user.profile.get_enabled_email_types()), {option})
 
     @override_avatars_path_with_temp_directory
     def test_edit_user_avatar(self):

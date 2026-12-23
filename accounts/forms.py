@@ -21,10 +21,7 @@
 import logging
 
 from django import forms
-from django.utils.translation import gettext_lazy
 from django.conf import settings
-from django.utils.translation import gettext
-from django.utils.html import format_html
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm, PasswordResetForm, SetPasswordForm
 from django.contrib.auth.models import User
@@ -37,17 +34,24 @@ from django.core.validators import RegexValidator
 from django.db.models import Q
 from django.urls import reverse
 from django.utils.encoding import force_bytes
+from django.utils.html import format_html
 from django.utils.http import urlsafe_base64_encode
 from django.utils.safestring import mark_safe
-from utils.recaptcha import LocalizedCaptchaField
+from django.utils.text import format_lazy
+from django.utils.translation import gettext, gettext_lazy, ngettext
 from multiupload_plus.fields import MultiFileField
 
 from accounts.models import AIPreference, DeletedUser, EmailPreferenceType, OldUsername, Profile
 from utils.encryption import sign_with_timestamp, unsign_with_timestamp
 from utils.forms import (
-    HtmlCleaningCharField, HtmlCleaningCharFieldWithCenterTag, filename_has_valid_extension,
-    is_mp3_audio, is_vs_audio, validates_vs_audio,
+    HtmlCleaningCharField,
+    HtmlCleaningCharFieldWithCenterTag,
+    filename_has_valid_extension,
+    is_mp3_audio,
+    is_vs_audio,
+    validates_vs_audio,
 )
+from utils.recaptcha import LocalizedCaptchaField
 from utils.spam import is_spam
 from utils.username import get_deleteduser_by_username, get_oldusername_by_username, get_user_by_username
 
@@ -60,14 +64,18 @@ def validate_file_extension(file_):
         from utils.vs_audio import MAX_AUDIO_UPLOAD
 
         if file_.size > MAX_AUDIO_UPLOAD:
-            raise forms.ValidationError(gettext("Up to %(limit)s MB per audio file.") % {"limit": MAX_AUDIO_UPLOAD // 1000000})
+            raise forms.ValidationError(
+                gettext("Up to %(limit)s MB per audio file.") % {"limit": MAX_AUDIO_UPLOAD // 1000000}
+            )
         if is_vs_audio(file_):
             return
         raise forms.ValidationError(gettext_lazy("Uploaded file format not supported or not an audio file."))
     if settings.ALLOWED_AUDIOFILE_EXTENSIONS == ["mp3"]:
         if filename_has_valid_extension(filename) and is_mp3_audio(file_):
             return
-        raise forms.ValidationError(gettext_lazy("Upload a valid MP3 file. Convert other formats to MP3 before uploading."))
+        raise forms.ValidationError(
+            gettext_lazy("Upload a valid MP3 file. Convert other formats to MP3 before uploading.")
+        )
     content_type = file_.content_type
     if filename_has_valid_extension(filename):
         ext = filename.rsplit(".", 1)[-1].lower()
@@ -115,8 +123,16 @@ class UploadFileForm(forms.Form):
 def terms_consent_text():
     return format_html(
         gettext("I accept the {terms} and acknowledge the {privacy}."),
-        terms=format_html('<a href="{}" target="_blank" rel="noopener" class="bw-link--grey">{}</a>', reverse("terms"), gettext("terms of use")),
-        privacy=format_html('<a href="{}" target="_blank" rel="noopener" class="bw-link--grey">{}</a>', reverse("privacy"), gettext("privacy policy")),
+        terms=format_html(
+            '<a href="{}" target="_blank" rel="noopener" class="bw-link--grey">{}</a>',
+            reverse("terms"),
+            gettext("terms of use"),
+        ),
+        privacy=format_html(
+            '<a href="{}" target="_blank" rel="noopener" class="bw-link--grey">{}</a>',
+            reverse("privacy"),
+            gettext("privacy policy"),
+        ),
     )
 
 
@@ -124,12 +140,12 @@ class TermsOfServiceForm(forms.Form):
     accepted_tos = forms.BooleanField(
         label="",
         required=True,
-        error_messages={
-            "required": gettext_lazy("You must accept the terms of use to continue.")
-        },
+        error_messages={"required": gettext_lazy("You must accept the terms of use to continue.")},
     )
     accepted_license_change = forms.BooleanField(
-        label="", help_text=gettext_lazy("Check this box to upgrade your Creative Commons 3.0 licenses to 4.0"), required=False
+        label="",
+        help_text=gettext_lazy("Check this box to upgrade your Creative Commons 3.0 licenses to 4.0"),
+        required=False,
     )
     next = forms.CharField(widget=forms.HiddenInput(), required=False)
 
@@ -150,7 +166,9 @@ class AvatarForm(forms.Form):
         remove_cleaned = cleaned_data.get("remove", False)
 
         if remove_cleaned and file_cleaned:
-            raise forms.ValidationError(gettext_lazy("Either remove or select a new avatar, you can't do both at the same time."))
+            raise forms.ValidationError(
+                gettext_lazy("Either remove or select a new avatar, you can't do both at the same time.")
+            )
         elif not remove_cleaned and not file_cleaned:
             raise forms.ValidationError(gettext_lazy("You forgot to select a file."))
 
@@ -197,7 +215,9 @@ class UsernameField(forms.CharField):
             min_length=3,
             max_length=30,
             validators=validators,
-            help_text=gettext_lazy("30 characters or fewer. Can contain: letters, digits, underscores, dots, dashes and plus signs."),
+            help_text=gettext_lazy(
+                "30 characters or fewer. Can contain: letters, digits, underscores, dots, dashes and plus signs."
+            ),
             error_messages={
                 "invalid": USERNAME_INVALID,
             },
@@ -282,7 +302,9 @@ class RegistrationForm(forms.Form):
         email1 = self.cleaned_data.get("email1", "")
         email2 = self.cleaned_data["email2"]
         if email1 != email2:
-            raise forms.ValidationError(gettext_lazy("Please confirm that your email address is the same in both fields"))
+            raise forms.ValidationError(
+                gettext_lazy("Please confirm that your email address is the same in both fields")
+            )
 
     def clean_email1(self):
         email1 = self.cleaned_data["email1"]
@@ -351,6 +373,7 @@ class UsernameReminderForm(forms.Form):
 class ProfileForm(forms.ModelForm):
     username = UsernameField(required=False)
     about = HtmlCleaningCharFieldWithCenterTag(
+        label=gettext_lazy("About me"),
         widget=forms.Textarea(attrs=dict(rows=20, cols=70)),
         required=False,
         help_text=HtmlCleaningCharFieldWithCenterTag.make_help_text(),
@@ -365,11 +388,14 @@ class ProfileForm(forms.ModelForm):
     sound_signature = HtmlCleaningCharField(
         label=gettext_lazy("Sound signature"),
         widget=forms.Textarea(attrs=dict(rows=10, cols=70)),
-        help_text="""Your sound signature is added to the end of each of your sound
-            descriptions. If you change the sound signature it will be automatically updated on all of your sounds.
-            Use the special text <code>${sound_url}</code> to refer to the URL of the current sound being displayed
-            and <code>${sound_id}</code> to refer to the id of the current sound. """
-        + HtmlCleaningCharField.make_help_text(),
+        help_text=format_lazy(
+            "{} {}",
+            gettext_lazy(
+                "Your signature appears at the end of every track description. Changes apply to all your tracks. "
+                "Use <code>${sound_url}</code> for the track URL and <code>${sound_id}</code> for its ID."
+            ),
+            HtmlCleaningCharField.make_help_text(),
+        ),
         required=False,
         max_length=256,
     )
@@ -402,33 +428,29 @@ class ProfileForm(forms.ModelForm):
         self.n_times_changed_username = OldUsername.objects.filter(user_id=self.request.user.id).count()
         if settings.ROOT_URLCONF == "deployment_urls":
             self.fields.pop("ui_theme_preference")
-        if self.n_times_changed_username < 1:
-            help_text = (
-                "You can only change your username %i times.<br><b>Warning</b>: once you "
-                "change your username, you can't change it back to the previous username."
-                % settings.USERNAME_CHANGE_MAX_TIMES
-            )
-        elif 1 <= self.n_times_changed_username < settings.USERNAME_CHANGE_MAX_TIMES:
-            help_text = (
-                "You can only change your username %i more time%s.<br><b>Warning</b>: once "
-                "you change your username, you can't change it back to the previous username."
-                % (
-                    settings.USERNAME_CHANGE_MAX_TIMES - self.n_times_changed_username,
-                    "s" if (settings.USERNAME_CHANGE_MAX_TIMES - self.n_times_changed_username) != 1 else "",
-                )
-            )
+        self.fields["home_page"].label = gettext("Website")
+        remaining = settings.USERNAME_CHANGE_MAX_TIMES - self.n_times_changed_username
+        if remaining > 0:
+            help_text = ngettext(
+                "You can change your username %(count)d more time.",
+                "You can change your username %(count)d more times.",
+                remaining,
+            ) % {"count": remaining}
+            help_text += "<br>" + gettext("Once you change your username, you cannot use the previous one again.")
         else:
-            help_text = "You have already changed your username the maximum number of times allowed"
+            help_text = gettext("You have reached the limit for username changes.")
             self.fields["username"].disabled = True
         self.fields["username"].help_text += " " + help_text
 
         # Customize some placeholders and classes, remove labels and help texts
-        self.fields["username"].widget.attrs["placeholder"] = gettext_lazy("Write your name here (30 characters maximum)")
+        self.fields["username"].widget.attrs["placeholder"] = gettext_lazy(
+            "Write your name here (30 characters maximum)"
+        )
         self.fields["home_page"].widget.attrs["placeholder"] = gettext_lazy("Write a URL to show on your profile")
-        self.fields["about"].widget.attrs["placeholder"] = (
-            gettext_lazy("Write something about yourself. "
+        self.fields["about"].widget.attrs["placeholder"] = gettext_lazy(
+            "Write something about yourself. "
             "Note that this text will only appear in the profiles "
-            "of users who upload sounds.")
+            "of users who upload sounds."
         )
         self.fields["about"].widget.attrs["rows"] = False
         self.fields["about"].widget.attrs["cols"] = False
@@ -437,7 +459,9 @@ class ProfileForm(forms.ModelForm):
         self.fields["signature"].widget.attrs["rows"] = False
         self.fields["signature"].widget.attrs["cols"] = False
         self.fields["signature"].widget.attrs["class"] = "unsecure-image-check"
-        self.fields["sound_signature"].widget.attrs["placeholder"] = gettext_lazy("Write a signature for your sound descriptions")
+        self.fields["sound_signature"].widget.attrs["placeholder"] = gettext_lazy(
+            "Write a signature for your sound descriptions"
+        )
         self.fields["sound_signature"].widget.attrs["rows"] = False
         self.fields["sound_signature"].widget.attrs["cols"] = False
         self.fields["sound_signature"].widget.attrs["class"] = "unsecure-image-check"
@@ -476,7 +500,9 @@ class ProfileForm(forms.ModelForm):
         # the number of times the username was previously changed
         if not username_taken_by_other_user(username):
             return username
-        raise forms.ValidationError(gettext_lazy("This username is already taken or has been in used in the past by another user"))
+        raise forms.ValidationError(
+            gettext_lazy("This username is already taken or has been in used in the past by another user")
+        )
 
     def clean_about(self):
         about = self.cleaned_data["about"]
@@ -494,10 +520,14 @@ class ProfileForm(forms.ModelForm):
         sound_signature = self.cleaned_data["sound_signature"]
 
         if len(sound_signature) > 256:
-            raise forms.ValidationError(gettext_lazy("Your sound signature must not exceed 256 chars, please edit and resubmit"))
+            raise forms.ValidationError(
+                gettext_lazy("Your sound signature must not exceed 256 chars, please edit and resubmit")
+            )
 
         if sound_signature and is_spam(self.request, sound_signature):
-            raise forms.ValidationError(gettext_lazy("Your sound signature was considered spam, please edit and resubmit"))
+            raise forms.ValidationError(
+                gettext_lazy("Your sound signature was considered spam, please edit and resubmit")
+            )
 
         return sound_signature
 
@@ -527,8 +557,8 @@ class AIPreferenceForm(forms.Form):
         widget=forms.RadioSelect(),
     )
     opt_out_speech = forms.BooleanField(
-        label=mark_safe(
-            "Express my preference that sounds classified under the <a href='/help/broad-sound-taxonomy'>\"Speech &gt; Solo speech\" BST category </a> not be used for the purpose of training Gen AI models."
+        label=gettext_lazy(
+            "I prefer that recordings in the “Speech > Solo speech” category not be used to train generative AI models."
         ),
         required=False,
     )
@@ -556,14 +586,14 @@ class EmailResetForm(forms.Form):
 
 
 DELETE_CHOICES = [
-    ("only_user", mark_safe("<span>Delete only my user account information</span>")),
-    ("delete_sounds", mark_safe("<span>Delete my user account information, my sounds and packs</span>")),
+    ("only_user", mark_safe(gettext_lazy("<span>Delete my account and keep my tracks and packs</span>"))),
+    ("delete_sounds", mark_safe(gettext_lazy("<span>Delete my account, tracks and packs</span>"))),
 ]
 
 
 class DeleteUserForm(forms.Form):
     encrypted_link = forms.CharField(widget=forms.HiddenInput())
-    delete_sounds = forms.ChoiceField(label=None, choices=DELETE_CHOICES, widget=forms.RadioSelect())
+    delete_sounds = forms.ChoiceField(label="", choices=DELETE_CHOICES, widget=forms.RadioSelect())
     password = forms.CharField(label=gettext_lazy("Confirm your password"), widget=forms.PasswordInput)
 
     def clean_password(self):
@@ -579,7 +609,7 @@ class DeleteUserForm(forms.Form):
         try:
             user_id = unsign_with_timestamp(str(self.user_id), data, max_age=20)
         except SignatureExpired:
-            raise forms.ValidationError(gettext_lazy("Sorry, you waited too long, ... try again?"))
+            raise forms.ValidationError(gettext_lazy("The confirmation expired. Please try again."))
         except BadSignature:
             raise PermissionDenied
         user_id = int(user_id)
@@ -604,9 +634,14 @@ class DeleteUserForm(forms.Form):
         self.fields["delete_sounds"].widget.attrs["class"] = "bw-radio"
 
 
+class EmailPreferenceField(forms.ModelMultipleChoiceField):
+    def label_from_instance(self, obj):
+        return gettext(obj.display_name)
+
+
 class EmailSettingsForm(forms.Form):
-    email_types = forms.ModelMultipleChoiceField(
-        queryset=EmailPreferenceType.objects.all(), widget=forms.CheckboxSelectMultiple, required=False, label=None
+    email_types = EmailPreferenceField(
+        queryset=EmailPreferenceType.objects.all(), widget=forms.CheckboxSelectMultiple, required=False, label=""
     )
 
     def __init__(self, *args, **kwargs):

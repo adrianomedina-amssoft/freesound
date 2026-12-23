@@ -2,7 +2,6 @@ import fcntl
 import hashlib
 import json
 import logging
-import os
 import re
 import shutil
 import time
@@ -15,8 +14,12 @@ from uuid import UUID, uuid4
 
 from billiard.exceptions import SoftTimeLimitExceeded
 from botocore.exceptions import (
-    BotoCoreError, ClientError, ConnectionError as BotoConnectionError, HTTPClientError, IncompleteReadError,
+    BotoCoreError,
+    ClientError,
+    HTTPClientError,
+    IncompleteReadError,
 )
+from botocore.exceptions import ConnectionError as BotoConnectionError
 from celery import current_app, shared_task
 from django.conf import settings
 from django.core.exceptions import PermissionDenied
@@ -33,9 +36,13 @@ from kombu.exceptions import OperationalError
 from sounds import vs_r2
 from sounds.models import VSImport
 from sounds.vs_import_archive import (
-    BLOCK_SIZE, MAX_EXTRACTED_BYTES, MAX_ZIP_BYTES, ImportRejected, check_space, extract_archive,
+    BLOCK_SIZE,
+    MAX_EXTRACTED_BYTES,
+    MAX_ZIP_BYTES,
+    ImportRejected,
+    check_space,
+    extract_archive,
 )
-
 
 logger = logging.getLogger(__name__)
 PART_BYTES = 32 * 1024 * 1024
@@ -75,8 +82,11 @@ def destination(job):
 
 def pending_tracks(job):
     folder = destination(job)
-    return [path for name in job.tracks if Path(name).name == name
-            and (path := folder / name).is_file() and not path.is_symlink()]
+    return [
+        path
+        for name in job.tracks
+        if Path(name).name == name and (path := folder / name).is_file() and not path.is_symlink()
+    ]
 
 
 def review_job(request, job_id, *, lock=False):
@@ -173,9 +183,12 @@ def complete_upload(job):
     if job.source == "local":
         return
     try:
-        vs_r2.client().complete_multipart_upload(**multipart(job), MultipartUpload={
-            "Parts": [{"PartNumber": part["PartNumber"], "ETag": part["ETag"]} for part in parts],
-        })
+        vs_r2.client().complete_multipart_upload(
+            **multipart(job),
+            MultipartUpload={
+                "Parts": [{"PartNumber": part["PartNumber"], "ETag": part["ETag"]} for part in parts],
+            },
+        )
     except (BotoCoreError, ClientError, OSError) as error:
         # The final request or an SDK retry may have committed the object already.
         missing = isinstance(error, ClientError) and error.response["Error"]["Code"] == "NoSuchUpload"
@@ -199,6 +212,7 @@ def report(job, **extra):
     tone = {"state": "unavailable"}
     if job.state == "ready":
         from sounds.vs_tonality import reusable
+
         result = job.key_analysis or {}
         if result.get("state") == "pending" and (timezone.now() - job.updated).total_seconds() < 360:
             tone = {"state": "pending"}
@@ -206,13 +220,24 @@ def report(job, **extra):
             tone = {"state": "estimated" if result["key"] else "uncertain", "key": result["key"]}
     error, _, extension = job.error.partition(":")
     changed = job.state == "uploading" and job.source != storage_mode()
-    return JsonResponse({
-        "id": job.pk, "filename": job.filename, "size": job.size, "state": job.state,
-        "error": "transport" if changed else error, "unsupported_extension": extension,
-        "tone": tone, "tracks": len(job.tracks), "notes": job.notes if job.state == "ready" else "",
-        "url": reverse("vs-import-job", args=[job.pk]),
-        "part_bytes": PART_BYTES, "max_size": MAX_ZIP_BYTES, "local": job.source == "local", **extra,
-    })
+    return JsonResponse(
+        {
+            "id": job.pk,
+            "filename": job.filename,
+            "size": job.size,
+            "state": job.state,
+            "error": "transport" if changed else error,
+            "unsupported_extension": extension,
+            "tone": tone,
+            "tracks": len(job.tracks),
+            "notes": job.notes if job.state == "ready" else "",
+            "url": reverse("vs-import-job", args=[job.pk]),
+            "part_bytes": PART_BYTES,
+            "max_size": MAX_ZIP_BYTES,
+            "local": job.source == "local",
+            **extra,
+        }
+    )
 
 
 @never_cache
@@ -239,14 +264,20 @@ def start(request):
         name_bytes = len(filename.encode("utf-8"))
     except (ValueError, KeyError, TypeError):
         return JsonResponse({"error": "archive"}, status=400)
-    if (Path(filename).suffix.lower() not in ARCHIVE_TYPES or not 3 < name_bytes <= 180
-            or any(ord(character) < 32 or character in "/\\" for character in filename)):
+    if (
+        Path(filename).suffix.lower() not in ARCHIVE_TYPES
+        or not 3 < name_bytes <= 180
+        or any(ord(character) < 32 or character in "/\\" for character in filename)
+    ):
         return JsonResponse({"error": "archive"}, status=400)
     if type(size) is not int or not 0 < size <= MAX_ZIP_BYTES:
         return JsonResponse({"error": "size"}, status=413)
     hashes = data.get("part_hashes")
-    if (not isinstance(hashes, list) or len(hashes) != (size + PART_BYTES - 1) // PART_BYTES
-            or any(not isinstance(h, str) or not re.fullmatch("[0-9a-f]{64}", h) for h in hashes)):
+    if (
+        not isinstance(hashes, list)
+        or len(hashes) != (size + PART_BYTES - 1) // PART_BYTES
+        or any(not isinstance(h, str) or not re.fullmatch("[0-9a-f]{64}", h) for h in hashes)
+    ):
         return JsonResponse({"error": "integrity"}, status=400)
     if not import_consumer_available():
         return JsonResponse({"error": "queue"}, status=503)
@@ -260,8 +291,14 @@ def start(request):
             source = storage_mode()
             # One extraction at a time. Local uploads also retain the individual parts.
             check_space(work_root(), MAX_EXTRACTED_BYTES + size * (2 if source == "local" else 1))
-            job = VSImport.objects.create(user=request.user, size=size, filename=filename, part_hashes=hashes,
-                                          source=source, expires=timezone.now() + SESSION_LIFETIME)
+            job = VSImport.objects.create(
+                user=request.user,
+                size=size,
+                filename=filename,
+                part_hashes=hashes,
+                source=source,
+                expires=timezone.now() + SESSION_LIFETIME,
+            )
     except ImportRejected as error:
         return JsonResponse({"error": str(error)}, status=507)
     except (ClientError, BotoCoreError, OSError):
@@ -308,8 +345,11 @@ def job_status(request, job_id):
                 if not job.part_hashes or data.get("part_hashes") != job.part_hashes:
                     raise ImportRejected("changed")
                 parts = uploaded_parts(job)
-                received = (list(range(1, len(job.part_hashes) + 1)) if parts is None
-                            else [part["PartNumber"] for part in parts])
+                received = (
+                    list(range(1, len(job.part_hashes) + 1))
+                    if parts is None
+                    else [part["PartNumber"] for part in parts]
+                )
                 return report(job, received=received)
             elif action == "part" and job.source == "r2":
                 number = data.get("part")
@@ -319,7 +359,9 @@ def job_status(request, job_id):
                 client = vs_r2.client()
                 if not job.remote_id:
                     job.remote_id = client.create_multipart_upload(
-                        **r2_object(job), ContentType=ARCHIVE_TYPES[archive_suffix(job)], Metadata={"vs-import": job.pk.hex},
+                        **r2_object(job),
+                        ContentType=ARCHIVE_TYPES[archive_suffix(job)],
+                        Metadata={"vs-import": job.pk.hex},
                     )["UploadId"]
                     job.save(update_fields=["remote_id"])
                 signing = {**multipart(job), "PartNumber": number, "ContentLength": sizes[number - 1]}
@@ -357,8 +399,13 @@ def local_part(request, job_id, number):
         try:
             check_space(root, sizes[number - 1])
             with temporary.open("xb") as output:
-                copy_verified(request, output, [sizes[number - 1]], (job.part_hashes or [])[number - 1:number],
-                              time.monotonic() + 120)
+                copy_verified(
+                    request,
+                    output,
+                    [sizes[number - 1]],
+                    (job.part_hashes or [])[number - 1 : number],
+                    time.monotonic() + 120,
+                )
             temporary.replace(root / f"{number}.part")
         except ImportRejected as error:
             return JsonResponse({"error": str(error)}, status=400)
@@ -401,7 +448,7 @@ def stage_archive(job, archive):
         else:
             for number, size in enumerate(part_sizes(job), 1):
                 with (work_path(job) / f"{number}.part").open("rb") as part:
-                    copy_verified(part, output, [size], (job.part_hashes or [])[number - 1:number], deadline)
+                    copy_verified(part, output, [size], (job.part_hashes or [])[number - 1 : number], deadline)
 
 
 def clean_files(job):
@@ -422,7 +469,7 @@ def clean_files(job):
 def dispatch_previews(job):
     from general.tasks import process_before_description
 
-    for index, name in enumerate(job.tracks[job.dispatched:], job.dispatched + 1):
+    for index, name in enumerate(job.tracks[job.dispatched :], job.dispatched + 1):
         path = destination(job) / name
         if path.is_file():
             process_before_description.apply_async(kwargs={"audio_file_path": str(path)}, retry=False)
@@ -458,7 +505,6 @@ def close_job(job, state, error="", *, hashes=None):
                 analysis = detect(paths, *inputs)
             except OSError:
                 logger.warning("VS import %s will retry tonal analysis at publication", job.pk)
-
 
         VSImport.objects.filter(pk=job.pk).update(key_analysis=analysis or {"state": "unavailable"})
 
@@ -516,8 +562,13 @@ def run_import(job_id):
         except SoftTimeLimitExceeded:
             failure = "timeout"
         except (OSError, BotoCoreError, ClientError) as error:
-            if (job.source == "r2" and transient_remote_error(error) and job.attempts < MAX_ATTEMPTS
-                    and job.expires > timezone.now() and not moved_to_description(job)):
+            if (
+                job.source == "r2"
+                and transient_remote_error(error)
+                and job.attempts < MAX_ATTEMPTS
+                and job.expires > timezone.now()
+                and not moved_to_description(job)
+            ):
                 job.state = "queued"
                 job.save(update_fields=["state", "updated"])
                 logger.warning("VS import %s will retry after a temporary read failure", job.pk)
@@ -539,9 +590,14 @@ def clean_imports():
         except BlockingIOError:
             return
         with transaction.atomic():
-            expired = VSImport.objects.select_for_update(skip_locked=True).filter(
-                state__in=["uploading", "queued"], expires__lte=now,
-            ).values_list("pk", flat=True)
+            expired = (
+                VSImport.objects.select_for_update(skip_locked=True)
+                .filter(
+                    state__in=["uploading", "queued"],
+                    expires__lte=now,
+                )
+                .values_list("pk", flat=True)
+            )
             VSImport.objects.filter(pk__in=list(expired)).update(state="canceled", updated=now)
         for job in VSImport.objects.filter(state="processing", updated__lt=now - STALE_WORK):
             if moved_to_description(job):
@@ -565,8 +621,11 @@ def clean_imports():
             except OperationalError:
                 break
         old = VSImport.objects.exclude(state__in=ACTIVE).filter(cleaned=True, updated__lt=now - timedelta(days=7))
-        retained = [job.pk for job in old.filter(state="ready").only("id", "user_id", "tracks").iterator()
-                    if pending_tracks(job)]
+        retained = [
+            job.pk
+            for job in old.filter(state="ready").only("id", "user_id", "tracks").iterator()
+            if pending_tracks(job)
+        ]
         old.exclude(pk__in=retained).delete()
         for path in work_root().iterdir():
             if path.is_dir() and len(path.name) == 32 and all(c in "0123456789abcdef" for c in path.name):

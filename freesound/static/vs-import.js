@@ -62,12 +62,16 @@
     const {count, view} = await zipDirectory(file);
     const names = new Set();
     const unsupported = [];
+    const displayName = path => {
+      const safe = path.replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g, '�');
+      return safe.length > 100 ? '…' + safe.slice(-100) : safe;
+    };
     const utf8 = new TextDecoder('utf-8', {fatal: true});
     const legacy = new TextDecoder('windows-1252');
     const encoder = new TextEncoder();
     let total = 0, notes = 0, ignored = 0, pos = 0;
     for (let i = 0; i < count; i++) {
-      if (view.getUint32(pos, true) !== 0x02014b50) throw new Error('invalidZip');
+      if (pos + 46 > view.byteLength || view.getUint32(pos, true) !== 0x02014b50) throw new Error('invalidZip');
       const flags = view.getUint16(pos + 8, true);
       const method = view.getUint16(pos + 10, true);
       const size = view.getUint32(pos + 24, true);
@@ -75,20 +79,25 @@
       const extra = view.getUint16(pos + 30, true);
       const comment = view.getUint16(pos + 32, true);
       const mode = view.getUint8(pos + 5) === 3 ? view.getUint32(pos + 38, true) >>> 28 : 0;
-      if (!nameLength || nameLength > 768 || (flags & 1) || ![0, 8].includes(method) ||
-          view.getUint16(pos + 34, true)) throw new Error('entry');
+      if (!nameLength || nameLength > 768 || pos + 46 + nameLength + extra + comment > view.byteLength) {
+        throw new Error('invalidZip');
+      }
+      const unsupportedFormat = (flags & 1) || ![0, 8].includes(method) || view.getUint16(pos + 34, true);
       const bytes = new Uint8Array(view.buffer, pos + 46, nameLength);
       const path = (flags & 2048 ? utf8 : legacy).decode(bytes).normalize('NFC');
       pos += 46 + nameLength + extra + comment;
       const directory = path.endsWith('/');
       const parts = (directory ? path.slice(0, -1) : path).split('/');
-      if ((mode && mode !== (directory ? 4 : 8)) || (directory && size) ||
+      if (unsupportedFormat || (mode && mode !== (directory ? 4 : 8)) || (directory && size) ||
           encoder.encode(path).length > 768 || parts.some(part => !part ||
           /^[ .]|[ .]$|[<>:"\\|?*\x00-\x1f\x7f]/.test(part) ||
-          rules.reserved.includes(part.split('.')[0].toUpperCase()))) throw new Error('entry');
+          rules.reserved.includes(part.split('.')[0].toUpperCase())) ||
+          (!directory && encoder.encode(parts.at(-1)).length > 180)) {
+        unsupported.push(displayName(path));
+        continue;
+      }
       if (directory) continue;
       const name = parts.at(-1);
-      if (encoder.encode(name).length > 180) throw new Error('entry');
       const key = name.toLowerCase();
       const ext = key.includes('.') ? key.split('.').pop() : '';
       total += size;
@@ -98,10 +107,10 @@
         notes += size;
         if (notes > rules.maxText) throw new Error('size');
       } else if (rules.audio.includes(ext)) {
-        if (names.has(key)) throw new Error('duplicate');
+        if (names.has(key)) return {error: form.dataset.duplicate + ' ' + displayName(path)};
         names.add(key);
         if (!size || names.size > rules.maxTracks) throw new Error('size');
-      } else unsupported.push(name);
+      } else unsupported.push(displayName(path));
     }
     if (pos !== view.byteLength) throw new Error('invalidZip');
     if (unsupported.length) {

@@ -5,14 +5,19 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from sounds import vs_waves
-from sounds.vs_tonality import update_pack_key
 from sounds.models import Pack, Sound
 from sounds.multitrack import local_waves, manifest_for, preview_root, wave_directory
 from sounds.vs_covers import request_cover_after_commit
 from sounds.vs_original import build_original_archive, original_archive, store_remote_archive, validate_original_archive
 from sounds.vs_release import (
-    activate_release, adopt_release, release_files, store_release, store_track_displays, validate_wave_assets,
+    activate_release,
+    adopt_release,
+    release_files,
+    store_release,
+    store_track_displays,
+    validate_wave_assets,
 )
+from sounds.vs_tonality import update_pack_key
 from utils.vs_audio import mix_filename
 
 
@@ -87,14 +92,26 @@ class Command(BaseCommand):
         files = release_files(manifest, active, preview / "manifest.json", originals, archive, preview / "cover.jpg")
         displays = store_track_displays(sounds) if upload or activate else None
         release, inventory = store_release(
-            manifest, files, sounds, upload=upload or activate, archive_identity=archive.stem, track_displays=displays,
+            manifest,
+            files,
+            sounds,
+            upload=upload or activate,
+            archive_identity=archive.stem,
+            track_displays=displays,
         )
         if activate:
             update_pack_key(pack, manifest, originals, release)
             activate_release(pack, release)
             request_cover_after_commit(pack)
-        self.stdout.write(json.dumps({
-            "prefix": release["prefix"], "files": len(inventory),
-            "bytes": sum(entry["size"] for entry in inventory.values()),
-            "uploaded": upload or activate, "activated": activate, "reference": release.get("reference"),
-        }))
+        self.stdout.write(
+            json.dumps(
+                {
+                    "prefix": release["prefix"],
+                    "files": len(inventory),
+                    "bytes": sum(entry["size"] for entry in inventory.values()),
+                    "uploaded": upload or activate,
+                    "activated": activate,
+                    "reference": release.get("reference"),
+                }
+            )
+        )

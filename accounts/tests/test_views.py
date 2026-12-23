@@ -333,7 +333,9 @@ class SimpleUserTest(TestCase):
         self.assertEqual(resp.status_code, 200)
 
     def test_sound_search_response(self):
-        self.assertRedirects(self.client.get(reverse("sounds-search")), "/", status_code=301, fetch_redirect_response=False)
+        self.assertRedirects(
+            self.client.get(reverse("sounds-search")), "/", status_code=301, fetch_redirect_response=False
+        )
 
     def test_geotags_embed_response(self):
         # 200 response on geotag box iframe

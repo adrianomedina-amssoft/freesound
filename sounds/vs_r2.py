@@ -42,8 +42,10 @@ def checksum(path):
 def client():
     account = os.environ["FREEVS_R2_ACCOUNT_ID"]
     return boto3.client(
-        "s3", endpoint_url=f"https://{account}.r2.cloudflarestorage.com",
-        region_name="auto", aws_access_key_id=os.environ["FREEVS_R2_ACCESS_KEY_ID"],
+        "s3",
+        endpoint_url=f"https://{account}.r2.cloudflarestorage.com",
+        region_name="auto",
+        aws_access_key_id=os.environ["FREEVS_R2_ACCESS_KEY_ID"],
         aws_secret_access_key=os.environ["FREEVS_R2_SECRET_ACCESS_KEY"],
         config=Config(s3={"addressing_style": "path"}),
     )
@@ -79,8 +81,9 @@ class StoredTrack:
             raise ValueError("Invalid track range")
         first, last = self.offset + start, self.offset + end
         obj = client().get_object(Bucket=bucket(), Key=self.archive, Range=f"bytes={first}-{last}")
-        if (obj["ContentLength"] != end - start + 1
-                or not obj.get("ContentRange", "").startswith(f"bytes {first}-{last}/")):
+        if obj["ContentLength"] != end - start + 1 or not obj.get("ContentRange", "").startswith(
+            f"bytes {first}-{last}/"
+        ):
             obj["Body"].close()
             raise ValueError("Unexpected R2 range")
         return obj["Body"]
@@ -88,11 +91,11 @@ class StoredTrack:
 
 def track_source(release, track):
     if "archive_index" not in release:
-        return track.get("key") or f'{release["prefix"]}/{track["original"]}'
+        return track.get("key") or f"{release['prefix']}/{track['original']}"
     offset = release["archive_index"].get(track["original"])
     if type(offset) is not int or offset < 30 or track["size"] <= 0:
         raise ValueError("Invalid track index")
-    key = release.get("archive") or f'{release["prefix"]}/original.zip'
+    key = release.get("archive") or f"{release['prefix']}/original.zip"
     return StoredTrack(key, offset, track["size"], track["sha256"])
 
 
@@ -129,10 +132,15 @@ def upload_file(key, path, digest=None):
     except ClientError as error:
         if error.response["ResponseMetadata"]["HTTPStatusCode"] != 404:
             raise
-        connection.upload_file(str(path), bucket(), key, ExtraArgs={
-            "ContentType": mimetypes.guess_type(path)[0] or "application/octet-stream",
-            "Metadata": {"sha256": digest},
-        })
+        connection.upload_file(
+            str(path),
+            bucket(),
+            key,
+            ExtraArgs={
+                "ContentType": mimetypes.guess_type(path)[0] or "application/octet-stream",
+                "Metadata": {"sha256": digest},
+            },
+        )
         obj = connection.head_object(Bucket=bucket(), Key=key)
     if obj["ContentLength"] != path.stat().st_size or obj["Metadata"].get("sha256") != digest:
         raise ValueError(f"R2 object differs from the source: {key}")
@@ -261,13 +269,17 @@ def object_response(request, key, content_type, *, disposition=None, revalidate=
                 byte_range = requested_range(request, metadata)
             except ValueError:
                 response = HttpResponse(status=416)
-                response["Content-Range"] = f'bytes */{metadata["ContentLength"]}'
+                response["Content-Range"] = f"bytes */{metadata['ContentLength']}"
                 response["Cache-Control"] = "private, no-store"
                 return response
             if accelerate:
-                signed = urlsplit(client().generate_presigned_url(
-                    "get_object", Params={**params, "ResponseContentDisposition": disposition}, ExpiresIn=60,
-                ))
+                signed = urlsplit(
+                    client().generate_presigned_url(
+                        "get_object",
+                        Params={**params, "ResponseContentDisposition": disposition},
+                        ExpiresIn=60,
+                    )
+                )
                 selector = byte_range.removeprefix("bytes=") if byte_range else "full"
                 response = HttpResponse(content_type=content_type)
                 response["X-Accel-Redirect"] = f"/secret/r2/{selector}/{signed.hostname}{signed.path}?{signed.query}"

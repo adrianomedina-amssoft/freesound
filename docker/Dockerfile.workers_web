@@ -92,6 +92,8 @@ FROM freesound AS freesound_test
 
 # Copy source code (skips frontend build, collectstatic, and API docs for faster CI)
 COPY --chown=fsweb:fsweb . /code
+COPY --chown=fsweb:fsweb deployment/deployment_urls.py /code/deployment_urls.py
+RUN python manage.py compilemessages -l pt_BR
 
 
 FROM freesound AS freesound_prod

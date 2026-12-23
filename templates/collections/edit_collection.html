@@ -6,28 +6,32 @@
 {% load display_sound %}
 {% load users_selector %}
 
-{% block title %}{% translate "Edit collection -" %} {{ collection.name }}{% endblock %}
+{% block title %}{% translate "Edit collection -" %} {{ collection.display_name }}{% endblock %}
 {% block page-title %}{% translate "Edit collection" %}{% endblock %}
 
 {% block page-content %}
 <div class="v-spacing-5 v-spacing-top-2">
-    <p>{% translate "You can specify a" %} <b>{% translate "name" %}</b> {% translate "for the collection, a" %} <b>{% translate "description" %}</b>{% translate ", and the" %} <b>{% translate "sounds" %}</b> {% translate "that are part of the it. You can choose a collection to be" %} <b>{% translate "private" %}</b> or <b>{% translate "public" %}</b>{% translate ". Public collections can be" %} <b>{% translate "collaboratively maintained" %}</b> {% translate "by multiple users." %}
-
-    </p>
+    {% if not collection.is_default_collection %}
+        <p>{% translate "Choose a name, description and songs for your collection. You can keep it private or make it public and invite others to collaborate." %}</p>
+    {% endif %}
 </div>
 <div class="row no-gutters">
     <div class="col-lg-8 offset-lg-2">
-        <h2 class="v-spacing-3">{{ collection.name }}</h2>
+        <h2 class="v-spacing-3">{{ collection.display_name }}</h2>
         <form id="collection-form" class="bw-form disable-on-submit do-not-submit-on-enter" method="post" novalidate>{% csrf_token %}
             {% if collection.is_default_collection %}
             <div class="v-spacing-2 text-blue">
-                {% bw_icon "notification" %}{% translate "This is your" %} <i>{% translate "default collection" %}</i>{% translate ". You cannot change its name, description or public/private status." %}
+                {% bw_icon "notification" %}{% translate "This is your default bookmarks collection. Its name, description and visibility cannot be changed." %}
             </div>
             {% endif %}
             <div>
                 {{ form.name.errors }}
                 {{ form.name.label_tag }}
-                {{ form.name }}
+                {% if collection.is_default_collection %}
+                    <input type="text" id="{{ form.name.id_for_label }}" value="{{ collection.display_name }}" disabled>
+                {% else %}
+                    {{ form.name }}
+                {% endif %}
                     <span class="helptext"><i>{{form.name.help_text|safe}}</i></span>
             </div>
             <div>
@@ -86,7 +90,7 @@
                     <div id="sounds-pagination" class="v-spacing-top-3"></div>
                 </div>
                 <div class="v-spacing-top-4">
-                    <button type="button" class="btn-inverse" data-toggle="add-sounds-modal" data-modal-url="{{ collection.add_sounds_modal_url }}">{% bw_icon 'plus' %}{% translate "Add sounds" %}</button>
+                    <button type="button" class="btn-inverse" data-toggle="add-sounds-modal" data-modal-url="{{ collection.add_sounds_modal_url }}">{% bw_icon 'plus' %}{% translate "Add songs" %}</button>
                 </div>
                 <div class="between v-spacing-top-5">
                     <span class="helptext" style="display:none" ><i>{{form.added_sounds.help_text|safe}}</i></span>

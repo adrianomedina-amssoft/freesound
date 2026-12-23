@@ -12,11 +12,16 @@ from django.db import transaction
 
 from sounds import vs_r2, vs_waves
 from sounds.models import Pack, Sound
-from sounds.vs_covers import request_cover_after_commit
-from sounds.vs_tonality import update_pack_key
 from sounds.multitrack import manifest_for, preview_root
-from sounds.vs_original import build_original_archive, original_archive, prune_original_archives, reusable_remote_archive
+from sounds.vs_covers import request_cover_after_commit
+from sounds.vs_original import (
+    build_original_archive,
+    original_archive,
+    prune_original_archives,
+    reusable_remote_archive,
+)
 from sounds.vs_release import activate_release, release_files, store_release, store_track_displays
+from sounds.vs_tonality import update_pack_key
 from utils.audioprocessing import get_sound_type
 from utils.audioprocessing.color_schemes import BEASTWHOOSH_COLOR_SCHEME
 from utils.audioprocessing.processing import create_wave_images
@@ -30,9 +35,29 @@ MAX_END_DRIFT_SAMPLES = RATE // 500
 
 def encode_segment(path, pcm):
     subprocess.run(
-        ["ffmpeg", "-nostdin", "-loglevel", "error", "-f", "s16le", "-ar", str(RATE), "-ac", "2",
-         "-i", "pipe:0", "-c:a", "libopus", "-b:a", "96k", "-fflags", "+bitexact", str(path)],
-        input=pcm, check=True,
+        [
+            "/usr/bin/ffmpeg",
+            "-nostdin",
+            "-loglevel",
+            "error",
+            "-f",
+            "s16le",
+            "-ar",
+            str(RATE),
+            "-ac",
+            "2",
+            "-i",
+            "pipe:0",
+            "-c:a",
+            "libopus",
+            "-b:a",
+            "96k",
+            "-fflags",
+            "+bitexact",
+            str(path),
+        ],
+        input=pcm,
+        check=True,
     )
 
 
@@ -42,7 +67,7 @@ def encode_stem(sound, output, source_path=None, *, segment_samples, pad_tails=F
     total = 0
     peak = 0
     source_path = str(source_path or sound.locations("path"))
-    command = ["ffmpeg", "-nostdin", "-loglevel", "error", "-i", source_path]
+    command = ["/usr/bin/ffmpeg", "-nostdin", "-loglevel", "error", "-i", source_path]
     if sound.type == "m4a":
         command += ["-af", aac_timeline_filter(source_path)]
     command += ["-ar", str(RATE), "-ac", "2", "-f", "s16le", "pipe:1"]
@@ -61,18 +86,28 @@ def encode_stem(sound, output, source_path=None, *, segment_samples, pad_tails=F
     if get_sound_type(label) == sound.type:
         label = Path(label).stem
     return {
-        "id": sound.pk, "label": label,
-        "samples": total, "peak": peak / 32768,
+        "id": sound.pk,
+        "label": label,
+        "samples": total,
+        "peak": peak / 32768,
     }
 
 
 def build_stems(sounds, output, version, originals=None, *, seconds=SECONDS, pad_tails=False):
     segment_samples = RATE * seconds
     with ThreadPoolExecutor(max_workers=4) as pool:
-        stems = list(pool.map(lambda sound: encode_stem(
-            sound, output, originals[sound.pk] if originals else None,
-            segment_samples=segment_samples, pad_tails=pad_tails,
-        ), sounds))
+        stems = list(
+            pool.map(
+                lambda sound: encode_stem(
+                    sound,
+                    output,
+                    originals[sound.pk] if originals else None,
+                    segment_samples=segment_samples,
+                    pad_tails=pad_tails,
+                ),
+                sounds,
+            )
+        )
     shortest = min(stem["samples"] for stem in stems)
     longest = max(stem["samples"] for stem in stems)
     if not pad_tails and longest - shortest > MAX_END_DRIFT_SAMPLES:
@@ -92,9 +127,14 @@ def build_stems(sounds, output, version, originals=None, *, seconds=SECONDS, pad
             (output / str(stem["id"]) / f"{chunks}.ogg").unlink()
     peak = sum(stem.pop("peak") for stem in stems)
     return {
-        "version": version, "preview_codec": "opus", "duration": samples / RATE,
-        "seconds": seconds, "sample_rate": RATE, "chunks": chunks,
-        "gain": min(1, 0.95 / peak) if peak else 1, "stems": stems,
+        "version": version,
+        "preview_codec": "opus",
+        "duration": samples / RATE,
+        "seconds": seconds,
+        "sample_rate": RATE,
+        "chunks": chunks,
+        "gain": min(1, 0.95 / peak) if peak else 1,
+        "stems": stems,
         **({"pad_preview_tails": True} if pad_tails else {}),
     }
 
@@ -102,7 +142,7 @@ def build_stems(sounds, output, version, originals=None, *, seconds=SECONDS, pad
 def build_mix(sounds, manifest, directory, originals=None):
     if not sounds:
         raise CommandError("Pack has no tracks")
-    command = ["ffmpeg", "-nostdin", "-loglevel", "error"]
+    command = ["/usr/bin/ffmpeg", "-nostdin", "-loglevel", "error"]
     filters = []
     for i, sound in enumerate(sounds):
         path = originals[sound.pk] if originals else sound.locations("path")
@@ -120,10 +160,23 @@ def build_mix(sounds, manifest, directory, originals=None):
     temporary = directory / f"mix-{uuid4().hex}{target.suffix}"
     codec = "libopus" if manifest.get("preview_codec") == "opus" else "libmp3lame"
     try:
-        subprocess.run(command + [
-            "-filter_complex", ";".join(filters), "-map", "[mix]",
-            "-c:a", codec, "-b:a", "64k", "-fflags", "+bitexact", str(temporary),
-        ], check=True)
+        subprocess.run(
+            command
+            + [
+                "-filter_complex",
+                ";".join(filters),
+                "-map",
+                "[mix]",
+                "-c:a",
+                codec,
+                "-b:a",
+                "64k",
+                "-fflags",
+                "+bitexact",
+                str(temporary),
+            ],
+            check=True,
+        )
         temporary.replace(target)
     finally:
         temporary.unlink(missing_ok=True)
@@ -133,13 +186,22 @@ def build_displays(directory, source):
     with TemporaryDirectory(dir=directory) as temporary:
         work = Path(temporary)
         pcm = work / "mix.wav"
-        subprocess.run([
-            "ffmpeg", "-nostdin", "-loglevel", "error", "-i", str(source),
-            "-c:a", "pcm_s16le", str(pcm),
-        ], check=True)
+        subprocess.run(
+            [
+                "/usr/bin/ffmpeg",
+                "-nostdin",
+                "-loglevel",
+                "error",
+                "-i",
+                str(source),
+                "-c:a",
+                "pcm_s16le",
+                str(pcm),
+            ],
+            check=True,
+        )
         wave, spectrum = work / "wave.png", work / "spectrum.jpg"
-        create_wave_images(str(pcm), str(wave), str(spectrum), 780, 301, 2048,
-                           color_scheme=BEASTWHOOSH_COLOR_SCHEME)
+        create_wave_images(str(pcm), str(wave), str(spectrum), 780, 301, 2048, color_scheme=BEASTWHOOSH_COLOR_SCHEME)
         wave.replace(directory / wave.name)
         spectrum.replace(directory / spectrum.name)
 
@@ -152,17 +214,26 @@ class Command(BaseCommand):
         modes = parser.add_mutually_exclusive_group()
         modes.add_argument("--mix-only", action="store_true")
         modes.add_argument("--displays-only", action="store_true")
-        parser.add_argument("--segment-seconds", type=int, choices=(4, SECONDS),
-                            help="Set the duration of individual preview segments on a full build.")
         parser.add_argument(
-            "--pad-preview-tails", action="store_true",
+            "--segment-seconds",
+            type=int,
+            choices=(4, SECONDS),
+            help="Set the duration of individual preview segments on a full build.",
+        )
+        parser.add_argument(
+            "--pad-preview-tails",
+            action="store_true",
             help="For tracks verified to start together, pad shorter previews with silence without changing originals.",
         )
 
     @transaction.atomic
     def handle(self, pack_id, **options):
         pack = Pack.objects.select_for_update(no_key=True).filter(pk=pack_id, is_deleted=False).first()
-        sounds = list(Sound.public.filter(pack_id=pack_id, pack__is_deleted=False).select_related("user", "license").order_by("id"))
+        sounds = list(
+            Sound.public.filter(pack_id=pack_id, pack__is_deleted=False)
+            .select_related("user", "license")
+            .order_by("id")
+        )
         if not sounds:
             raise CommandError("Pack has no public sounds")
         sounds_by_id = {sound.pk: sound for sound in sounds}
@@ -177,15 +248,12 @@ class Command(BaseCommand):
             manifest = active
             if not manifest:
                 raise CommandError("Pack has no current multitrack manifest")
-        options["segment_seconds"] = options["segment_seconds"] or (
-            4 if active and active["seconds"] == 4 else SECONDS
-        )
+        options["segment_seconds"] = options["segment_seconds"] or (4 if active and active["seconds"] == 4 else SECONDS)
         if vs_r2.enabled() or pack.vs_r2_release:
             if manifest and not pack.vs_r2_release:
                 raise CommandError("Activate an R2 release first.")
             if options["mix_only"] and any(
-                not vs_r2.matches_source(track, sounds_by_id[track["id"]])
-                for track in pack.vs_r2_release["tracks"]
+                not vs_r2.matches_source(track, sounds_by_id[track["id"]]) for track in pack.vs_r2_release["tracks"]
             ):
                 raise CommandError("Original tracks have changed. Rebuild the full preview.")
             sources = nullcontext() if options["displays_only"] else vs_r2.original_paths(pack, sounds_by_id)
@@ -204,8 +272,9 @@ class Command(BaseCommand):
                     build_displays(work, work / mix_filename(manifest))
                     for name in (mix_filename(manifest), "wave.png", "spectrum.jpg"):
                         (work / name).replace(output / name)
-                vs_waves.save_local(pack, manifest, output / mix_filename(manifest),
-                                    {s.pk: Path(s.locations("path")) for s in sounds})
+                vs_waves.save_local(
+                    pack, manifest, output / mix_filename(manifest), {s.pk: Path(s.locations("path")) for s in sounds}
+                )
             else:
                 build_displays(output, output / mix_filename(manifest))
             self.stdout.write(f"Pack {pack_id}: stereo displays ready")
@@ -217,13 +286,18 @@ class Command(BaseCommand):
         published = False
         try:
             manifest = build_stems(
-                sounds, output, version, seconds=options["segment_seconds"], pad_tails=pad_tails,
+                sounds,
+                output,
+                version,
+                seconds=options["segment_seconds"],
+                pad_tails=pad_tails,
             )
             build_mix(sounds, manifest, output)
             build_displays(output, output / mix_filename(manifest))
             archive = build_original_archive(pack, manifest, {sound.pk: sound for sound in sounds})
-            vs_waves.save_local(pack, manifest, output / mix_filename(manifest),
-                                {s.pk: Path(s.locations("path")) for s in sounds})
+            vs_waves.save_local(
+                pack, manifest, output / mix_filename(manifest), {s.pk: Path(s.locations("path")) for s in sounds}
+            )
             update_pack_key(pack, manifest, {s.pk: Path(s.locations("path")) for s in sounds})
             temporary.write_text(json.dumps(manifest), encoding="utf-8")
             temporary.replace(directory / "manifest.json")
@@ -245,7 +319,7 @@ class Command(BaseCommand):
                 build_mix(sounds, manifest, work, originals)
                 assets.update(vs_waves.upload(manifest, mix, None if "stems.wave" in assets else originals))
             else:
-                key = assets.get(mix.name, f'{pack.vs_r2_release["prefix"]}/preview/{mix.name}')
+                key = assets.get(mix.name, f"{pack.vs_r2_release['prefix']}/preview/{mix.name}")
                 vs_r2.client().download_file(vs_r2.bucket(), key, str(mix))
             build_displays(work, mix)
             names = (mix.name, "wave.png", "spectrum.jpg") if options["mix_only"] else ("wave.png", "spectrum.jpg")
@@ -260,15 +334,28 @@ class Command(BaseCommand):
         output = work / "preview"
         output.mkdir()
         manifest = build_stems(
-            sounds, output, None, originals, seconds=options["segment_seconds"], pad_tails=pad_tails,
+            sounds,
+            output,
+            None,
+            originals,
+            seconds=options["segment_seconds"],
+            pad_tails=pad_tails,
         )
         build_mix(sounds, manifest, output, originals)
         build_displays(output, output / mix_filename(manifest))
         archive_target, _ = original_archive(pack, manifest, sounds_by_id)
         existing_index = pack.vs_r2_release.get("archive_index")
         existing_archive = reusable_remote_archive(pack, archive_target.stem, sounds_by_id) if existing_index else None
-        archive = None if existing_archive else build_original_archive(
-            pack, manifest, sounds_by_id, originals, work / "original.zip",
+        archive = (
+            None
+            if existing_archive
+            else build_original_archive(
+                pack,
+                manifest,
+                sounds_by_id,
+                originals,
+                work / "original.zip",
+            )
         )
         previous = pack.vs_r2_release
         cover_key = previous.get("cover") or ""
@@ -288,8 +375,14 @@ class Command(BaseCommand):
 
         displays = store_track_displays(sounds_by_id, pack.vs_r2_release, render=render_track)
         release, _ = store_release(
-            manifest, files, sounds_by_id, shared_originals=True, archive_identity=archive_target.stem,
-            track_displays=displays, existing_archive=existing_archive, existing_index=existing_index,
+            manifest,
+            files,
+            sounds_by_id,
+            shared_originals=True,
+            archive_identity=archive_target.stem,
+            track_displays=displays,
+            existing_archive=existing_archive,
+            existing_index=existing_index,
         )
         if previous:
             if cover is None:
@@ -298,4 +391,4 @@ class Command(BaseCommand):
             release["cover_disabled"] = previous.get("cover_disabled", False)
         update_pack_key(pack, manifest, originals, release)
         activate_release(pack, release)
-        self.stdout.write(f'Pack {pack.pk}: active R2 release {release["prefix"]}')
+        self.stdout.write(f"Pack {pack.pk}: active R2 release {release['prefix']}")

@@ -1,5 +1,7 @@
 from django import template
 from django.conf import settings
+from django.utils.html import format_html
+from django.utils.translation import gettext
 
 register = template.Library()
 
@@ -83,7 +85,11 @@ def get_bst_taxonomy_description(value):
     Return BST taxonomy class description for a given taxonomy category/subcategory key.
     """
     bst_node_data = settings.BROAD_SOUND_TAXONOMY[value]
-    if bst_node_data["examples"]:
-        return f'{bst_node_data["description"]} <span class="text-light-grey">E.g. {bst_node_data["examples"]}.</span>'
-    else:
-        return bst_node_data["description"]
+    description = gettext(bst_node_data["description"])
+    if not bst_node_data["examples"]:
+        return description
+    return format_html(
+        '{} <span class="text-light-grey">{}</span>',
+        description,
+        gettext("Examples: {items}.").format(items=gettext(bst_node_data["examples"])),
+    )

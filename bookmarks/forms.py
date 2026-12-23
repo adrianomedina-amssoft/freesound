@@ -1,4 +1,3 @@
-from django.utils.translation import gettext_lazy
 #
 # Freesound is (c) MUSIC TECHNOLOGY GROUP, UNIVERSITAT POMPEU FABRA
 #
@@ -18,8 +17,8 @@ from django.utils.translation import gettext_lazy
 # Authors:
 #     See AUTHORS file.
 #
-
 from django import forms
+from django.utils.translation import gettext_lazy
 
 from bookmarks.models import Bookmark, BookmarkCategory
 
@@ -67,7 +66,9 @@ class BookmarkForm(forms.Form):
             else []
         )
 
-        self.fields["new_category_name"].widget.attrs["placeholder"] = gettext_lazy("Fill in the name for the new category")
+        self.fields["new_category_name"].widget.attrs["placeholder"] = gettext_lazy(
+            "Fill in the name for the new category"
+        )
         self.fields["category"].widget.attrs = {
             "data-grey-items": f"{self.NO_CATEGORY_CHOICE_VALUE},{self.NEW_CATEGORY_CHOICE_VALUE}"
         }

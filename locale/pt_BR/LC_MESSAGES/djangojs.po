@@ -297,3 +297,30 @@ msgstr "Abrir VS"
 
 msgid "Next download available at"
 msgstr "Próximo download disponível às"
+
+msgid "Are you sure you want to remove these packs?"
+msgstr "Deseja remover estes pacotes?"
+
+msgid "Note that the sounds inside these packs will not be deleted."
+msgstr "As faixas desses pacotes serão mantidas."
+
+msgid "Are you sure you want to remove this pack?"
+msgstr "Deseja remover este pacote?"
+
+msgid "Note that the sounds inside this pack will not be deleted."
+msgstr "As faixas desse pacote serão mantidas."
+
+msgid "Are you sure you want to remove these sounds?"
+msgstr "Deseja remover estas faixas?"
+
+msgid "Are you sure you want to remove this sound?"
+msgstr "Deseja remover esta faixa?"
+
+msgid "Be aware that this action is irreversible..."
+msgstr "Esta ação é irreversível."
+
+msgid "Are you sure you want to remove these sound files?"
+msgstr "Deseja remover estes arquivos de áudio?"
+
+msgid "Are you sure you want to remove this sound file?"
+msgstr "Deseja remover este arquivo de áudio?"

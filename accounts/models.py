@@ -37,6 +37,7 @@ from django.dispatch import receiver
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.encoding import smart_str
+from django.utils.translation import gettext_noop
 from psycopg.errors import ForeignKeyViolation
 
 import tickets
@@ -738,26 +739,27 @@ class AIPreference(models.Model):
     AI_PREFERENCE_CHOICES_AND_EXPLANATION = [
         {
             "code": settings.AI_PREF_NO_ADDITIONAL_PREFERENCES,
-            "label": "No additional preferences",
-            "explanation": """No additional statement, your sounds remain subject to the Creative Commons license terms selected for them. 
-            <a href="/help/faq/#can-my-sounds-be-used-to-train-generative-artificial-intelligence-gen-ai-models">Read here for more details</a>.""",
+            "label": gettext_noop("No additional preferences"),
+            "explanation": gettext_noop("The license terms you chose for each track still apply."),
         },
         {
             "code": settings.AI_PREF_OPEN_MODELS,
-            "label": "Open Source Models only",
-            "explanation": """In addition to the Creative Commons license terms, you express a preference for your sounds to be used for the purpose of training Gen AI models <b>only when the trained models are released as Open Source Models and made freely available to the public</b>.
-            <a href="/help/faq/#can-my-sounds-be-used-to-train-generative-artificial-intelligence-gen-ai-models">Read here for more details</a>.""",
+            "label": gettext_noop("Open Source Models only"),
+            "explanation": gettext_noop(
+                "I prefer that my tracks be used for training only if the resulting models are open source and freely available to everyone."
+            ),
         },
         {
             "code": settings.AI_PREF_OPEN_NONCOMMERCIAL_MODELS,
-            "label": "Non-Commercial Open Source Models only",
-            "explanation": """In addition to the Creative Commons license terms, you express a preference for your sounds to be used for the purpose of training Gen AI models <b>only when the trained models are released as Open Source Models, made freely available to the public, and not trained in a commercial setting nor used for commercial purposes</b>. 
-            <a href="/help/faq/#can-my-sounds-be-used-to-train-generative-artificial-intelligence-gen-ai-models">Read here for more details</a>.""",
+            "label": gettext_noop("Non-Commercial Open Source Models only"),
+            "explanation": gettext_noop(
+                "I prefer the same conditions as above, with no training in a commercial setting and no commercial use of the models."
+            ),
         },
         {
             "code": settings.AI_PREF_NO_GEN_AI,
-            "label": "No generative AI",
-            "explanation": """You express a preference that your sounds not be used for the purpose of training Gen AI models. <a href="/help/faq/#can-my-sounds-be-used-to-train-generative-artificial-intelligence-gen-ai-models">Read here for more details</a>.""",
+            "label": gettext_noop("No generative AI"),
+            "explanation": gettext_noop("I prefer that my tracks not be used to train generative AI models."),
         },
     ]
 

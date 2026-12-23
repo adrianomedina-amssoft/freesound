@@ -26,8 +26,7 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from django.contrib.postgres.fields import ArrayField
 from django.core.exceptions import ValidationError
-from django.db import transaction
-from django.db import models
+from django.db import models, transaction
 from django.db.models import Avg, Count, F, Sum
 from django.db.models.functions import Greatest
 from django.db.models.signals import post_delete, post_save
@@ -142,6 +141,10 @@ class Collection(LicenseSummaryMixin, models.Model):
         return f"{self.name}"
 
     @property
+    def display_name(self):
+        return gettext("My bookmarks") if self.is_default_collection else self.name
+
+    @property
     def url_kwargs(self):
         collection_name_slug = slugify(self.name, replace_unicode=True)
         if collection_name_slug == "":
@@ -217,7 +220,9 @@ class Collection(LicenseSummaryMixin, models.Model):
         collection = Collection.objects.select_for_update().get(pk=self.pk)
         if settings.ROOT_URLCONF == "deployment_urls":
             collection.check_track_limit(added=[sound.pk])
-        CollectionSound.objects.get_or_create(collection=collection, sound=sound, defaults={"user": user, "status": "OK"})
+        CollectionSound.objects.get_or_create(
+            collection=collection, sound=sound, defaults={"user": user, "status": "OK"}
+        )
         self.featured_sound_ids = collection.featured_sound_ids
         if not feature or sound.id in self.featured_sound_ids:
             return False

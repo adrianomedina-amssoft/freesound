@@ -135,7 +135,7 @@
                         <label for="vs-collection">{% translate "Collection" %}</label>
                         <select id="vs-collection" name="collection" required>
                             {% if not collections %}<option value="-1">{% translate "My bookmarks" %}</option>{% endif %}
-                            {% for collection in collections %}<option value="{{ collection.pk }}">{{ collection.name }}{% if collection.pk in saved_collection_ids %} ({% translate "saved" %}){% endif %}</option>{% endfor %}
+                            {% for collection in collections %}<option value="{{ collection.pk }}">{{ collection.display_name }}{% if collection.pk in saved_collection_ids %} ({% translate "saved" %}){% endif %}</option>{% endfor %}
                         </select>
                         <button class="btn-secondary" name="action" value="save-pack">{% translate "Save VS" %}</button>
                         {% if saved_collection_ids %}<button class="btn-secondary" name="action" value="remove-pack">{% translate "Remove VS" %}</button>{% endif %}

@@ -1,7 +1,7 @@
-import os
 import gzip
 import hashlib
 import json
+import os
 import zlib
 from datetime import timedelta
 from io import BytesIO
@@ -12,7 +12,6 @@ from unittest.mock import patch
 from zipfile import ZipFile
 
 from botocore.exceptions import ClientError
-
 from django.contrib.auth import get_user_model
 from django.contrib.sites.models import Site
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -35,12 +34,55 @@ class AutomaticCoverTests(TestCase):
     def setUp(self):
         self.publisher = get_user_model().objects.create_user("free-vs-gospel", "publisher@example.com")
         self.pack = Pack.objects.create(
-            user=self.publisher, name="Único — Fernandinho", vs_r2_release={"cover": ""},
+            user=self.publisher,
+            name="Único — Fernandinho",
+            vs_r2_release={"cover": ""},
             vs_artist=VSArtist.objects.create(name="Fernandinho"),
         )
 
+    def test_extreme_cover_dimensions_do_not_replace_existing_artwork(self):
+        from PIL import Image
+
+        from sounds.vs_covers import save_cover
+
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "1").mkdir()
+            previous = root / "1" / "cover.jpg"
+            previous.write_bytes(b"previous")
+            image = root / "source.png"
+            Image.new("RGB", (1, 2048)).save(image)
+            with patch("sounds.multitrack.preview_root", return_value=root), self.assertRaises(CommandError):
+                save_cover(SimpleNamespace(pk=1, vs_r2_release={}), image)
+            self.assertEqual(previous.read_bytes(), b"previous")
+
+    def test_uploaded_cover_keeps_both_edges_on_square_canvas(self):
+        from PIL import Image
+
+        from sounds.vs_covers import save_cover
+
+        for width, height in ((320, 160), (160, 320), (320, 320)):
+            with self.subTest(shape=(width, height)), TemporaryDirectory() as folder:
+                root = Path(folder)
+                pack = SimpleNamespace(pk=1, vs_r2_release={})
+                (root / "1").mkdir()
+                image = Image.new("RGB", (width, height), "white")
+                image.paste("red", (0, 0, width // 8, height // 8))
+                image.paste("blue", (width * 7 // 8, height * 7 // 8, width, height))
+                image.save(root / "source.png")
+                with patch("sounds.multitrack.preview_root", return_value=root):
+                    save_cover(pack, root / "source.png")
+                with Image.open(root / "1" / "cover.jpg") as result:
+                    self.assertEqual(result.size, (640, 640))
+                    x, y = (160 if width < height else 0), (160 if height < width else 0)
+                    self.assertGreater(result.getpixel((x + 16, y + 16))[0], 220)
+                    self.assertLess(result.getpixel((x + 16, y + 16))[1], 40)
+                    self.assertGreater(result.getpixel((623 - x, 623 - y))[2], 220)
+                    self.assertLess(result.getpixel((623 - x, 623 - y))[1], 40)
+
     def test_applies_approved_r2_cover_and_respects_ownership_change(self):
         from PIL import Image
+
         from sounds.vs_covers import find_vs_cover
 
         image = BytesIO()
@@ -49,11 +91,13 @@ class AutomaticCoverTests(TestCase):
         key = f"vs-assets/{hashlib.sha256(data).hexdigest()}/cover.jpg"
         catalog = {"1": {"key": key, "source": "approved source", "original": True}}
         track = {"trackId": 1, "trackName": "Único (Live)", "artistName": "Fernandinho"}
-        with patch.dict(os.environ, {"FREEVS_APPROVED_COVERS": json.dumps(catalog), "FREEVS_R2_BUCKET": "test"}), \
-                patch("sounds.vs_r2.enabled", return_value=True), \
-                patch("sounds.multitrack.manifest_for", return_value={"version": "a" * 32}), \
-                patch("sounds.vs_r2.client") as storage, \
-                patch("sounds.vs_covers.requests.get") as search:
+        with (
+            patch.dict(os.environ, {"FREEVS_APPROVED_COVERS": json.dumps(catalog), "FREEVS_R2_BUCKET": "test"}),
+            patch("sounds.vs_r2.enabled", return_value=True),
+            patch("sounds.multitrack.manifest_for", return_value={"version": "a" * 32}),
+            patch("sounds.vs_r2.client") as storage,
+            patch("sounds.vs_covers.requests.get") as search,
+        ):
             search.return_value.json.return_value = {"results": [track]}
             storage.return_value.get_object.return_value = {"Body": BytesIO(data)}
             find_vs_cover.run(self.pack.pk)
@@ -95,14 +139,23 @@ class AutomaticCoverTests(TestCase):
         Image.new("RGB", (16, 16), "blue").save(image, "PNG")
         url = reverse("pack-edit", args=[user.username, pack.pk])
         self.client.force_login(user)
-        with TemporaryDirectory() as directory, override_settings(DATA_PATH=directory), patch(
-            "sounds.multitrack.manifest_for", return_value={"version": "a" * 32},
+        with (
+            TemporaryDirectory() as directory,
+            override_settings(DATA_PATH=directory),
+            patch(
+                "sounds.multitrack.manifest_for",
+                return_value={"version": "a" * 32},
+            ),
         ):
             cover = Path(directory) / "multitrack" / str(pack.pk) / "cover.jpg"
             cover.parent.mkdir(parents=True)
-            response = self.client.post(url, {
-                "vs_cover_action": "1", "vs_cover": SimpleUploadedFile("cover.png", image.getvalue()),
-            })
+            response = self.client.post(
+                url,
+                {
+                    "vs_cover_action": "1",
+                    "vs_cover": SimpleUploadedFile("cover.png", image.getvalue()),
+                },
+            )
             self.assertEqual(response.status_code, 302)
             with Image.open(cover) as saved:
                 self.assertEqual(saved.size, (640, 640))
@@ -204,7 +257,9 @@ class R2MediaTests(SimpleTestCase):
                 request = self.factory.get("/", HTTP_RANGE="bytes=90-120", HTTP_IF_RANGE=value)
                 response = vs_r2.object_response(request, "original.zip", "application/zip", disposition="attachment")
                 self.assertTrue(response["X-Accel-Redirect"].startswith(f"/secret/r2/{expected}/"))
-        self.assertEqual(vs_r2.requested_range(self.factory.get("/", HTTP_RANGE="bytes=-10"), self.metadata), "bytes=90-99")
+        self.assertEqual(
+            vs_r2.requested_range(self.factory.get("/", HTTP_RANGE="bytes=-10"), self.metadata), "bytes=90-99"
+        )
 
     @patch("sounds.vs_r2.client")
     def test_replaced_original_is_read_from_local_processing_file(self, client):
@@ -212,11 +267,14 @@ class R2MediaTests(SimpleTestCase):
             path = Path(work) / "original.mp3"
             content = b"new audio"
             path.write_bytes(content)
-            sound = SimpleNamespace(md5="stable", crc=f"{zlib.crc32(content):08x}", filesize=len(content),
-                                    locations=lambda _: str(path))
-            pack = SimpleNamespace(vs_r2_release={
-                "tracks": [{"id": 1, "md5": "stable", "crc": "old", "size": 50}],
-            })
+            sound = SimpleNamespace(
+                md5="stable", crc=f"{zlib.crc32(content):08x}", filesize=len(content), locations=lambda _: str(path)
+            )
+            pack = SimpleNamespace(
+                vs_r2_release={
+                    "tracks": [{"id": 1, "md5": "stable", "crc": "old", "size": 50}],
+                }
+            )
             with vs_r2.original_paths(pack, {1: sound}) as paths:
                 self.assertEqual(paths[1], path)
             client.assert_not_called()
@@ -227,14 +285,23 @@ class R2MediaTests(SimpleTestCase):
 
     @patch("sounds.vs_r2.object_metadata")
     def test_release_with_missing_chunk_cannot_be_activated(self, head):
-        names = ("preview/manifest.json", "original.zip", "preview/mix.mp3", "preview/wave.png",
-                 "preview/spectrum.jpg", "originals/01.mp3", "preview/5/0.flac")
+        names = (
+            "preview/manifest.json",
+            "original.zip",
+            "preview/mix.mp3",
+            "preview/wave.png",
+            "preview/spectrum.jpg",
+            "originals/01.mp3",
+            "preview/5/0.flac",
+        )
         inventory = {name: {"sha256": "a" * 64, "size": 100} for name in names}
         head.side_effect = lambda key: (
             None if key.endswith(".flac") else {"Metadata": {"sha256": "a" * 64}, "ContentLength": 100}
         )
         release = {
-            "prefix": "vs-staging/release", "cover": "", "manifest": {"chunks": 1},
+            "prefix": "vs-staging/release",
+            "cover": "",
+            "manifest": {"chunks": 1},
             "tracks": [{"source_id": 5, "original": "originals/01.mp3", "sha256": "a" * 64, "size": 100}],
         }
         with self.assertRaisesRegex(CommandError, "preview/5/0.flac"):
@@ -247,19 +314,32 @@ class R2PreviewRefreshTests(TestCase):
 
     def setUp(self):
         _, packs, sounds = create_user_and_sounds(
-            num_sounds=1, num_packs=1, type="mp3", processing_state="OK", moderation_state="OK",
+            num_sounds=1,
+            num_packs=1,
+            type="mp3",
+            processing_state="OK",
+            moderation_state="OK",
         )
         self.pack = packs[0]
         self.sound = sounds[0]
         self.pack.vs_r2_release = {
             "prefix": "release",
             "manifest": {
-                "version": "a" * 32, "duration": 8, "seconds": 8, "gain": 1, "chunks": 1,
+                "version": "a" * 32,
+                "duration": 8,
+                "seconds": 8,
+                "gain": 1,
+                "chunks": 1,
                 "stems": [{"id": self.sound.pk, "label": "Baixo"}],
             },
-            "tracks": [{
-                "id": self.sound.pk, "md5": self.sound.md5, "crc": self.sound.crc, "size": self.sound.filesize,
-            }],
+            "tracks": [
+                {
+                    "id": self.sound.pk,
+                    "md5": self.sound.md5,
+                    "crc": self.sound.crc,
+                    "size": self.sound.filesize,
+                }
+            ],
         }
         self.pack.save(update_fields=["vs_r2_release"])
 
@@ -335,7 +415,10 @@ class R2PublicationTests(TestCase):
         self.fail_zip = False
         self.modified = timezone.now().replace(microsecond=0)
         _, (self.pack,), (self.sound,) = create_user_and_sounds(
-            num_packs=1, type="wav", processing_state="OK", moderation_state="OK",
+            num_packs=1,
+            type="wav",
+            processing_state="OK",
+            moderation_state="OK",
         )
         self.path = Path(self.sound.locations("path"))
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -352,8 +435,12 @@ class R2PublicationTests(TestCase):
         if Key not in self.objects:
             raise ClientError({"Error": {"Code": "404"}, "ResponseMetadata": {"HTTPStatusCode": 404}}, "HeadObject")
         data, metadata = self.objects[Key]
-        return {"ContentLength": len(data), "Metadata": metadata, "LastModified": self.modified,
-                "ETag": f'"{hashlib.sha256(data).hexdigest()}"'}
+        return {
+            "ContentLength": len(data),
+            "Metadata": metadata,
+            "LastModified": self.modified,
+            "ETag": f'"{hashlib.sha256(data).hexdigest()}"',
+        }
 
     def put_object(self, *, Key, Body, **kwargs):
         self.objects[Key] = (Body, {})
@@ -371,7 +458,7 @@ class R2PublicationTests(TestCase):
         if Range:
             start, end = map(int, Range.removeprefix("bytes=").split("-"))
             result["ContentRange"] = f"bytes {start}-{end}/{len(data)}"
-            data = data[start:end + 1]
+            data = data[start : end + 1]
         return {**metadata, **result, "Body": BytesIO(data), "ContentLength": len(data)}
 
     def download_file(self, bucket, key, filename):
@@ -445,8 +532,15 @@ class R2PublicationTests(TestCase):
         page = self.client.get(url, follow=True)
         card = page.context["mix_card"]
         manifest = page.context["multitrack"]
-        segment = f'{manifest["base"]}{self.sound.pk}/0/?v={manifest["preview_revision"]}'
-        for asset in (card["cover"], card["wave"], card["spectrum"], card["mix"], manifest["stems"][0]["wave"], segment):
+        segment = f"{manifest['base']}{self.sound.pk}/0/?v={manifest['preview_revision']}"
+        for asset in (
+            card["cover"],
+            card["wave"],
+            card["spectrum"],
+            card["mix"],
+            manifest["stems"][0]["wave"],
+            segment,
+        ):
             with self.subTest(url=asset):
                 response = self.client.head(asset)
                 self.assertEqual(response.status_code, 200)
@@ -508,8 +602,9 @@ class R2PublicationTests(TestCase):
                     self.assertNotIn("Content-Range", response)
             read.assert_not_called()
 
-        response = self.client.get(url, HTTP_IF_NONE_MATCH='"old"', HTTP_IF_MODIFIED_SINCE=modified,
-                                   HTTP_RANGE="bytes=0-5")
+        response = self.client.get(
+            url, HTTP_IF_NONE_MATCH='"old"', HTTP_IF_MODIFIED_SINCE=modified, HTTP_RANGE="bytes=0-5"
+        )
         self.assertEqual(response.status_code, 206)
         self.assertEqual(len(b"".join(response.streaming_content)), 6)
 
@@ -518,7 +613,7 @@ class R2PublicationTests(TestCase):
         self.assertEqual(response["Cache-Control"], "private, no-store")
 
         release = Pack.objects.get(pk=self.pack.pk).vs_r2_release
-        archive_key = release.get("archive", f'{release["prefix"]}/original.zip')
+        archive_key = release.get("archive", f"{release['prefix']}/original.zip")
         archive_etag = self.head_object(Key=archive_key)["ETag"]
         request = RequestFactory().head("/download", HTTP_IF_NONE_MATCH=archive_etag)
         response = vs_r2.object_response(request, archive_key, "application/zip", disposition="attachment")
@@ -537,10 +632,12 @@ class R2PublicationTests(TestCase):
         call_command("build_vs_preview", self.pack.pk)
         self.pack.refresh_from_db()
         initial = self.pack.vs_r2_release
-        initial_archive = initial.get("archive", f'{initial["prefix"]}/original.zip')
+        initial_archive = initial.get("archive", f"{initial['prefix']}/original.zip")
         self.assertEqual(initial["manifest"]["chunks"], 1)
 
-        with patch("sounds.management.commands.build_vs_preview.build_original_archive", wraps=build_original_archive) as build:
+        with patch(
+            "sounds.management.commands.build_vs_preview.build_original_archive", wraps=build_original_archive
+        ) as build:
             call_command("build_vs_preview", self.pack.pk, segment_seconds=4)
         self.pack.refresh_from_db()
         rebuilt = self.pack.vs_r2_release
@@ -602,7 +699,11 @@ class R2PublicationTests(TestCase):
         source = self.pack.vs_r2_release
         Sound.objects.filter(pk=self.sound.pk).update(md5="different")
         _, (target,), (track,) = create_user_and_sounds(
-            username="publisher", num_packs=1, type="wav", processing_state="OK", moderation_state="OK",
+            username="publisher",
+            num_packs=1,
+            type="wav",
+            processing_state="OK",
+            moderation_state="OK",
         )
         Sound.objects.filter(pk=track.pk).update(md5=self.sound.md5, crc=self.sound.crc, filesize=self.sound.filesize)
         source_site.domain = "production.example.com"
@@ -640,7 +741,7 @@ class R2PublicationTests(TestCase):
             self.assertEqual(active["assets"][name], source["assets"][name])
         self.assertEqual(active["track_displays"][str(track.pk)], source["track_displays"][str(self.sound.pk)])
         with ZipFile(BytesIO(self.objects[active["archive"]][0])) as archive:
-            entry, = archive.namelist()
+            (entry,) = archive.namelist()
             self.assertTrue(entry.endswith(" - publisher.wav"))
             self.assertEqual(archive.read(entry), original)
 
@@ -694,20 +795,28 @@ class R2ExportRecoveryTests(TestCase):
     @override_settings(VS_EXPORT_MIN_FREE_PERCENT=15)
     def test_export_checks_r2_copy_size_before_staging_originals(self):
         user = get_user_model().objects.create_user("large-export-review")
-        pack = Pack.objects.create(user=user, name="Large R2 export", vs_r2_release={"tracks": [
-            {"id": 1, "size": 120, "md5": "same", "crc": "same"},
-            {"id": 2, "size": 100, "md5": "replaced", "crc": "old"},
-        ]})
+        pack = Pack.objects.create(
+            user=user,
+            name="Large R2 export",
+            vs_r2_release={
+                "tracks": [
+                    {"id": 1, "size": 120, "md5": "same", "crc": "same"},
+                    {"id": 2, "size": 100, "md5": "replaced", "crc": "old"},
+                ]
+            },
+        )
         job = VSExport.objects.create(pack=pack, key="d" * 64, semitones=-2, state="queued")
         unchanged = SimpleNamespace(filesize=120, md5="same", crc="same")
         replaced = SimpleNamespace(filesize=100, md5="replaced", crc="new")
-        with TemporaryDirectory() as work, \
-                patch("sounds.vs_exports.export_root", return_value=Path(work)), \
-                patch("sounds.vs_exports.clean_exports"), \
-                patch("sounds.vs_exports.source_snapshot", return_value=(job.key, {}, {1: unchanged, 2: replaced}, {})), \
-                patch("sounds.vs_r2.original_paths") as paths, \
-                patch("sounds.vs_exports.build_export") as build, \
-                patch("sounds.vs_exports.shutil.disk_usage") as usage:
+        with (
+            TemporaryDirectory() as work,
+            patch("sounds.vs_exports.export_root", return_value=Path(work)),
+            patch("sounds.vs_exports.clean_exports"),
+            patch("sounds.vs_exports.source_snapshot", return_value=(job.key, {}, {1: unchanged, 2: replaced}, {})),
+            patch("sounds.vs_r2.original_paths") as paths,
+            patch("sounds.vs_exports.build_export") as build,
+            patch("sounds.vs_exports.shutil.disk_usage") as usage,
+        ):
             usage.return_value = SimpleNamespace(total=1000, free=269)
             render_export.run(job.pk)
             job.refresh_from_db()
@@ -727,8 +836,9 @@ class R2ExportRecoveryTests(TestCase):
     def test_missing_ready_archive_can_be_generated_again(self, snapshot, blocked, head, enqueue):
         user = get_user_model().objects.create_user("r2-cache-review")
         pack = Pack.objects.create(user=user, name="R2 cache review")
-        job = VSExport.objects.create(pack=pack, key="a" * 64, semitones=-2, state="ready",
-                                     r2_key="vs-exports/local/missing.zip")
+        job = VSExport.objects.create(
+            pack=pack, key="a" * 64, semitones=-2, state="ready", r2_key="vs-exports/local/missing.zip"
+        )
         VSExportRequest.objects.create(user=user, export=job)
         snapshot.return_value = (job.key, {"stems": [{"id": 1}]}, {}, {})
         self.client.force_login(user)
@@ -746,8 +856,9 @@ class R2ExportRecoveryTests(TestCase):
     def test_local_space_pressure_cannot_evict_remote_archive(self, disk_usage, client):
         user = get_user_model().objects.create_user("r2-quota-review")
         pack = Pack.objects.create(user=user, name="R2 quota review")
-        job = VSExport.objects.create(pack=pack, key="b" * 64, semitones=-2, state="ready",
-                                     r2_key="vs-exports/local/valid.zip")
+        job = VSExport.objects.create(
+            pack=pack, key="b" * 64, semitones=-2, state="ready", r2_key="vs-exports/local/valid.zip"
+        )
         VSExport.objects.filter(pk=job.pk).update(updated=timezone.now() - timedelta(hours=1))
         with TemporaryDirectory() as work:
             root = Path(work)
@@ -763,8 +874,9 @@ class R2ExportRecoveryTests(TestCase):
     def test_cleanup_deletes_archive_left_by_failed_upload_job(self, reserve, client):
         user = get_user_model().objects.create_user("r2-cleanup-review")
         pack = Pack.objects.create(user=user, name="R2 cleanup review")
-        job = VSExport.objects.create(pack=pack, key="c" * 64, semitones=-2, state="failed",
-                                     r2_key="vs-exports/local/partial.zip")
+        job = VSExport.objects.create(
+            pack=pack, key="c" * 64, semitones=-2, state="failed", r2_key="vs-exports/local/partial.zip"
+        )
         VSExport.objects.filter(pk=job.pk).update(updated=timezone.now() - timedelta(days=2))
         with TemporaryDirectory() as work, patch("sounds.vs_exports.export_root", return_value=Path(work)):
             clean_exports()

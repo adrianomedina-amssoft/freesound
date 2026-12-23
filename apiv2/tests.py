@@ -331,8 +331,9 @@ class TestDownloadViews(TestCase):
         pack.vs_r2_release = {"archive_identity": "0" * 64, "prefix": "test", "archive_index": {}}
         pack.save(update_fields=["vs_r2_release"])
         dispatch.return_value = HttpResponse()
-        response = self.client.get(reverse("apiv2-pack-download", kwargs={"pk": pack.pk}),
-                                   secure=True, **self.auth_headers)
+        response = self.client.get(
+            reverse("apiv2-pack-download", kwargs={"pk": pack.pk}), secure=True, **self.auth_headers
+        )
         self.assertEqual(response.status_code, 404)
         dispatch.assert_not_called()
         self.assertFalse(PackDownloadAPI.objects.exists())

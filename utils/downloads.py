@@ -41,6 +41,7 @@ def download_sounds(
 ) -> HttpResponse:
     """Build a ZIP or an Nginx manifest. Collections can supply a separate license file."""
     from sounds import vs_edge
+
     if vs_edge.enabled() and any(sound.pack_id and sound.pack.vs_r2_release for sound in sounds_list):
         return HttpResponse(gettext("Download each selected VS from its own page."), status=409)
 
@@ -69,7 +70,9 @@ def download_sounds(
     if licenses_file_content is not None:
         payload = licenses_file_content.encode("UTF-8")
         filelist = "%02x %i %s _readme_and_license.txt\r\n" % (
-            zlib.crc32(payload) & 0xFFFFFFFF, len(payload), licenses_file_url,
+            zlib.crc32(payload) & 0xFFFFFFFF,
+            len(payload),
+            licenses_file_url,
         )
     for sound in sounds_list:
         if sound.crc == "":

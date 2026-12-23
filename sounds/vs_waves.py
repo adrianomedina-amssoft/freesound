@@ -18,10 +18,25 @@ def encode(path, count, *, instrument=True):
     trim = ["-af", aac_timeline_filter(path)] if Path(path).suffix.lower() == ".m4a" else []
     with TemporaryDirectory() as tmp:
         pcm = Path(tmp) / "wave.wav"
-        subprocess.run([
-            "ffmpeg", "-nostdin", "-v", "error", "-i", str(path), "-map", "0:a:0", *trim,
-            "-ar", "24000", "-c:a", "pcm_s16le", str(pcm),
-        ], check=True)
+        subprocess.run(
+            [
+                "/usr/bin/ffmpeg",
+                "-nostdin",
+                "-v",
+                "error",
+                "-i",
+                str(path),
+                "-map",
+                "0:a:0",
+                *trim,
+                "-ar",
+                "24000",
+                "-c:a",
+                "pcm_s16le",
+                str(pcm),
+            ],
+            check=True,
+        )
         with wave.open(str(pcm), "rb") as source:
             return encode_blocks(source, count, instrument)
 
@@ -45,9 +60,9 @@ def encode_blocks(source, count, instrument):
         if not peaks[i]:
             continue
         start = max(0, min(peak - 512, len(samples) - 1024))
-        section = samples[start:start + 1024, channel]
+        section = samples[start : start + 1024, channel]
         offset = (1024 - len(section)) // 2
-        spectrum = np.abs(np.fft.rfft(section * window[offset:offset + len(section)], n=1024))
+        spectrum = np.abs(np.fft.rfft(section * window[offset : offset + len(section)], n=1024))
         centroid = spectrum @ freqs / (spectrum.sum() + 1e-12)
         colors[i] = round(7 * min(1, max(0, np.log10(max(1, centroid) / 100) / 2)))
     # Lift quiet instruments to at most 25% height (32x ceiling). Keep the mix ruler absolute.

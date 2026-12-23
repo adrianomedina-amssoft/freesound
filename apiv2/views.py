@@ -502,6 +502,7 @@ class DownloadSound(DownloadAPIView):
         except Sound.DoesNotExist:
             raise NotFoundException(resource=self)
         from django.utils.http import content_disposition_header
+
         from sounds import vs_edge, vs_r2
 
         sound_path, sound_friendly_filename, sound_sendfile_url = prepare_sendfile_arguments_for_sound_download(sound)
@@ -511,7 +512,10 @@ class DownloadSound(DownloadAPIView):
                 return Response({"download": reverse("apiv2-pack-download", args=[sound.pack_id])}, status=409)
             disposition = content_disposition_header(True, sound_friendly_filename)
             remote_response = vs_r2.object_response(
-                request, key, CONTENT_TYPES.get(sound.type, "application/octet-stream"), disposition=disposition,
+                request,
+                key,
+                CONTENT_TYPES.get(sound.type, "application/octet-stream"),
+                disposition=disposition,
             )
             if remote_response.status_code >= 400:
                 return remote_response
@@ -723,6 +727,7 @@ class DownloadPack(DownloadAPIView):
         remote_response = None
         if pack.vs_r2_release:
             from django.utils.http import content_disposition_header
+
             from sounds import vs_download_queue, vs_edge, vs_r2
             from sounds.multitrack import manifest_for
             from sounds.vs_original import current_r2_archive
@@ -1115,7 +1120,9 @@ class BookmarkSound(WriteRequiredGenericAPIView):
                     try:
                         collection.add_sound(sound, self.user)
                     except ValidationError as error:
-                        raise BadRequestException(msg="This collection has reached its track limit.", resource=self) from error
+                        raise BadRequestException(
+                            msg="This collection has reached its track limit.", resource=self
+                        ) from error
 
                     return Response(
                         data={"detail": f"Successfully added sound {sound_id} to collection {collection_name}."},
