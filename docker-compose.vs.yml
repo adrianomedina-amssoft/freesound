@@ -52,6 +52,7 @@ services:
   redis:
     image: redis:8.4.2
     restart: unless-stopped
+    volumes: [redis_data:/data]
   rabbitmq:
     image: rabbitmq:4.2.5-management
     restart: unless-stopped
@@ -150,6 +151,7 @@ services:
       - ./deployment/nginx.conf:/etc/nginx/conf.d/default.conf:ro
 volumes:
   pg:
+  redis_data:
   media:
   rabbit:
   solr:
