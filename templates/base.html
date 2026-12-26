@@ -94,8 +94,8 @@
                     notice.hidden = true;
                     try { sessionStorage.setItem(key, '1'); } catch { /* Storage unavailable */ }
                 });
-                const nav = notice.previousElementSibling;
-                if (nav?.matches('nav.bw-nav')) {
+                const nav = notice.parentElement.querySelector(':scope > nav.bw-nav');
+                if (nav) {
                     const alignNotice = () => {
                         notice.style.marginTop = getComputedStyle(nav).position === 'fixed'
                             ? nav.offsetHeight + 'px' : '';
