@@ -62,7 +62,7 @@ const initRegistrationForm = modal => {
   initializeStuffInContainer(modal, false, false);
 
   // Bind click actions on links to move to other login modals
-  initLoginAndRegistrationModalLinks('registerModal');
+  initBackToLogin(modal);
 
   // Add "next" parameter to the form action so users are redirected to the same page when registration finishes
   const { pathname, search, hash } = window.location;
@@ -117,50 +117,30 @@ const initProblemsLoggingInForm = problemsLoggingInForm => {
   };
 };
 
-const initLoginAndRegistrationModalLinks = modalContainerId => {
-  const modalContainer = document.getElementById(modalContainerId);
-  [
-    ...modalContainer.querySelectorAll('[data-link="problemsLoggingInModal"]'),
-  ].forEach(link => {
-    link.addEventListener('click', () => {
-      dismissModal(modalContainerId);
-      handleProblemsLoggingInModal();
-    });
-  });
-  [...modalContainer.querySelectorAll('[data-link="loginModal"]')].forEach(
-    link => {
-      link.addEventListener('click', () => {
-        dismissModal(modalContainerId);
-        handleLoginModal();
-      });
-    }
-  );
-  [...modalContainer.querySelectorAll('[data-link="registerModal"]')].forEach(
-    link => {
-      link.addEventListener('click', () => {
-        dismissModal(modalContainerId);
-        handleRegistrationModal();
-      });
-    }
-  );
+const initBackToLogin = modal => {
+  const link = modal.querySelector('[data-link="loginModal"]');
+  if (!link) return;
+  link.onclick = event => {
+    event.preventDefault();
+    dismissModal(modal.id);
+    handleLoginModal();
+  };
 };
 
 const handleLoginModal = () => {
   activateModal('loginModal');
-  initLoginAndRegistrationModalLinks('loginModal');
   initLoginForm(document.getElementById('loginForm'));
 };
 
 const handleProblemsLoggingInModal = () => {
   activateModal('problemsLoggingInModal');
-  initLoginAndRegistrationModalLinks('problemsLoggingInModal');
+  initBackToLogin(document.getElementById('problemsLoggingInModal'));
   initProblemsLoggingInForm(
     document.getElementById('problemsLoggingInModalForm')
   );
 };
 
 const handleRegistrationModal = () => {
-  if (document.querySelector('#loginModal.show')) dismissModal('loginModal');
   handleGenericModalWithForm(
     '/home/registration_modal/',
     initRegistrationForm,
@@ -178,24 +158,25 @@ const handleRegistrationFeedbackModal = () => {
   activateModal('feedbackRegistration');
 };
 
-// Bind login modal buttons
-[...document.querySelectorAll('[data-toggle="login-modal"]')].forEach(
-  modalToggle => {
-    modalToggle.addEventListener('click', () => handleLoginModal());
-  }
-);
+// Static launchers may be inside another account dialog.
+const bindLauncher = (toggle, open) => {
+  document.querySelectorAll(`[data-toggle="${toggle}"]`).forEach(element => {
+    element.addEventListener('click', event => {
+      event.preventDefault();
+      if (document.body.dataset.accountNotice) {
+        window.location.assign(document.body.dataset.accountNotice);
+        return;
+      }
+      const current = element.closest('.modal.show');
+      if (current) dismissModal(current.id);
+      open();
+    });
+  });
+};
 
-[...document.querySelectorAll('[data-toggle="registration-modal"]')].forEach(
-  modalToggle => {
-    modalToggle.addEventListener('click', () => handleRegistrationModal());
-  }
-);
-
-[
-  ...document.querySelectorAll('[data-toggle="problems-logging-in-modal"]'),
-].forEach(modalToggle => {
-  modalToggle.addEventListener('click', () => handleProblemsLoggingInModal());
-});
+bindLauncher('login-modal', handleLoginModal);
+bindLauncher('registration-modal', handleRegistrationModal);
+bindLauncher('problems-logging-in-modal', handleProblemsLoggingInModal);
 
 // Open login modals if corresponding request parameters are set
 const urlParams = new URLSearchParams(window.location.search);
@@ -204,6 +185,12 @@ const feedbackRegistrationParam = urlParams.get('feedbackRegistration');
 const problemsLoggingInParam = urlParams.get('loginProblems');
 
 document.addEventListener('DOMContentLoaded', () => {
+  if (document.body.dataset.accountNotice) {
+    if (feedbackRegistrationParam || registrationParam || problemsLoggingInParam) {
+      window.location.replace(document.body.dataset.accountNotice);
+    }
+    return;
+  }
   if (feedbackRegistrationParam) {
     handleRegistrationFeedbackModal();
   } else if (registrationParam) {

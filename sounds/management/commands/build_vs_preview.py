@@ -1,4 +1,7 @@
 import json
+import math
+import os
+import re
 import shutil
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
@@ -139,6 +142,28 @@ def build_stems(sounds, output, version, originals=None, *, seconds=SECONDS, pad
     }
 
 
+def measure_mix(command, graph):
+    result = subprocess.run(
+        [*command, "-loglevel", "info", "-filter_complex",
+         graph + ",ebur128=peak=true:framelog=verbose[meter]", "-map", "[meter]", "-f", "null", "-"],
+        check=True, stderr=subprocess.PIPE, text=True, errors="replace",
+    )
+    summary = result.stderr.rsplit("Summary:", 1)[-1]
+    try:
+        integrated = float(re.search(r"I:\s+(\S+) LUFS", summary)[1])
+        peak = float(re.search(r"Peak:\s+(\S+) dBFS", summary)[1])
+    except (TypeError, ValueError) as exc:
+        raise CommandError("Missing loudness measurement") from exc
+    if not math.isfinite(integrated) or not math.isfinite(peak) and peak != -math.inf:
+        raise CommandError("Invalid loudness measurement")
+    return integrated, peak
+
+
+def preview_gain_db(integrated, peak):
+    # Reserve 2 dB of headroom before encoding and limit at most 3 dB.
+    return min(-16 - integrated, 12, 1 - peak)
+
+
 def build_mix(sounds, manifest, directory, originals=None):
     if not sounds:
         raise CommandError("Pack has no tracks")
@@ -152,31 +177,44 @@ def build_mix(sounds, manifest, directory, originals=None):
     sources = "".join(f"[a{i}]" for i in range(len(sounds)))
     samples = round(manifest["duration"] * RATE)
     padding = "apad," if manifest.get("pad_preview_tails") else ""
-    filters.append(
-        f"{sources}amix=inputs={len(sounds)}:normalize=0,{padding}atrim=end_sample={samples},"
-        f"volume={manifest['gain']}[mix]"
-    )
+    graph = ";".join(filters + [
+        f"{sources}amix=inputs={len(sounds)}:normalize=0,{padding}atrim=end_sample={samples}"
+    ])
     target = directory / mix_filename(manifest)
     temporary = directory / f"mix-{uuid4().hex}{target.suffix}"
     codec = "libopus" if manifest.get("preview_codec") == "opus" else "libmp3lame"
+    integrated, peak = measure_mix(command, graph)
+    safe = manifest.get("loudness", {}).get("safe_gain", manifest["gain"])
+    silent = integrated <= -70 or peak == -math.inf
+    if silent and (manifest.get("base") or manifest_for(sounds[0].pack)):
+        raise CommandError("Cannot normalize silent replacement")
+    db = 20 * math.log10(safe) if silent else preview_gain_db(integrated, peak)
     try:
-        subprocess.run(
-            command
-            + [
-                "-filter_complex",
-                ";".join(filters),
-                "-map",
-                "[mix]",
-                "-c:a",
-                codec,
-                "-b:a",
-                "64k",
-                "-fflags",
-                "+bitexact",
-                str(temporary),
-            ],
-            check=True,
-        )
+        ceiling = -2.0
+        for _ in range(5):
+            gain = 10 ** (db / 20)
+            limiter = f"alimiter=limit={10 ** (ceiling / 20)}:level=false:latency=true"
+            subprocess.run(
+                [*command, "-y", "-filter_complex", f"{graph},volume={gain},{limiter}[mix]",
+                 "-map", "[mix]", "-c:a", codec, "-b:a", "64k", "-fflags", "+bitexact", str(temporary)],
+                check=True,
+            )
+            after, true_peak = measure_mix(command[:4] + ["-i", str(temporary)], "[0:a]anull")
+            if not silent and (after <= -70 or true_peak == -math.inf):
+                raise CommandError("Encoded preview is silent")
+            if true_peak <= -1.6:
+                break
+            if ceiling > -4:
+                ceiling = max(-4, ceiling - max(0.6, true_peak + 2))
+                db = min(db, ceiling + 3 - peak)
+            else:
+                db -= max(1.0, true_peak + 2.2)
+        else:
+            raise CommandError("Preview exceeds true peak ceiling")
+        if not silent:
+            manifest["gain"] = gain
+            manifest["loudness"] = dict(version=1, safe_gain=safe, input_lufs=integrated,
+                                        input_dbtp=peak, output_lufs=after, output_dbtp=true_peak)
         temporary.replace(target)
     finally:
         temporary.unlink(missing_ok=True)
@@ -270,11 +308,30 @@ class Command(BaseCommand):
                     work = Path(staging)
                     build_mix(sounds, manifest, work)
                     build_displays(work, work / mix_filename(manifest))
-                    for name in (mix_filename(manifest), "wave.png", "spectrum.jpg"):
-                        (work / name).replace(output / name)
-                vs_waves.save_local(
-                    pack, manifest, output / mix_filename(manifest), {s.pk: Path(s.locations("path")) for s in sounds}
-                )
+                    updated = work / "manifest.json"
+                    updated.write_text(json.dumps({k: v for k, v in manifest.items() if k != "base"}))
+                    marker = vs_waves.wave_directory(pack, manifest) / "waves.json"
+                    targets = [output / name for name in (mix_filename(manifest), "wave.png", "spectrum.jpg")]
+                    backups = {}
+                    for path in [*targets, marker]:
+                        backup = work / ("old-" + path.name)
+                        if path.exists():
+                            os.link(path, backup)
+                        backups[path] = backup
+                    try:
+                        for path in targets:
+                            (work / path.name).replace(path)
+                        vs_waves.save_local(
+                            pack, manifest, targets[0], {s.pk: Path(s.locations("path")) for s in sounds}
+                        )
+                        updated.replace(directory / "manifest.json")
+                    except Exception:
+                        for path, backup in backups.items():
+                            if backup.exists():
+                                backup.replace(path)
+                            else:
+                                path.unlink(missing_ok=True)
+                        raise
             else:
                 build_displays(output, output / mix_filename(manifest))
             self.stdout.write(f"Pack {pack_id}: stereo displays ready")
@@ -329,7 +386,8 @@ class Command(BaseCommand):
                 key = f"vs-assets/{digest}/{name}"
                 vs_r2.upload_file(key, path, digest)
                 assets[name] = key
-            activate_release(pack, {**pack.vs_r2_release, "assets": assets})
+            updated = {k: v for k, v in manifest.items() if k != "base"}
+            activate_release(pack, {**pack.vs_r2_release, "assets": assets, "manifest": updated})
             return
         output = work / "preview"
         output.mkdir()

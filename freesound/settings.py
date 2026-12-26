@@ -23,6 +23,8 @@ DATABASES = {"default": dj_database_url.config("DJANGO_DATABASE_URL", default=de
 
 DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
 
+PUBLIC_ACCOUNTS_PAUSED = False
+
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "corsheaders.middleware.CorsMiddleware",
@@ -35,6 +37,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "silk.middleware.SilkyMiddleware",
     "django_ratelimit.middleware.RatelimitMiddleware",
+    "freesound.middleware.PublicAccountsPause",
     "freesound.middleware.TosAcceptanceHandler",
     "freesound.middleware.BulkChangeLicenseHandler",
     "freesound.middleware.UpdateEmailHandler",

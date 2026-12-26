@@ -20,6 +20,7 @@
 
 import os
 
+from django.apps import apps
 from django.contrib import admin
 from django.contrib.sitemaps.views import index as sitemap_index
 from django.urls import include, path, re_path, register_converter
@@ -171,7 +172,12 @@ urlpatterns = [
     path("collections/", include("fscollections.urls")),
     path("user-feedback/", include("user_feedback.urls")),
     # admin views
-    path("admin/doc/", include("django.contrib.admindocs.urls")),
+    path(
+        "admin/doc/",
+        include("django.contrib.admindocs.urls")
+        if apps.is_installed("django.contrib.admindocs")
+        else RedirectView.as_view(pattern_name="admin:index", permanent=False),
+    ),
     path("admin/", admin.site.urls),
     # api views
     path("api/", apiv1_end_of_life_message),

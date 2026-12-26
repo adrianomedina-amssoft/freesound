@@ -99,6 +99,10 @@ $navbar-height-mobile: 64px;
 .bw-nav__actions {
   list-style: none;
   display: flex;
+
+  @media (max-width: 575px) {
+    padding-left: 0;
+  }
 }
 
 .bw-nav__action {
@@ -232,10 +236,13 @@ $navbar-height-mobile: 64px;
 .navbar-messages {
   list-style: none;
   display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
   padding-left: 0;
 
   .nav-item {
-    margin-right: 24px;
+    min-width: 0;
+    overflow-wrap: anywhere;
 
     .nav-link {
       font-size: 16px;
@@ -319,5 +326,25 @@ $navbar-height-mobile: 64px;
         display: none;
       }
     }
+  }
+}
+
+@media (max-width: 767px) {
+  .bw-nav__container:has(.account-entry) {
+    .vs-brand > span { display: none; }
+    > form, .input-wrapper { min-width: 0; }
+    .vs-brand { flex: none; margin-right: 6px; }
+    .vs-brand__wave { flex: none; }
+    .input-wrapper input { width: 100%; min-width: 0; }
+    .bw-nav__actions { flex-shrink: 0; padding-left: 0; }
+    .bw-nav__action:not(.dropdown-item) { margin-left: 6px; }
+    .account-entry a { padding: 12px 8px; white-space: nowrap; font-size: 14px; }
+  }
+}
+
+@media (max-width: 419px) {
+  .bw-nav__container:has(.account-entry) {
+    .input-wrapper input::placeholder { color: transparent; }
+    > form:has(input:focus) .vs-brand { display: none; }
   }
 }

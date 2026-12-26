@@ -6414,3 +6414,15 @@ msgstr "Som ilegal"
 
 msgid "Other problem"
 msgstr "Outro problema"
+
+msgid "Under construction"
+msgstr "Em construção"
+
+msgid "Free VS Gospel is under construction"
+msgstr "O Free VS Gospel está em construção"
+
+msgid "You can already explore the catalog and listen to previews."
+msgstr "Você já pode explorar o catálogo e ouvir as prévias."
+
+msgid "When the platform is ready, you will be able to create an account, sign in and download multitracks."
+msgstr "Quando a plataforma estiver pronta, você poderá criar sua conta, entrar e baixar os VS."

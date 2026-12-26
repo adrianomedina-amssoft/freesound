@@ -90,7 +90,7 @@
   button {
     margin-right: 15px;
   }
-  div {
+  > div {
     display: inline;
     white-space: nowrap;
   }
@@ -117,6 +117,21 @@
 
   label {
     color: $navy-grey;
+  }
+
+  @media (max-width: 575px) {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: minmax(0, 1fr);
+
+    > div {
+      display: grid;
+      white-space: normal;
+      justify-items: start;
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    input { max-width: 100%; margin-right: 0; }
   }
 }
 

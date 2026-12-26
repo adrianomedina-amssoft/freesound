@@ -1,0 +1,10 @@
+{% extends "simple_page.html" %}
+{% load i18n %}
+{% block update_notice %}{% endblock %}
+{% block title %}{% translate "Under construction" %}{% endblock %}
+{% block page-title %}{% translate "Free VS Gospel is under construction" %}{% endblock %}
+{% block page-content %}
+    <p>{% translate "You can already explore the catalog and listen to previews." %}</p>
+    <p class="v-spacing-4">{% translate "When the platform is ready, you will be able to create an account, sign in and download multitracks." %}</p>
+    <a class="btn-primary no-hover display-inline-block" href="{% url 'front-page' %}">{% translate "VS Catalog" %}</a>
+{% endblock %}

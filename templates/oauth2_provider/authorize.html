@@ -5,9 +5,8 @@
         "http://www.w3.org/TR/html4/loose.dtd">
 {% get_current_language as page_language %}
 <html lang="{{ page_language|default:'en' }}">
-<meta name='viewport' content='width=device-width, initial-scale=0.65' />
-
 <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% translate "Authorize app" %} — {% include 'molecules/site_brand.html' with brand_output='name' %}</title>
     <style>
        body {
@@ -21,10 +20,10 @@
         .container_main {
             margin: auto;
             padding:20px;
-            width:440px;
+            max-width:440px;
+            overflow-wrap:anywhere;
         }
         .container {
-            width:400px;
             background-color: #f3f3f3;
             border-radius:10px;
             padding:20px;

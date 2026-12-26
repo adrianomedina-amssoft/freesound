@@ -60,12 +60,10 @@
             <a class="btn-primary no-hover" href="{% url 'accounts-upload' %}" role="menuitem">{% translate "Upload sounds" %}</a>
         </li>
 {% else %}
-    {% comment "Ocultar acesso e cadastro durante o desenvolvimento" %}
-    <li class="bw-nav__action">
-        <button class="btn-secondary" data-toggle="login-modal" data-target="#loginModal" role="menuitem">{% translate "Log in" %}</button>
+    <li class="bw-nav__action account-entry">
+        <a class="btn-secondary no-hover" href="{% url 'login' %}" role="menuitem">{% translate "Log in" %}</a>
     </li>
-    <li class="bw-nav__action d-none d-lg-flex">
-        <button class="btn-primary" data-toggle="registration-modal" data-target="#registerModal" role="menuitem">{% translate "Join" %}</button>
+    <li class="bw-nav__action account-entry">
+        <a class="btn-primary no-hover" href="{% if request.public_accounts_paused %}{% url 'login' %}{% else %}{% url 'front-page' %}?registration=1{% endif %}" role="menuitem">{% translate "Join" %}</a>
     </li>
-    {% endcomment %}
 {% endif %}

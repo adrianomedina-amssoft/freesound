@@ -2,6 +2,7 @@ import os
 
 from utils.vs_audio import UPLOAD_EXTENSIONS
 
+PUBLIC_ACCOUNTS_PAUSED = True
 ALLOWED_HOSTS = ["freevs.com.br", "localhost"]
 CSRF_TRUSTED_ORIGINS = ["https://freevs.com.br"]
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

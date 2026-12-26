@@ -63,7 +63,7 @@ from tickets.forms import (
 from utils.cache import invalidate_all_moderators_header_cache, invalidate_user_template_caches
 from utils.pagination import paginate
 from utils.username import get_parameter_user_or_404, redirect_if_old_username
-from wiki.models import Content, Page
+from wiki.models import Content
 
 from .models import Ticket, TicketComment, UserAnnotation
 
@@ -779,8 +779,7 @@ def pending_tickets_per_user(request, username):
 @permission_required("tickets.can_moderate")
 def guide(request):
     name = "moderators_bw"
-    page = Page.objects.get(name__iexact=name)
-    content = Content.objects.select_related().filter(page=page).latest()
+    content = Content.objects.filter(page__name__iexact=name).order_by("-created").first()
     tvars = {
         "content": content,
         "name": name,

@@ -48,6 +48,22 @@ from utils.mail import transform_unique_email
 from utils.test_helpers import create_user_and_sounds
 
 
+@override_settings(PUBLIC_ACCOUNTS_PAUSED=True)
+class PublicAccountsPauseTests(TestCase):
+    def test_public_accounts_are_paused(self):
+        for name in ("login", "accounts-registration-modal", "problems-logging-in", "password_reset"):
+            response = self.client.get(reverse(name))
+            self.assertTemplateUsed(response, "accounts/construction.html")
+            self.assertNotContains(response, 'type="password"')
+            self.assertEqual(self.client.post(reverse(name)).status_code, 403)
+        self.assertEqual(User.objects.count(), 0)
+        self.assertContains(self.client.get(reverse("admin:login")), 'type="password"')
+
+    @override_settings(PUBLIC_ACCOUNTS_PAUSED=False)
+    def test_login_can_reopen(self):
+        self.assertContains(self.client.get(reverse("login")), 'type="password"')
+
+
 @override_settings(LANGUAGE_CODE="en")
 class UserRegistrationAndActivation(TestCase):
     fixtures = ["users"]

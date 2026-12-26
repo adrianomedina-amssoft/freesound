@@ -80,14 +80,19 @@ const dismissModal = modalContainerId => {
   }
 };
 
-const initModalDismissButton = modalContainerElement => {
-  const modalDismiss = [
-    ...modalContainerElement.querySelectorAll('[data-dismiss="modal"]'),
-  ];
-  modalDismiss.forEach(dismiss => {
-    dismiss.addEventListener('click', () =>
-      dismissModal(modalContainerElement.id)
-    );
+const closeOnEscape = event => {
+  if (event.key === 'Escape' && !event.defaultPrevented) {
+    event.preventDefault();
+    event.currentTarget.querySelector('[data-dismiss="modal"]')?.click();
+  }
+};
+
+const initModalDismissButton = modal => {
+  if (modal.dataset.dismissBound) return;
+  modal.dataset.dismissBound = 'true';
+  modal.addEventListener('keydown', closeOnEscape);
+  modal.querySelectorAll('[data-dismiss="modal"]').forEach(dismiss => {
+    dismiss.addEventListener('click', () => dismissModal(modal.id));
   });
 };
 
@@ -239,15 +244,7 @@ const showGenericModal = (html, previousChallenge) => {
   bwPageElement.setAttribute('aria-hidden', 'true');
   if (challenge) {
     modal.setAttribute('aria-modal', 'true');
-    close.tabIndex = 0;
-    close.setAttribute('role', 'button');
-    modal.addEventListener('keydown', event => {
-      if (event.key === 'Escape' ||
-          (event.target === close && ['Enter', ' '].includes(event.key))) {
-        event.preventDefault();
-        close.click();
-      }
-    });
+    modal.addEventListener('keydown', closeOnEscape);
     const error = modal.querySelector('.errorlist');
     if (error) error.tabIndex = -1;
     (error || modal).focus();

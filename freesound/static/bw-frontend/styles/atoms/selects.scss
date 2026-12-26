@@ -54,6 +54,13 @@
     background: $white;
     width: max-content;
 
+    @media (max-width: 575px) {
+      max-width: 100%;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      padding-inline: 4px;
+    }
+
     &.active {
       box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.08);
       opacity: 1;

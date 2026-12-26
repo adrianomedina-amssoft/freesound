@@ -527,6 +527,15 @@
   min-width: 5rem;
   font-variant-numeric: tabular-nums;
 }
+.vs-card-heading {
+  flex-wrap: wrap;
+
+  > span {
+    flex: 1 1 8rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
 .vs-card-heading,
 .vs-song-heading {
   display: flex;

@@ -24,10 +24,37 @@ from django.conf import settings
 from django.contrib import messages
 from django.http import HttpResponseRedirect
 from django.middleware.locale import LocaleMiddleware
+from django.shortcuts import render
 from django.urls import reverse
 from django.utils.cache import patch_vary_headers
+from django.utils.deprecation import MiddlewareMixin
 
 web_logger = logging.getLogger("web")
+
+
+class PublicAccountsPause(MiddlewareMixin):
+    routes = {
+        "login",
+        "accounts-registration-modal",
+        "accounts-resend-activation",
+        "accounts-username-reminder",
+        "accounts-activate",
+        "problems-logging-in",
+        "password_reset",
+        "password_reset_done",
+        "password_reset_confirm",
+        "password_reset_complete",
+    }
+
+    def process_view(self, request, view_func, view_args, view_kwargs):
+        if not settings.PUBLIC_ACCOUNTS_PAUSED:
+            return None
+        request.public_accounts_paused = True
+        if request.resolver_match.view_name in self.routes:
+            return render(
+                request, "accounts/construction.html", status=200 if request.method in {"GET", "HEAD"} else 403
+            )
+        return None
 
 
 class SiteLocaleMiddleware(LocaleMiddleware):

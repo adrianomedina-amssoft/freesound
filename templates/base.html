@@ -7,7 +7,7 @@
 <html lang="{{ page_language|default:'en' }}">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=0">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#000000">
     {% include 'molecules/site_brand.html' with brand_output='metadata' %}
     <title>{% include 'molecules/site_brand.html' with brand_output='name' %}{% if request.resolver_match.url_name != "front-page" %} - {% block title %}{% endblock %}{% endif %}</title>
@@ -34,13 +34,15 @@
         #vs-update-notice button { min-height: 44px; }
     </style>
 </head>
-<body>
+<body{% if request.public_accounts_paused %} data-account-notice="{% url 'login' %}"{% endif %}>
     <noscript>
         {% translate "You need to enable JavaScript to run this app." %}
     </noscript>
-    {% include 'accounts/modal_login.html' %}
-    {% include 'accounts/modal_login_problems.html' %}
-    {% include 'accounts/modal_registration_feedback.html' %}
+    {% if not request.public_accounts_paused %}
+        {% include 'accounts/modal_login.html' %}
+        {% include 'accounts/modal_login_problems.html' %}
+        {% include 'accounts/modal_registration_feedback.html' %}
+    {% endif %}
     {% include 'molecules/confirmation_modal.html' %}
     <div id="genericModalWrapper"></div>
     {% include 'molecules/toast.html' %}
@@ -59,6 +61,7 @@
         {% comment %}This block can be overriden by pages that use a different navbar{% endcomment %}
         {% include 'molecules/navbar.html' %}
         {% endblock %}
+        {% block update_notice %}
         <aside id="vs-update-notice" hidden>
             <div class="container">
                 <p>
@@ -98,6 +101,7 @@
                 });
             })();
         </script>
+        {% endblock update_notice %}
         {% block content %}
         {% endblock %}
         {% include 'molecules/footer.html' %}

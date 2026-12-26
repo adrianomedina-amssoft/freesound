@@ -17,9 +17,9 @@
 {% endblock %}
 
 {% block footer %}
-    <a class="v-spacing-top-3" data-toggle="problems-logging-in-modal">{% translate "Problems logging in?" %}</a>
+    <a class="v-spacing-top-3" href="?loginProblems=1" data-toggle="problems-logging-in-modal">{% translate "Problems logging in?" %}</a>
 {% endblock %}
 
 {% block extra %}
-    <a data-toggle="registration-modal">{% translate "Don't have an account? Join now" %}</a>
+    <a href="?registration=1" data-toggle="registration-modal">{% translate "Don't have an account? Join now" %}</a>
 {% endblock %}

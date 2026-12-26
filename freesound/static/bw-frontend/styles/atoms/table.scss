@@ -18,3 +18,8 @@ table {
     background: $almost-white;
   }
 }
+
+.monitor-content {
+  min-width: 0;
+  overflow-x: auto;
+}

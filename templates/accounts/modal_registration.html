@@ -19,5 +19,5 @@
 {% endblock %}
 
 {% block extra %}
-    <a data-link="loginModal">{% translate "Already have an account? Sign in here" %}</a>
+    <a href="{% url 'login' %}" data-link="loginModal">{% translate "Already have an account? Sign in here" %}</a>
 {% endblock %}

@@ -53,7 +53,7 @@
                         <div>{{form.maintainers.errors}}</div>
                     {% endif %}
                 {% users_selector form.collection_maintainers_objects %}
-                <div class="between v-spacing-top-4">
+                <div class="between wrap v-spacing-top-4">
                     <button type="button" class="btn-inverse" {% if collection.is_default_collection %}disabled="disabled" {% endif %} data-toggle="add-maintainers-modal" data-selected-maintainers-hidden-input-id="{{form.maintainers.id_for_label}}" data-modal-url="{{ collection.add_maintainers_modal_url }}?ajax=1" data-reload-on-success="false" title="{% translate 'Add maintainers' %}" aria-label="{% translate 'Add maintainers' %}">{% bw_icon 'plus' %}{% translate "Add maintainers" %}</button>
                     <button type="button" class="btn-inverse">{% bw_icon 'trash' %}{% translate "Remove selected maintainers from collection" %}</button>
                 </div>

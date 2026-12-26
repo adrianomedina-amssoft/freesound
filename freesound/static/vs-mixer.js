@@ -1,4 +1,30 @@
 (() => {
+  // Load this same static asset in the worklet so its URL stays versioned.
+  if (typeof AudioWorkletProcessor !== 'undefined') {
+    registerProcessor('vs-peak', class extends AudioWorkletProcessor {
+      constructor() {
+        super();
+        this.gain = 1;
+        this.release = 1 - Math.exp(-1 / (sampleRate * 0.05));
+      }
+
+      process([input], [output]) {
+        if (!input.length) return true;
+        const left = input[0];
+        const right = input[1] || left;
+        // Sample-synchronous stereo limiting adds no delay to the pitch clock.
+        for (let i = 0; i < left.length; i++) {
+          const peak = Math.max(Math.abs(left[i]), Math.abs(right[i]));
+          this.gain = Math.min(this.gain + (1 - this.gain) * this.release, 0.84 / peak);
+          output[0][i] = left[i] * this.gain;
+          output[1][i] = right[i] * this.gain;
+        }
+        return true;
+      }
+    });
+    return;
+  }
+  const mixerURL = document.currentScript?.src;
   const tr = window.gettext || ((message) => message);
   const root = document.getElementById('vs-mixer');
   if (!root) return;
@@ -26,6 +52,22 @@
 
   let context;
   let master;
+  let outputReady;
+
+  async function connectOutput(destination) {
+    if (manifest.loudness?.version === 1) {
+      try {
+        await context.audioWorklet.addModule(mixerURL);
+        const limiter = new AudioWorkletNode(context, 'vs-peak', { outputChannelCount: [2] });
+        limiter.connect(destination);
+        master.connect(limiter);
+        return;
+      } catch {
+        master.gain.value = Math.min(manifest.gain, manifest.loudness.safe_gain);
+      }
+    }
+    master.connect(destination);
+  }
   let pitchNode;
   let pitchDelay = 0;
   let music;
@@ -438,14 +480,13 @@
       if (pitchControls) {
         playbackGate = context.createGain();
         playbackGate.gain.value = 0;
-        master.connect(playbackGate).connect(context.destination);
+        playbackGate.connect(context.destination);
         music = context.createGain();
         music.connect(master);
         guides = context.createGain();
         guides.connect(master);
-      } else {
-        master.connect(context.destination);
       }
+      outputReady = connectOutput(playbackGate || context.destination);
       channels.forEach((channel) => {
         channel.gain = context.createGain();
         channel.gain.gain.value = channel.muted ? 0 : 1;
@@ -462,6 +503,7 @@
     beginLoading(next);
     load(next);
     context.resume().then(async () => {
+      await outputReady;
       if (pitchControls && !skipPitch && !controller.signal.aborted) await applyPitch(controller);
       if (controller.signal.aborted) return;
       anchor = 0;
