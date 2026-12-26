@@ -144,9 +144,22 @@ def build_stems(sounds, output, version, originals=None, *, seconds=SECONDS, pad
 
 def measure_mix(command, graph):
     result = subprocess.run(
-        [*command, "-loglevel", "info", "-filter_complex",
-         graph + ",ebur128=peak=true:framelog=verbose[meter]", "-map", "[meter]", "-f", "null", "-"],
-        check=True, stderr=subprocess.PIPE, text=True, errors="replace",
+        [
+            *command,
+            "-loglevel",
+            "info",
+            "-filter_complex",
+            graph + ",ebur128=peak=true:framelog=verbose[meter]",
+            "-map",
+            "[meter]",
+            "-f",
+            "null",
+            "-",
+        ],
+        check=True,
+        stderr=subprocess.PIPE,
+        text=True,
+        errors="replace",
     )
     summary = result.stderr.rsplit("Summary:", 1)[-1]
     try:
@@ -177,9 +190,7 @@ def build_mix(sounds, manifest, directory, originals=None):
     sources = "".join(f"[a{i}]" for i in range(len(sounds)))
     samples = round(manifest["duration"] * RATE)
     padding = "apad," if manifest.get("pad_preview_tails") else ""
-    graph = ";".join(filters + [
-        f"{sources}amix=inputs={len(sounds)}:normalize=0,{padding}atrim=end_sample={samples}"
-    ])
+    graph = ";".join(filters + [f"{sources}amix=inputs={len(sounds)}:normalize=0,{padding}atrim=end_sample={samples}"])
     target = directory / mix_filename(manifest)
     temporary = directory / f"mix-{uuid4().hex}{target.suffix}"
     codec = "libopus" if manifest.get("preview_codec") == "opus" else "libmp3lame"
@@ -195,8 +206,21 @@ def build_mix(sounds, manifest, directory, originals=None):
             gain = 10 ** (db / 20)
             limiter = f"alimiter=limit={10 ** (ceiling / 20)}:level=false:latency=true"
             subprocess.run(
-                [*command, "-y", "-filter_complex", f"{graph},volume={gain},{limiter}[mix]",
-                 "-map", "[mix]", "-c:a", codec, "-b:a", "64k", "-fflags", "+bitexact", str(temporary)],
+                [
+                    *command,
+                    "-y",
+                    "-filter_complex",
+                    f"{graph},volume={gain},{limiter}[mix]",
+                    "-map",
+                    "[mix]",
+                    "-c:a",
+                    codec,
+                    "-b:a",
+                    "64k",
+                    "-fflags",
+                    "+bitexact",
+                    str(temporary),
+                ],
                 check=True,
             )
             after, true_peak = measure_mix(command[:4] + ["-i", str(temporary)], "[0:a]anull")
@@ -213,8 +237,14 @@ def build_mix(sounds, manifest, directory, originals=None):
             raise CommandError("Preview exceeds true peak ceiling")
         if not silent:
             manifest["gain"] = gain
-            manifest["loudness"] = dict(version=1, safe_gain=safe, input_lufs=integrated,
-                                        input_dbtp=peak, output_lufs=after, output_dbtp=true_peak)
+            manifest["loudness"] = dict(
+                version=1,
+                safe_gain=safe,
+                input_lufs=integrated,
+                input_dbtp=peak,
+                output_lufs=after,
+                output_dbtp=true_peak,
+            )
         temporary.replace(target)
     finally:
         temporary.unlink(missing_ok=True)

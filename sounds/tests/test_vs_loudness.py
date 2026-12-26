@@ -4,6 +4,7 @@ from types import SimpleNamespace
 from unittest import TestCase
 
 from django.core.management.base import CommandError
+
 from sounds.management.commands.build_vs_preview import build_mix, preview_gain_db
 from sounds.vs_exports import ffmpeg
 

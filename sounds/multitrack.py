@@ -189,7 +189,11 @@ def vs_cards(packs):
                     "artist_url": reverse("vs-catalog") + "?" + urlencode({"artista": pack.vs_artist_id})
                     if pack.vs_artist_id
                     else "",
-                    "mix": media_url("vs-mix", args, mix_asset_key(release, mix_name) or str(manifest.get("loudness", ""))) if ready else "",
+                    "mix": media_url(
+                        "vs-mix", args, mix_asset_key(release, mix_name) or str(manifest.get("loudness", ""))
+                    )
+                    if ready
+                    else "",
                     "mix_is_opus": manifest.get("preview_codec") == "opus",
                     "seconds": manifest["duration"],
                     "wave": media_url("vs-mix-display", [*args, "wave.png"], mix_asset_key(release, "wave.png"))
