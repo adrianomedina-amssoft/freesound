@@ -331,7 +331,6 @@ $navbar-height-mobile: 64px;
 
 @media (max-width: 767px) {
   .bw-nav__container:has(.account-entry) {
-    .vs-brand > span { display: none; }
     > form, .input-wrapper { min-width: 0; }
     .vs-brand { flex: none; margin-right: 6px; }
     .vs-brand__wave { flex: none; }
@@ -342,9 +341,21 @@ $navbar-height-mobile: 64px;
   }
 }
 
-@media (max-width: 419px) {
+@media (max-width: 479px) {
   .bw-nav__container:has(.account-entry) {
-    .input-wrapper input::placeholder { color: transparent; }
-    > form:has(input:focus) .vs-brand { display: none; }
+    .vs-brand { gap: 4px; line-height: 1.1; }
+    .vs-brand__accent { display: block; }
+    .account-entry a { padding-inline: 6px; }
+    .input-wrapper .input-icon { pointer-events: none; left: 13px; }
+    .input-wrapper input[type='search'] { margin-left: 0; height: 100%; }
+    .input-wrapper:not(:focus-within) {
+      padding-right: 0;
+      input { color: transparent; }
+      input::placeholder { color: transparent; }
+      .input-icon { left: 50%; transform: translate(-50%, -50%); }
+    }
+    .input-wrapper:focus-within { padding-left: 35px; }
+    &:has(input:focus) .account-entry { display: none; }
+    > form { flex-grow: 1; }
   }
 }
