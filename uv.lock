@@ -504,18 +504,6 @@ wheels = [
 ]
 
 [[package]]
-name = "django-recaptcha"
-version = "4.1.0"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "django" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/bd/a2/480cd2df8031c30afe0d67b0a5e6299ced20f2e65135a3c160c4031d7052/django_recaptcha-4.1.0.tar.gz", hash = "sha256:73097b958733f65b729d4e4630c51fc2bf147aca6f026017d18898dfc25cb4c5", size = 28676, upload-time = "2025-03-28T13:52:26.589Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/8b/e7/0765f98e4953e26573512284995648c439b0eb252877b655683d28c90be2/django_recaptcha-4.1.0-py3-none-any.whl", hash = "sha256:463aa65967e973de466b28ce8e8b6abb2faffb1ce0c7faa1bf0e5b041e0497cb", size = 39473, upload-time = "2025-03-28T13:52:24.92Z" },
-]
-
-[[package]]
 name = "django-silk"
 version = "5.5.0"
 source = { registry = "https://pypi.org/simple" }
@@ -650,7 +638,6 @@ dependencies = [
     { name = "django-oauth-toolkit" },
     { name = "django-object-actions" },
     { name = "django-ratelimit" },
-    { name = "django-recaptcha" },
     { name = "django-silk" },
     { name = "djangorestframework" },
     { name = "feedparser" },
@@ -684,6 +671,7 @@ dependencies = [
     { name = "python-slugify" },
     { name = "pyyaml" },
     { name = "redis" },
+    { name = "requests" },
     { name = "scikit-learn" },
     { name = "scipy" },
     { name = "sentry-sdk", extra = ["django"] },
@@ -732,7 +720,6 @@ requires-dist = [
     { name = "django-oauth-toolkit", specifier = "==3.4.0" },
     { name = "django-object-actions", specifier = "==4.3.0" },
     { name = "django-ratelimit", specifier = "==4.1.0" },
-    { name = "django-recaptcha", specifier = "==4.1.0" },
     { name = "django-silk", specifier = "==5.5.0" },
     { name = "djangorestframework", specifier = "==3.17.1" },
     { name = "feedparser", specifier = "~=6.0.10" },
@@ -766,6 +753,7 @@ requires-dist = [
     { name = "python-slugify", specifier = ">=9.0.0" },
     { name = "pyyaml", specifier = "==6.0.1" },
     { name = "redis", specifier = "==5.2.1" },
+    { name = "requests" },
     { name = "scikit-learn", specifier = "==1.5.2" },
     { name = "scipy", specifier = "==1.12.0" },
     { name = "sentry-sdk", extras = ["django"], specifier = "~=2.58.0" },

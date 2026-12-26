@@ -1,3 +1,4 @@
+import { initChallenges, removeChallenges } from '../utils/turnstile';
 import { showToast, showToastNoTimeout, dismissToast } from './toast';
 import { stopAllPlayersInContainer } from './player/utils';
 import { initializeStuffInContainer } from '../utils/initHelper';
@@ -58,16 +59,24 @@ const activateModal = modalContainerId => {
   }
 };
 
+let challengeOpener;
+
 // Util functions to dismiss a modal
 const dismissModal = modalContainerId => {
   const modalContainer = document.getElementById(modalContainerId);
   if (modalContainer !== null) {
+    removeChallenges(modalContainer);
     stopAllPlayersInContainer(modalContainer); // Stop playing sounds (if any)
     modalContainer.classList.remove('show');
     modalContainer.style.display = 'none';
     modalContainer.setAttribute('aria-hidden', 'true');
     bwPageElement.setAttribute('aria-hidden', 'false');
     modalContainer.blur();
+    if (modalContainer.querySelector('[data-turnstile]')) {
+      bwPageElement.inert = false;
+      challengeOpener?.focus();
+      challengeOpener = undefined;
+    }
   }
 };
 
@@ -206,6 +215,46 @@ const activateDefaultModalsIfParameters = () => {
 // Generic modals logic
 const genericModalWrapper = document.getElementById('genericModalWrapper');
 
+// Validate the fragment before discarding the current form and its draft.
+const showGenericModal = (html, previousChallenge) => {
+  const template = document.createElement('template');
+  template.innerHTML = html;
+  const modal = template.content.querySelector('.modal[id]');
+  if (!modal || template.content.querySelector('.bw-page')) return null;
+  const challenge = modal.querySelector('form [data-turnstile]');
+  if (previousChallenge && (
+    modal.id !== previousChallenge.closest('.modal').id ||
+    challenge?.dataset.turnstile !== previousChallenge.dataset.turnstile
+  )) return null;
+
+  const close = modal.querySelector('[data-dismiss="modal"]');
+  if (challenge && !close) return null;
+  if (challenge && !previousChallenge) challengeOpener = document.activeElement;
+  removeChallenges(genericModalWrapper);
+  genericModalWrapper.replaceChildren(template.content);
+  modal.classList.add('show');
+  modal.style.display = 'block';
+  modal.setAttribute('aria-hidden', 'false');
+  bwPageElement.inert = Boolean(challenge);
+  bwPageElement.setAttribute('aria-hidden', 'true');
+  if (challenge) {
+    modal.setAttribute('aria-modal', 'true');
+    close.tabIndex = 0;
+    close.setAttribute('role', 'button');
+    modal.addEventListener('keydown', event => {
+      if (event.key === 'Escape' ||
+          (event.target === close && ['Enter', ' '].includes(event.key))) {
+        event.preventDefault();
+        close.click();
+      }
+    });
+    const error = modal.querySelector('.errorlist');
+    if (error) error.tabIndex = -1;
+    (error || modal).focus();
+  }
+  return modal;
+};
+
 const handleGenericModal = (
   fetchContentUrl,
   onLoadedCallback,
@@ -224,16 +273,9 @@ const handleGenericModal = (
       if (req.responseText !== '') {
         // If response contents are not empty, add modal contents to the generic modal wrapper (the requested URL
         // should return a modal template extending "modal_base.html")
-        genericModalWrapper.innerHTML = req.responseText;
-        const modalContainerId =
-          genericModalWrapper.getElementsByClassName('modal')[0].id;
-        const modalContainer = document.getElementById(modalContainerId);
-
-        // Make modal visible (and set aria properties)
-        modalContainer.classList.add('show');
-        modalContainer.style.display = 'block';
-        modalContainer.setAttribute('aria-hidden', 'false');
-        bwPageElement.setAttribute('aria-hidden', 'true');
+        const modalContainer = showGenericModal(req.responseText);
+        if (!modalContainer) return req.onerror();
+        const modalContainerId = modalContainer.id;
 
         // Add dismiss click handler including call to callback if defined
         const modalDismiss = [
@@ -367,14 +409,37 @@ const handleGenericModalWithForm = (
       'application/x-www-form-urlencoded; charset=UTF-8'
     );
 
+    const challenge = form.querySelector('[data-turnstile]');
+    const recover = () => {
+      if (!challenge?.disposeChallenge) return;
+      removeChallenges(form);
+      initChallenges(form);
+      showToast(challenge.dataset.error);
+    };
+    if (challenge) {
+      req.timeout = 30000;
+      req.ontimeout = recover;
+    }
     req.onload = () => {
+      if (challenge && !challenge.disposeChallenge) return;
+      if (challenge && (req.status < 200 || req.status >= 300)) return recover();
       if (req.status >= 200 && req.status < 300) {
-        if (req.getResponseHeader('content-type') === 'application/json') {
+        const type = req.getResponseHeader('content-type')?.split(';')[0].trim().toLowerCase();
+        if (type === 'application/json') {
+          if (challenge) {
+            let data;
+            try {
+              data = JSON.parse(req.responseText);
+            } catch {
+              return recover();
+            }
+            if (!onFormSubmissionSucceeded || onFormSubmissionSucceeded(req, data) === false) return recover();
+          }
           // If response is of type JSON, that means the form was submitted and validated successfully, show toast and close modal
           const modalContainerId =
             genericModalWrapper.getElementsByClassName('modal')[0].id;
           dismissModal(modalContainerId);
-          if (onFormSubmissionSucceeded !== undefined) {
+          if (!challenge && onFormSubmissionSucceeded !== undefined) {
             onFormSubmissionSucceeded(req);
           }
           if (triggerPageReloadOnSuccess) {
@@ -384,20 +449,16 @@ const handleGenericModalWithForm = (
           // If the response is not JSON, that means the response are the HTML elements of the
           // form (including error warnings) and we should replace current modal HTML with this one
           // and re-run any needed modal initialization
-          genericModalWrapper.innerHTML = req.responseText;
-          const modalContainerId =
-            genericModalWrapper.getElementsByClassName('modal')[0].id;
-          const modalContainer = document.getElementById(modalContainerId);
-          modalContainer.classList.add('show');
-          modalContainer.style.display = 'block';
-          modalContainer.setAttribute('aria-hidden', 'false');
-          bwPageElement.setAttribute('aria-hidden', 'true');
+          const modalContainer = showGenericModal(req.responseText, challenge);
+          if (!modalContainer) return challenge ? recover() : req.onerror();
+          const modalContainerId = modalContainer.id;
 
           // Re-run modal initialization
           const form = modalContainer.getElementsByTagName('form')[0];
           if (onLoadedCallback !== undefined) {
             onLoadedCallback(modalContainer);
           }
+          initChallenges(form);
           form.onsubmit = genericModalWithFormCustomSubmit;
 
           // Re-bind dismiss modal buttons
@@ -417,6 +478,7 @@ const handleGenericModalWithForm = (
     };
 
     req.onerror = () => {
+      if (challenge) return recover();
       // Unexpected errors happened while processing request: close modal and show error in toast
       const modalContainerId =
         genericModalWrapper.getElementsByClassName('modal')[0].id;
@@ -444,6 +506,7 @@ const handleGenericModalWithForm = (
         onLoadedCallback(modalContainer);
       }
       const form = modalContainer.getElementsByTagName('form')[0];
+      initChallenges(form);
       form.onsubmit = genericModalWithFormCustomSubmit;
     },
     onClosedCallback,

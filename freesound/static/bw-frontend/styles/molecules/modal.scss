@@ -8,6 +8,12 @@
   background-color: $modal-outer-bg-color;
   overflow: scroll;
 
+  .form-flag-sound select {
+    color-scheme: dark;
+    max-width: 100%;
+    padding: 8px;
+  }
+
   .modal-header {
     border: 0;
 

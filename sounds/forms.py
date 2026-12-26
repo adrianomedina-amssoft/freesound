@@ -34,7 +34,7 @@ from django.utils.translation import gettext_lazy
 from sounds.models import Flag, License, Pack, Sound, VSArtist
 from utils.encryption import sign_with_timestamp, unsign_with_timestamp
 from utils.forms import CommaSeparatedIdField, HtmlCleaningCharField, TagField
-from utils.recaptcha import LocalizedCaptchaField
+from utils.turnstile import TurnstileField
 
 
 def _remix_form_clean_sources_helper(cleaned_data):
@@ -264,16 +264,20 @@ class LicenseForm(forms.Form):
 
 class FlagForm(forms.Form):
     email = forms.EmailField(
-        label=None,
+        label=gettext_lazy("Email"),
         required=True,
         error_messages={
             "required": gettext_lazy("Required, please enter your email address."),
             "invalid": gettext_lazy("Your email address appears to be invalid, please check if it's correct."),
         },
     )
-    reason_type = forms.ChoiceField(choices=Flag.REASON_TYPE_CHOICES, required=True, label=None)
-    reason = forms.CharField(widget=forms.Textarea, label=None)
-    recaptcha = LocalizedCaptchaField(label="")
+    reason_type = forms.ChoiceField(
+        choices=[(code, gettext_lazy(label)) for code, label in Flag.REASON_TYPE_CHOICES],
+        label=gettext_lazy("Reason type"),
+        widget=forms.Select(attrs={"data-native-select": ""}),
+    )
+    reason = forms.CharField(widget=forms.Textarea, label=gettext_lazy("Reason"))
+    turnstile = TurnstileField("sound_flag")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

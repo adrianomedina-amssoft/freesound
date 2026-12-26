@@ -57,7 +57,7 @@ class UserRegistrationAndActivation(TestCase):
         self.assertEqual(Profile.objects.filter(user=u).exists(), True)
         u.save()  # Check saving user again (with existing profile) does not fail
 
-    @mock.patch("django_recaptcha.fields.ReCaptchaField.validate")
+    @mock.patch("utils.turnstile.TurnstileField.validate")
     def test_user_registration(self, magic_mock_function):
         username = "new_user"
 
@@ -214,7 +214,7 @@ class UserRegistrationAndActivation(TestCase):
         self.assertEqual(resp.context["all_ok"], True)
         self.assertEqual(User.objects.get(username=username).is_active, True)
 
-    @mock.patch("django_recaptcha.fields.ReCaptchaField.validate")
+    @mock.patch("utils.turnstile.TurnstileField.validate")
     def test_user_registration_handles_integrity_error(self, magic_mock_function):
         username = "race_user"
         with mock.patch("accounts.forms.User.save", side_effect=IntegrityError):
@@ -248,7 +248,7 @@ class UserRegistrationAndActivation(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.context["user_does_not_exist"], True)
 
-    @mock.patch("django_recaptcha.fields.ReCaptchaField.validate")
+    @mock.patch("utils.turnstile.TurnstileField.validate")
     @freeze_time("2026-01-01 12:00:00")
     @override_settings(RATELIMIT_ENABLE=True)
     def test_registration_rate_limit(self, magic_mock_function):
@@ -969,6 +969,7 @@ class UserEmailsUniqueTestCase(TestCase):
         self.assertEqual(self.user_c.profile.get_email_for_delivery(), self.user_c.email)
 
 
+@override_settings(LANGUAGE_CODE="en")
 class PasswordReset(TestCase):
     def test_reset_form_get_users(self):
         """Check that a user with an unknown password hash can reset their password"""

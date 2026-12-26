@@ -345,7 +345,7 @@ def registration_modal(request):
             volatile_logger.info(f"Registration rate limit triggered ({json.dumps({'ip': get_client_ip(request)})})")
             # Return the modal HTML with an error banner. We deliberately do NOT
             # instantiate a bound RegistrationForm here, because that would trigger
-            # ReCaptchaField validation (the network call we want to avoid for
+            # TurnstileField validation (the network call we want to avoid for
             # rate-limited requests). Status 200 because the modal frontend in
             # static/bw-frontend/src/components/modal.js only re-renders for 2xx.
             return render(
@@ -382,7 +382,7 @@ def registration_modal(request):
             query = [
                 (key, value)
                 for key, value in parse_qsl(parts.query, keep_blank_values=True)
-                if key != "feedbackRegistration"
+                if key not in {"registration", "feedbackRegistration"}
             ]
             query.append(("feedbackRegistration", "1"))
             return JsonResponse({"redirectURL": parts._replace(query=urlencode(query)).geturl()})
@@ -394,7 +394,7 @@ def registration_modal(request):
                 # If email1 has an error, remove the value of email2
                 post_data = request.POST.copy()
                 post_data["email2"] = ""
-                form = RegistrationForm(post_data)
+                form.data = post_data
             return render(request, "accounts/modal_registration.html", {"registration_form": form})
     else:
         form = RegistrationForm()

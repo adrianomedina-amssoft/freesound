@@ -34,13 +34,11 @@ ALLOWED_AUDIOFILE_EXTENSIONS = UPLOAD_EXTENSIONS
 VS_VALIDATE_AUDIO_UPLOADS = True
 VS_IMPORT_STORAGE = "r2" if os.environ.get("FREEVS_R2_IMPORT_ENABLED") == "1" else ""
 
-_recaptcha_site = os.environ.get("FREEVS_RECAPTCHA_SITE_KEY")
-_recaptcha_secret = os.environ.get("FREEVS_RECAPTCHA_SECRET_KEY")
-if _recaptcha_site or _recaptcha_secret:
-    if not _recaptcha_site or not _recaptcha_secret:
-        raise ValueError("Configure both reCAPTCHA keys.")
-    RECAPTCHA_PUBLIC_KEY = _recaptcha_site
-    RECAPTCHA_PRIVATE_KEY = _recaptcha_secret
+TURNSTILE_PRODUCTION = True
+TURNSTILE_HOSTNAME = "freevs.com.br"
+TURNSTILE_SITE_KEY = os.environ.get("FREEVS_TURNSTILE_SITE_KEY", "").strip()
+TURNSTILE_SECRET_KEY = os.environ.get("FREEVS_TURNSTILE_SECRET_KEY", "").strip()
+
 
 _support_email = os.environ.get("FREEVS_SUPPORT_EMAIL", "").strip()
 if _support_email:

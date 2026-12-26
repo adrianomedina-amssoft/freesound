@@ -24,7 +24,7 @@ from django.urls import reverse
 from django.utils.translation import gettext_lazy
 
 from utils.forms import HtmlCleaningCharField
-from utils.recaptcha import LocalizedCaptchaField
+from utils.turnstile import TurnstileField
 from utils.spam import is_spam
 from utils.username import get_user_by_username
 
@@ -66,7 +66,7 @@ class MessageReplyForm(forms.Form):
 
 
 class MessageReplyFormWithCaptcha(MessageReplyForm):
-    recaptcha = LocalizedCaptchaField(label="")
+    turnstile = TurnstileField("private_message")
 
     def clean_body(self):
         body = self.cleaned_data["body"]

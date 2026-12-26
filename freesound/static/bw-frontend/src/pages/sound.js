@@ -2,7 +2,6 @@ import './page-polyfills';
 import { showToast } from '../components/toast';
 import { playAtTime } from '../components/player/utils';
 import { handleGenericModalWithForm, dismissModal } from '../components/modal';
-import { addRecaptchaScriptTagToMainHead } from '../utils/recaptchaDynamicReload';
 
 const toggleEmbedCodeElement = document.getElementById('toggle-embed-code');
 const toggleShareLinkElement = document.getElementById('toggle-share-link');
@@ -140,29 +139,13 @@ const flagSoundModalActivationParam =
   flagSoundButton.dataset.modalActivationParam;
 const flagSoundModalParamValue = urlParams.get(flagSoundModalActivationParam);
 
-const initSoundFlagForm = modalContainer => {
-  // Modify the form structure to add a "Reason type:" label inline with the select dropdown
-  const selectElement = modalContainer.getElementsByTagName('select')[0];
-  const wrapper = document.createElement('div');
-  wrapper.style = 'display:inline-block;';
-  selectElement.parentNode.insertBefore(wrapper, selectElement);
-  const label = document.createElement('div');
-  label.innerHTML = 'Reason type:';
-  label.classList.add('text-grey');
-  wrapper.appendChild(label);
-  wrapper.appendChild(selectElement);
-
-  // Init recaptcha fields
-  const form = modalContainer.getElementsByTagName('form')[0];
-  addRecaptchaScriptTagToMainHead(form);
-};
-
 const handleFlagSoundModal = () => {
   handleGenericModalWithForm(
     flagSoundButton.dataset.modalContentUrl,
-    initSoundFlagForm,
     undefined,
-    req => {
+    undefined,
+    (_req, data) => {
+      if (data?.success !== true) return false;
       showToast((window.gettext || (message => message))("Sound flagged successfully!"));
     },
     undefined,

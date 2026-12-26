@@ -63,7 +63,6 @@ Below are instructions for setting up a local Freesound installation for develop
 6. [Optional] Create API credentials for the 3rd party services listed below and add them to your own `freesound/local_settings.py` file (check `settings.py` to know the config parameter names that you need to fill in):
 
    * Mapbox
-   * Recaptcha
 
 7. Build all Docker containers. The first time you run this command can take a while as a number of Docker images need to be downloaded and things need to be installed and compiled.
 

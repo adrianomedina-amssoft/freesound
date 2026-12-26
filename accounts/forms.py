@@ -51,7 +51,7 @@ from utils.forms import (
     is_vs_audio,
     validates_vs_audio,
 )
-from utils.recaptcha import LocalizedCaptchaField
+from utils.turnstile import TurnstileField
 from utils.spam import is_spam
 from utils.username import get_deleteduser_by_username, get_oldusername_by_username, get_user_by_username
 
@@ -266,7 +266,7 @@ class RegistrationForm(forms.Form):
         required=True,
         error_messages={"required": gettext_lazy("You must accept the terms of use to continue.")},
     )
-    recaptcha = LocalizedCaptchaField(label="")
+    turnstile = TurnstileField("register")
 
     def __init__(self, *args, **kwargs):
         kwargs.update(dict(auto_id="id_%s_registration"))

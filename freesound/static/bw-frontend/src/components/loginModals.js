@@ -5,7 +5,6 @@ import {
   dismissModal,
   handleGenericModalWithForm,
 } from './modal';
-import { addRecaptchaScriptTagToMainHead } from '../utils/recaptchaDynamicReload';
 import { initializeStuffInContainer } from '../utils/initHelper';
 
 const translate = window.gettext || (message => message);
@@ -64,9 +63,6 @@ const initRegistrationForm = modal => {
 
   // Bind click actions on links to move to other login modals
   initLoginAndRegistrationModalLinks('registerModal');
-
-  // Load grecaptcha script tag (needed if this is loaded ajax)
-  addRecaptchaScriptTagToMainHead(registrationForm);
 
   // Add "next" parameter to the form action so users are redirected to the same page when registration finishes
   const { pathname, search, hash } = window.location;
@@ -164,13 +160,13 @@ const handleProblemsLoggingInModal = () => {
 };
 
 const handleRegistrationModal = () => {
+  if (document.querySelector('#loginModal.show')) dismissModal('loginModal');
   handleGenericModalWithForm(
     '/home/registration_modal/',
     initRegistrationForm,
     undefined,
-    req => {
-      // If registration succeeded, redirect to the registration feedback page
-      const data = JSON.parse(req.responseText);
+    (_req, data) => {
+      if (typeof data?.redirectURL !== 'string' || !data.redirectURL.trim()) return false;
       window.location.href = data.redirectURL;
     },
     undefined,
@@ -208,13 +204,11 @@ const feedbackRegistrationParam = urlParams.get('feedbackRegistration');
 const problemsLoggingInParam = urlParams.get('loginProblems');
 
 document.addEventListener('DOMContentLoaded', () => {
-  if (registrationParam) {
-    handleRegistrationModal();
-  }
   if (feedbackRegistrationParam) {
     handleRegistrationFeedbackModal();
-  }
-  if (problemsLoggingInParam) {
+  } else if (registrationParam) {
+    handleRegistrationModal();
+  } else if (problemsLoggingInParam) {
     handleProblemsLoggingInModal();
   }
 });

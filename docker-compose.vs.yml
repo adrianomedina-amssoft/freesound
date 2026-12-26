@@ -5,7 +5,7 @@ x-app: &app
     context: .
     dockerfile: docker/Dockerfile.workers_web
     target: freesound_prod
-  environment:
+  environment: &app-env
     FREEVS_R2_ACCOUNT_ID: ${FREEVS_R2_ACCOUNT_ID:-}
     FREEVS_R2_BUCKET: ${FREEVS_R2_BUCKET:-}
     FREEVS_R2_ACCESS_KEY_ID: ${FREEVS_R2_ACCESS_KEY_ID:-}
@@ -30,8 +30,6 @@ x-app: &app
     FREEVS_EXPORT_MIN_FREE_PERCENT: ${FREEVS_EXPORT_MIN_FREE_PERCENT:-15}
     FREEVS_SUPPORT_EMAIL: ${FREEVS_SUPPORT_EMAIL:-}
     FREEVS_SMTP_FROM: ${FREEVS_SMTP_FROM:-}
-    FREEVS_RECAPTCHA_SITE_KEY: ${FREEVS_RECAPTCHA_SITE_KEY:-}
-    FREEVS_RECAPTCHA_SECRET_KEY: ${FREEVS_RECAPTCHA_SECRET_KEY:-}
   volumes:
     - media:/freesound-data
     - media:/code/freesound-data
@@ -93,6 +91,10 @@ services:
       - ./deployment/deployment-solrapi.py:/code/search/solrapi.py:ro
     command: ["bash", "/bootstrap.sh"]
   web:
+    environment:
+      <<: *app-env
+      FREEVS_TURNSTILE_SITE_KEY: ${FREEVS_TURNSTILE_SITE_KEY:-}
+      FREEVS_TURNSTILE_SECRET_KEY: ${FREEVS_TURNSTILE_SECRET_KEY:-}
     networks:
       default:
         aliases: [freesound-amssoft-origin]

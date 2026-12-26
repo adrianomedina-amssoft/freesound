@@ -61,9 +61,9 @@ def test_message_copy_ownership(client, is_sent):
     assert message.is_read
 
 
-class RecaptchaPresenceInMessageForms(TestCase):
+class TurnstilePresenceInMessageForms(TestCase):
     """
-    Test whether the recaptcha field should or should not be present in new message/reply message forms.
+    Test whether the turnstile field should or should not be present in new message/reply message forms.
     """
 
     fixtures = ["licenses"]
@@ -98,18 +98,18 @@ class RecaptchaPresenceInMessageForms(TestCase):
                 self.assertEqual(set(response.context["form"].errors), {"to", "subject"})
 
     def test_captcha_presence_in_new_message_form(self):
-        # Not a spammer case, recaptcha field should NOT be shown
+        # Not a spammer case, turnstile field should NOT be shown
         self.client.force_login(user=self.no_spammer)
         resp = self.client.get(reverse("messages-new"))
-        self.assertNotContains(resp, "recaptcha")
+        self.assertNotContains(resp, "turnstile")
 
-        # Potential spammer (has no uploaded sounds), recaptcha field should be shown
+        # Potential spammer (has no uploaded sounds), turnstile field should be shown
         self.client.force_login(user=self.potential_spammer)
         resp = self.client.get(reverse("messages-new"))
-        self.assertContains(resp, "recaptcha")
+        self.assertContains(resp, "turnstile")
 
     def test_captcha_presence_in_reply_message_form(self):
-        # Test non spammer does not see recaptcha field in reply form
+        # Test non spammer does not see turnstile field in reply form
         message = Message.objects.create(
             user_from=self.message_sender,
             user_to=self.no_spammer,
@@ -121,9 +121,9 @@ class RecaptchaPresenceInMessageForms(TestCase):
         )
         self.client.force_login(user=self.no_spammer)
         resp = self.client.get(reverse("message-reply", args=[message.id]))
-        self.assertNotContains(resp, "recaptcha")
+        self.assertNotContains(resp, "turnstile")
 
-        # Potential spammer (has no uploaded sounds), recaptcha field should be shown
+        # Potential spammer (has no uploaded sounds), turnstile field should be shown
         message = Message.objects.create(
             user_from=self.message_sender,
             user_to=self.potential_spammer,
@@ -135,7 +135,7 @@ class RecaptchaPresenceInMessageForms(TestCase):
         )
         self.client.force_login(user=self.potential_spammer)
         resp = self.client.get(reverse("message-reply", args=[message.id]))
-        self.assertContains(resp, "recaptcha")
+        self.assertContains(resp, "turnstile")
 
 
 class UsernameLookup(TestCase):

@@ -41,7 +41,7 @@ const wrapTextInUl = text => {
 
 export const showToast = (text, ulWrap) => {
   clearTimeout(hideToastTimeout);
-  const toastElement = document.querySelector('[role="alert"]');
+  const toastElement = toast;
   showToastElement(toastElement);
   if (ulWrap === true || ulWrap === undefined) {
     toastElement.children[0].innerHTML = wrapTextInUl(text);
@@ -55,7 +55,7 @@ export const showToast = (text, ulWrap) => {
 
 export const showToastNoTimeout = (text, ulWrap) => {
   clearTimeout(hideToastTimeout);
-  const toastElement = document.querySelector('[role="alert"]');
+  const toastElement = toast;
   showToastElement(toastElement);
   if (ulWrap === true || ulWrap === undefined) {
     toastElement.children[0].innerHTML = wrapTextInUl(text);
@@ -66,6 +66,6 @@ export const showToastNoTimeout = (text, ulWrap) => {
 
 export const dismissToast = () => {
   clearTimeout(hideToastTimeout);
-  const toastElement = document.querySelector('[role="alert"]');
+  const toastElement = toast;
   hideToastElement(toastElement);
 };

@@ -1,3 +1,4 @@
+import { initChallenges } from './turnstile';
 import { makeSoundPlayers } from '../components/player/utils.js';
 import { prepareAsyncSections } from '../components/asyncSection.js';
 import { bindBookmarkSoundModals } from '../components/bookmarkSound.js';
@@ -53,6 +54,7 @@ const initializeStuffInContainer = (container, bindModals, activateModals) => {
   // Bind actions to UI elements
   bindUnsecureImageCheckListeners(container);
   bindDoNotSubmitOnEnterForms(container);
+  initChallenges(container);
   bindDisableOnSubmitForms(container);
   bindFlagUserButtons(container);
   prepareAsyncSections(container);

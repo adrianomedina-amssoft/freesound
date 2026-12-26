@@ -41,7 +41,6 @@
  django-oauth-toolkit                      3.4.0            BSD License
  django-object-actions                     4.3.0            Apache Software License
  django-ratelimit                          4.1.0            Apache Software License
- django-recaptcha                          4.1.0            BSD License
  django-silk                               5.5.0            MIT License
  django-stubs                              5.2.9            MIT
  django-stubs-ext                          6.0.7            MIT

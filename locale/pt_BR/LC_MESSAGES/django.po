@@ -1814,7 +1814,7 @@ msgid "First Page"
 msgstr "Primeira página"
 
 msgid "Flag sound modal"
-msgstr "Modal de som de bandeira"
+msgstr "Denunciar som"
 
 msgid "Flag this sound as illegal, offensive or other..."
 msgstr "Sinalize este som como ilegal, ofensivo ou outro..."
@@ -4789,11 +4789,11 @@ msgstr "Muitas tentativas de cadastro. Aguarde um instante e tente novamente."
 msgid "Unable to create this account. Please try again."
 msgstr "Não foi possível criar a conta. Tente novamente."
 
-msgid "Complete the reCAPTCHA verification."
-msgstr "Conclua a verificação do reCAPTCHA."
+msgid "Complete the verification."
+msgstr "Conclua a verificação."
 
-msgid "Error verifying reCAPTCHA, please try again."
-msgstr "Não foi possível validar o reCAPTCHA. Tente novamente."
+msgid "Verification failed. Please try again."
+msgstr "Não foi possível concluir a verificação. Tente novamente."
 
 msgid "A pack with this name already exists."
 msgstr "Já existe um pacote com este nome."
@@ -5484,8 +5484,8 @@ msgstr "Podemos tratar endereços IP e registros de acesso pelo interesse legít
 msgid "Service providers"
 msgstr "Prestadores de serviço"
 
-msgid "Hosting, email and traffic protection providers may process data, including outside Brazil. We use Cloudflare to store and deliver files. Some forms may use Google reCAPTCHA to prevent spam."
-msgstr "Provedores de hospedagem, e-mail e proteção de tráfego podem processar dados, inclusive fora do Brasil. Usamos a Cloudflare para armazenar e entregar arquivos. Alguns formulários podem usar o Google reCAPTCHA para evitar spam."
+msgid "Hosting, email and traffic protection providers may process data, including outside Brazil. We use Cloudflare to store and deliver files. Some forms may use Cloudflare Turnstile to prevent spam."
+msgstr "Provedores de hospedagem, e-mail e proteção de tráfego podem processar dados, inclusive fora do Brasil. Usamos a Cloudflare para armazenar e entregar arquivos. Alguns formulários podem usar o Cloudflare Turnstile para evitar spam."
 
 msgid "Your privacy rights"
 msgstr "Seus direitos"
@@ -5541,8 +5541,8 @@ msgstr "Principais cookies e duração prevista"
 msgid "Third-party services"
 msgstr "Serviços de terceiros"
 
-msgid "Cloudflare and Google reCAPTCHA may use their own cookies when checking traffic or protecting forms."
-msgstr "A Cloudflare e o Google reCAPTCHA podem usar cookies próprios ao verificar o tráfego ou proteger formulários."
+msgid "Cloudflare may use cookies to check traffic. We use Turnstile to protect forms."
+msgstr "A Cloudflare pode usar cookies para verificar o tráfego. Usamos o Turnstile para proteger formulários."
 
 msgid "Managing cookies"
 msgstr "Como gerenciar cookies"
@@ -6399,3 +6399,18 @@ msgstr "Suas sugestões e relatos nos ajudam a corrigir problemas e tornar a pla
 
 msgid "Developed by"
 msgstr "Desenvolvido por"
+
+msgid "Reason type"
+msgstr "Tipo de denúncia"
+
+msgid "Reason"
+msgstr "Motivo"
+
+msgid "Offending sound"
+msgstr "Som ofensivo"
+
+msgid "Illegal sound"
+msgstr "Som ilegal"
+
+msgid "Other problem"
+msgstr "Outro problema"

@@ -77,7 +77,6 @@ INSTALLED_APPS = [
     "monitor",
     "django_object_actions",
     "silk",
-    "django_recaptcha",
     "adminsortable",
     "fscollections",
     "user_feedback",
@@ -723,22 +722,11 @@ MAPBOX_USE_STATIC_MAPS_BEFORE_LOADING = True
 
 
 # -------------------------------------------------------------------------------
-# Recaptcha settings
-
-# If not set, test keys will be used
-# RECAPTCHA_PRIVATE_KEY = ''
-# RECAPTCHA_PUBLIC_KEY = ''
-
-# Google provides test keys which are set as the default for RECAPTCHA_PUBLIC_KEY and RECAPTCHA_PRIVATE_KEY.
-# These cannot be used in production since they always validate to true and a warning will be shown on the reCAPTCHA.
-# To bypass the security check that prevents the test keys from being used unknowingly add
-# SILENCED_SYSTEM_CHECKS = [..., 'captcha.recaptcha_test_key_error', ...] to your settings.
-
-SILENCED_SYSTEM_CHECKS += ["django_recaptcha.recaptcha_test_key_error"]
-
-# Cap the server-to-server siteverify call (default is 10s) so a slow / unreachable
-# Google can't tie up a worker for 10 seconds per submission.
-RECAPTCHA_VERIFY_REQUEST_TIMEOUT = 3
+TURNSTILE_SITE_KEY = ""
+TURNSTILE_SECRET_KEY = ""
+TURNSTILE_HOSTNAME = "localhost"
+TURNSTILE_PRODUCTION = False
+TURNSTILE_TEST_MODE = False
 
 
 # -------------------------------------------------------------------------------

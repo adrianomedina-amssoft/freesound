@@ -120,9 +120,9 @@ def new_message(request, username=None, message_id=None):
         form_class = MessageReplyFormWithCaptcha
 
     if request.method == "POST":
-        form = form_class(request, request.POST)
-
         if request.user.profile.is_blocked_for_spam_reports():
+            # Keep the draft without validating a blocked submission on render.
+            form = form_class(request, initial={key: request.POST.get(key, "") for key in ("to", "subject", "body")})
             messages.add_message(
                 request,
                 messages.INFO,
@@ -132,6 +132,7 @@ def new_message(request, username=None, message_id=None):
                 ),
             )
         else:
+            form = form_class(request, request.POST)
             if form.is_valid():
                 user_from = request.user
                 user_to = form.cleaned_data["to"]
