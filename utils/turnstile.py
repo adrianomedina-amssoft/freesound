@@ -6,7 +6,8 @@ from django import forms
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.utils.html import format_html
-from django.utils.translation import get_language, gettext_lazy as _
+from django.utils.translation import get_language
+from django.utils.translation import gettext_lazy as _
 
 logger = logging.getLogger(__name__)
 RESPONSE = "cf-turnstile-response"
@@ -16,7 +17,9 @@ ERROR = _("Verification failed. Please try again.")
 def check_configuration():
     if settings.TURNSTILE_PRODUCTION:
         keys = (settings.TURNSTILE_SITE_KEY, settings.TURNSTILE_SECRET_KEY)
-        if settings.TURNSTILE_TEST_MODE or any(not k.strip() or k.startswith(("1x000", "2x000", "3x000")) for k in keys):
+        if settings.TURNSTILE_TEST_MODE or any(
+            not k.strip() or k.startswith(("1x000", "2x000", "3x000")) for k in keys
+        ):
             raise ImproperlyConfigured("Configure a production Turnstile key pair for web.")
 
 
@@ -31,7 +34,11 @@ class TurnstileWidget(forms.Widget):
             '<span data-turnstile="{}" data-sitekey="{}" data-language="{}" data-error="{}">'
             '<span data-challenge></span><span role="alert"></span>'
             '<button type="button" class="btn-secondary" hidden>{}</button></span>',
-            self.attrs["action"], settings.TURNSTILE_SITE_KEY, language, ERROR, _("Try again"),
+            self.attrs["action"],
+            settings.TURNSTILE_SITE_KEY,
+            language,
+            ERROR,
+            _("Try again"),
         )
 
 
@@ -54,14 +61,18 @@ class TurnstileField(forms.Field):
                 response = requests.post(
                     "https://challenges.cloudflare.com/turnstile/v0/siteverify",
                     data={"secret": settings.TURNSTILE_SECRET_KEY, "response": value},
-                    timeout=3, allow_redirects=False,
+                    timeout=3,
+                    allow_redirects=False,
                 )
                 result = response.json() if response.status_code == 200 else None
                 if isinstance(result, dict) and result.get("success") is True:
                     if settings.TURNSTILE_TEST_MODE and not settings.TURNSTILE_PRODUCTION:
                         valid = result.get("hostname") == "example.com" and "action" not in result
                     else:
-                        valid = result.get("hostname") == settings.TURNSTILE_HOSTNAME and result.get("action") == self.action
+                        valid = (
+                            result.get("hostname") == settings.TURNSTILE_HOSTNAME
+                            and result.get("action") == self.action
+                        )
                     if valid:
                         category = "accepted"
                         return

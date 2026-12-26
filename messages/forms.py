@@ -24,8 +24,8 @@ from django.urls import reverse
 from django.utils.translation import gettext_lazy
 
 from utils.forms import HtmlCleaningCharField
-from utils.turnstile import TurnstileField
 from utils.spam import is_spam
+from utils.turnstile import TurnstileField
 from utils.username import get_user_by_username
 
 

@@ -51,8 +51,8 @@ from utils.forms import (
     is_vs_audio,
     validates_vs_audio,
 )
-from utils.turnstile import TurnstileField
 from utils.spam import is_spam
+from utils.turnstile import TurnstileField
 from utils.username import get_deleteduser_by_username, get_oldusername_by_username, get_user_by_username
 
 web_logger = logging.getLogger("web")

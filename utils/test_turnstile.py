@@ -18,17 +18,22 @@ def provider(settings):
     settings.TURNSTILE_PRODUCTION = True
     settings.TURNSTILE_HOSTNAME = "freevs.com.br"
     settings.TURNSTILE_SITE_KEY = "fixture"
-    settings.TURNSTILE_SECRET_KEY = "fixture"
+    settings.TURNSTILE_SECRET_KEY = settings.TURNSTILE_SITE_KEY
     with patch("utils.turnstile.requests.post") as post:
         post.return_value.status_code = 200
         post.return_value.json.return_value = {"success": True, "hostname": "freevs.com.br", "action": "contact"}
         yield post
 
 
-@pytest.mark.parametrize("form,action", [
-    (RegistrationForm, "register"), (ContactForm, "contact"),
-    (MessageReplyFormWithCaptcha, "private_message"), (FlagForm, "sound_flag"),
-])
+@pytest.mark.parametrize(
+    "form,action",
+    [
+        (RegistrationForm, "register"),
+        (ContactForm, "contact"),
+        (MessageReplyFormWithCaptcha, "private_message"),
+        (FlagForm, "sound_flag"),
+    ],
+)
 def test_action(provider, form, action):
     provider.return_value.json.return_value["action"] = action
     assert form.base_fields["turnstile"].clean("token") == "token"
@@ -43,10 +48,18 @@ def test_local_rejection(provider, values):
     provider.assert_not_called()
 
 
-@pytest.mark.parametrize("invalid", [
-    {"success": False}, {"success": 1}, {"action": "register"}, {"hostname": "www.freevs.com.br"},
-    {"success": False, "error-codes": ["timeout-or-duplicate"]}, None, [],
-])
+@pytest.mark.parametrize(
+    "invalid",
+    [
+        {"success": False},
+        {"success": 1},
+        {"action": "register"},
+        {"hostname": "www.freevs.com.br"},
+        {"success": False, "error-codes": ["timeout-or-duplicate"]},
+        None,
+        [],
+    ],
+)
 def test_rejection(provider, invalid):
     result = provider.return_value.json
     result.return_value = {**result.return_value, **invalid} if isinstance(invalid, dict) else invalid
@@ -79,9 +92,14 @@ def test_configuration(provider, settings):
 @pytest.mark.django_db
 def test_registration_email_error(client, provider):
     provider.return_value.json.return_value["action"] = "register"
-    response = client.post("/home/registration_modal/", {
-        "email1": "invalid", "email2": "clear@example.org", RESPONSE: "one-use",
-    })
+    response = client.post(
+        "/home/registration_modal/",
+        {
+            "email1": "invalid",
+            "email2": "clear@example.org",
+            RESPONSE: "one-use",
+        },
+    )
     assert response.status_code == 200
     assert b"clear@example.org" not in response.content and b"one-use" not in response.content
     provider.assert_called_once()
@@ -123,6 +141,7 @@ def test_flag(client, provider, load_fixtures):
 @pytest.mark.django_db
 def test_messages(client, provider, django_user_model):
     from django.urls import reverse
+
     from messages.models import Message
 
     sender = django_user_model.objects.create_user(username="sender", email="sender@example.org")
@@ -145,8 +164,14 @@ def test_messages(client, provider, django_user_model):
 @pytest.mark.django_db
 def test_registration_redirect(client, provider, django_user_model, mailoutbox):
     provider.return_value.json.return_value["action"] = "register"
-    data = {"username": "testregister", "email1": "new@example.org", "email2": "new@example.org",
-            "accepted_tos": "on", "password1": "passw0rd!XYZ", RESPONSE: "token"}
+    data = {
+        "username": "testregister",
+        "email1": "new@example.org",
+        "email2": "new@example.org",
+        "accepted_tos": "on",
+        "password1": "passw0rd!XYZ",
+        RESPONSE: "token",
+    }
     response = client.post(
         "/home/registration_modal/?next=%2F%3Fregistration%3D1%26artista%3D1%26feedbackRegistration%3D1%23faixas",
         data,
