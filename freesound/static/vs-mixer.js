@@ -207,6 +207,7 @@
     anchor = 0;
     generation?.abort();
     clearInterval(timer);
+    timer = null;
     playing.forEach((source) => source.stop());
     playing.clear();
     const keepFollowing = buffers.has(keepBlock) ? keepBlock + 1 : -1;
@@ -296,7 +297,26 @@
       } else {
         pending.failed = true;
       }
-    }).finally(() => clearTimeout(pending.timeout));
+    }).finally(() => {
+      clearTimeout(pending.timeout);
+      if (document.hidden && timer && next === index && buffers.get(index) === pending) tick();
+    });
+  }
+
+  async function prefetch(index) {
+    const block = download(index, true);
+    try {
+      await Promise.all(block.data);
+    } catch {
+      if (!block.decoding && buffers.get(index) === block) {
+        buffers.delete(index);
+        block.controller.abort();
+      }
+      return;
+    } finally {
+      if (!block.decoding) clearTimeout(block.timeout);
+    }
+    if (buffers.get(index) === block && !block.decoding) return block;
   }
 
   async function prepareIntro() {
@@ -304,19 +324,8 @@
     const blocks = Math.min(manifest.chunks, Math.ceil(10 / manifest.seconds));
     for (let index = 0; index < blocks; index++) {
       if (generation || position || !root.isConnected) return;
-      const block = download(index, true);
-      try {
-        await Promise.all(block.data);
-      } catch {
-        if (!block.decoding && buffers.get(index) === block) {
-          buffers.delete(index);
-          block.controller.abort();
-        }
-        return;
-      } finally {
-        if (!block.decoding) clearTimeout(block.timeout);
-      }
-      if (buffers.get(index) !== block || block.decoding || generation) return;
+      const block = await prefetch(index);
+      if (!block || generation) return;
       // Only decode the first block before a gesture. Leave the rest compressed.
       const bytes = channels.length * manifest.seconds * manifest.sample_rate * 2 * 4;
       if (!index && bytes <= maxDecodedBytes && window.OfflineAudioContext) {
@@ -333,13 +342,22 @@
     return Math.min(scheduledUntil, offset + Math.max(0, context.currentTime - anchor - pitchDelay));
   }
 
+  function trackSource(source) {
+    playing.add(source);
+    source.onended = () => {
+      source.disconnect();
+      if (playing.delete(source) && document.hidden && playing.size % channels.length === 0) tick();
+    };
+  }
+
   function tick() {
     if (!active) return;
     if (anchor) {
       if (loadingIndex !== null && context.currentTime >= anchor + pitchDelay) clearLoading();
       const clock = playbackPosition();
       updateTime(clock);
-      if (atEnd(position)) {
+      // The final ended event can arrive just before currentTime advances.
+      if (atEnd(position) || (!playing.size && scheduledUntil === manifest.duration)) {
         stop();
         updateTime(looping ? 0 : manifest.duration);
         if (looping) start();
@@ -359,7 +377,8 @@
       if (!anchor) beginLoading(next);
       return;
     }
-    if (anchor && scheduledUntil - position > 0.6) return;
+    // Hidden tabs can throttle tick(). Queue one complete block ahead on the audio clock.
+    if (anchor && (document.hidden ? playing.size > channels.length : scheduledUntil - position > 0.6)) return;
     const segmentStart = Math.max(position, next * manifest.seconds);
     if (!anchor) {
       offset = segmentStart;
@@ -372,13 +391,26 @@
       const source = context.createBufferSource();
       source.buffer = buffer;
       source.connect(channels[index].gain);
-      source.onended = () => { playing.delete(source); source.disconnect(); };
       source.start(anchor + segmentStart - offset, timeInChunk, end - segmentStart);
-      playing.add(source);
+      trackSource(source);
     });
+    if (pitchDelay && end === manifest.duration) {
+      // The last source ends before the pitch processor finishes its audible tail.
+      const tail = context.createConstantSource();
+      tail.offset.value = 0;
+      tail.connect(context.destination);
+      tail.start();
+      tail.stop(anchor + end - offset + pitchDelay);
+      trackSource(tail);
+    }
     scheduledUntil = end;
     useBlock(next, pending);
     next += 1;
+    // One extra pass also schedules an already decoded block after resume.
+    if (document.hidden && playing.size === channels.length) tick();
+    else if (document.hidden && next < manifest.chunks && !buffers.has(next) && !window.navigator?.connection?.saveData) {
+      prefetch(next);
+    }
   }
 
   function createContext() {
@@ -823,6 +855,6 @@
   window.addEventListener('pagehide', () => stop());
   prepareIntro();
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && active) stop();
+    if (active && timer) tick();
   });
 })();
