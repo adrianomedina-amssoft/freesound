@@ -301,10 +301,22 @@
   overflow: hidden;
 }
 
-[data-vs-preview] .bw-player__progress-indicator {
-  top: 32%;
-  height: 36%;
-  border-right-width: 2px;
+[data-vs-preview][data-size='small'] {
+  .bw-player__img-container {
+    height: 78px;
+    align-items: center;
+  }
+  // Keep the 100px drawing scale and leave the bottom row for playback controls.
+  .bw-player__img,
+  canvas {
+    height: 100px;
+    translate: 0 -11px;
+  }
+  .bw-player__progress-indicator {
+    top: 10px;
+    height: 36px;
+    border-right-width: 2px;
+  }
 }
 .vs-stems {
   margin: 0;
@@ -421,6 +433,10 @@
 #vs-detail .vs-stem {
   scroll-margin-top: 6rem;
 }
+.bw-player[data-vs-preview] .bw-player__img,
+.vs-main-wave img {
+  scale: 1 .5;
+}
 .vs-main-wave img {
   height: clamp(4rem, 9vw, 7rem);
 }
@@ -450,11 +466,18 @@
   outline: 2px solid $red;
   outline-offset: 2px;
 }
-.vs-main-wave--measure {
-  cursor: crosshair;
-}
-.vs-main-wave--measure input {
+.vs-meter {
+  position: absolute;
+  bottom: calc(100% + .25rem);
+  z-index: 2;
   pointer-events: none;
+  max-width: 100%;
+  padding: .3rem .6rem;
+  border-radius: .4rem;
+  background: #242433;
+  color: #fff;
+  font-size: .8rem;
+  font-variant-numeric: tabular-nums;
 }
 .vs-transport {
   display: flex;

@@ -3,6 +3,7 @@ import json
 import math
 import re
 import unicodedata
+from itertools import islice
 from pathlib import Path
 from urllib.parse import urlencode
 
@@ -14,9 +15,9 @@ from django.contrib.sites.models import Site
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Avg, CharField, Func, Q, Value
+from django.db.models import Avg, Case, CharField, Func, Prefetch, Q, Value, When
 from django.db.models.functions import Coalesce
-from django.http import Http404, HttpResponse, HttpResponsePermanentRedirect, HttpResponseRedirect
+from django.http import Http404, HttpResponse, HttpResponsePermanentRedirect, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.utils import timezone
@@ -71,7 +72,12 @@ def manifest_for(pack):
     ):
         return None
     ids = {stem["id"] for stem in stems}
-    if len(ids) != len(stems) or ids != set(Sound.public.filter(pack=pack).values_list("id", flat=True)):
+    public_ids = (
+        {sound.pk for sound in pack.catalog_sounds}
+        if hasattr(pack, "catalog_sounds")
+        else set(Sound.public.filter(pack=pack).values_list("id", flat=True))
+    )
+    if len(ids) != len(stems) or ids != public_ids:
         return None
     base = reverse("vs-catalog-legacy") + f"preview/{pack.pk}/{manifest['version']}/"
     return {**manifest, "base": base}
@@ -140,8 +146,9 @@ def local_waves(pack, manifest):
             return {}
         return {
             role: info[role]
-            for role in ("main", "stems")
-            if re.fullmatch(r"[a-f0-9]{64}\.wave", info[role]) and (base / info[role]).is_file()
+            for role in ("main", "stems", "meter", "png")
+            if re.fullmatch(r"[a-f0-9]{64}" + (r"\.png" if role == "png" else r"\.wave"), info.get(role, ""))
+            and (base / info[role]).is_file()
         }
     except (OSError, ValueError, TypeError, KeyError):
         return {}
@@ -152,10 +159,10 @@ def wave_urls(pack, manifest):
     assets = pack.vs_r2_release.get("assets", {})
     remote = {
         role: media_url("vs-mix-display", [*args, name], assets[name])
-        for role in ("main", "stems")
+        for role in ("main", "stems", "meter")
         if (name := role + ".wave") in assets
     }
-    if len(remote) == 2:
+    if len(remote) == 3:
         return remote
     return {
         **remote,
@@ -166,6 +173,13 @@ def wave_urls(pack, manifest):
     }
 
 
+def cover_url(pack, version):
+    key = mix_asset_key(pack.vs_r2_release, "cover.jpg")
+    if not key and (pack.vs_r2_release or not (preview_root() / str(pack.pk) / "cover.jpg").is_file()):
+        return ""
+    return media_url("vs-mix-display", [pack.pk, version, "cover.jpg"], key)
+
+
 def vs_cards(packs):
     cards = []
     for pack in packs:
@@ -174,16 +188,15 @@ def vs_cards(packs):
             release = pack.vs_r2_release
             mix_name = mix_filename(manifest)
             ready = bool(release) or (preview_root() / str(pack.pk) / version / mix_name).is_file()
-            cover_key = mix_asset_key(release, "cover.jpg")
-            has_cover = bool(cover_key) if release else (preview_root() / str(pack.pk) / "cover.jpg").is_file()
             args = [pack.pk, version]
+            waves = wave_urls(pack, manifest)
             cards.append(
                 {
-                    "waves": wave_urls(pack, manifest),
+                    "waves": waves,
                     "pack": pack,
                     "detail_url": detail_url(pack),
                     "manifest": manifest,
-                    "cover": media_url("vs-mix-display", [*args, "cover.jpg"], cover_key) if has_cover else "",
+                    "cover": cover_url(pack, version),
                     "title": pack.vs_title,
                     "artist": str(pack.vs_artist) if pack.vs_artist_id else gettext("Unknown artist"),
                     "artist_url": reverse("vs-catalog") + "?" + urlencode({"artista": pack.vs_artist_id})
@@ -196,14 +209,12 @@ def vs_cards(packs):
                     else "",
                     "mix_is_opus": manifest.get("preview_codec") == "opus",
                     "seconds": manifest["duration"],
-                    "wave": media_url("vs-mix-display", [*args, "wave.png"], mix_asset_key(release, "wave.png"))
-                    if release or (preview_root() / str(pack.pk) / version / "wave.png").is_file()
-                    else "",
-                    "spectrum": media_url(
-                        "vs-mix-display", [*args, "spectrum.jpg"], mix_asset_key(release, "spectrum.jpg")
-                    )
-                    if release or (preview_root() / str(pack.pk) / version / "spectrum.jpg").is_file()
-                    else "",
+                    "wave": waves.get("png")
+                    or (
+                        media_url("vs-mix-display", [*args, "wave.png"], mix_asset_key(release, "wave.png"))
+                        if release or (preview_root() / str(pack.pk) / version / "wave.png").is_file()
+                        else ""
+                    ),
                     "duration": f"{int(manifest['duration']) // 60}:{int(manifest['duration']) % 60:02d}",
                 }
             )
@@ -355,6 +366,123 @@ def pack_details(request, card):
     }
 
 
+def catalog_scope(request):
+    packs = vs_packs().prefetch_related(
+        Prefetch("sounds", queryset=Sound.public.only("id", "pack_id"), to_attr="catalog_sounds")
+    )
+    artist = None
+    artist_id = request.GET.get("artista", "")
+    if artist_id:
+        if not artist_id.isascii() or not artist_id.isdecimal() or len(artist_id) > 10:
+            raise Http404
+        artist = get_object_or_404(VSArtist, pk=int(artist_id))
+        packs = packs.filter(vs_artist=artist)
+    return packs, artist
+
+
+def qualified_artist_match(query):
+    name, separator, qualifier = query.removesuffix(")").rpartition(" (")
+    if not separator or not query.endswith(")"):
+        return Q()
+    return Q(
+        vs_artist__normalized_name=normalize_vs_artist(name),
+        vs_artist__normalized_qualifier=normalize_vs_artist(qualifier),
+    )
+
+
+def search_packs(packs, query, *, scoped=False, ranked=False):
+    if not query:
+        return packs
+    legacy_title = Func("name", Value(" — "), Value(1), function="SPLIT_PART", output_field=CharField())
+    # PostgreSQL NFD keeps punctuation and separates accents without requiring an extension.
+    marks = "[\u0300-\u036f]"
+    title = Func(Coalesce("vs_song_title", legacy_title), template="NORMALIZE(%(expressions)s, NFD)")
+    search_title = Func(title, Value(marks), Value(""), Value("g"), function="REGEXP_REPLACE", output_field=CharField())
+    plain_query = re.sub(marks, "", unicodedata.normalize("NFD", query)) or query
+    match = Q(search_title__icontains=plain_query)
+    normalized = normalize_vs_artist(query)
+    if normalized and not scoped:
+        match |= Q(vs_artist__normalized_name__contains=normalized) | qualified_artist_match(query)
+    song, _, artist_name = plain_query.rpartition(" — ")
+    if song and artist_name:
+        artist_match = Q(vs_artist__normalized_name=normalize_vs_artist(artist_name)) | qualified_artist_match(
+            artist_name
+        )
+        match |= Q(search_title__icontains=song) & artist_match
+    packs = packs.alias(search_title=search_title).filter(match)
+    if ranked:
+        packs = packs.order_by(
+            Case(
+                When(search_title__iexact=plain_query, then=0),
+                When(search_title__istartswith=plain_query, then=1),
+                default=2,
+            ),
+            "search_title",
+            "pk",
+        )
+    return packs
+
+
+def visible_results(packs):
+    for pack in packs.iterator(chunk_size=32):
+        if manifest := manifest_for(pack):
+            yield pack, manifest
+
+
+@require_safe
+def suggestions(request):
+    query = request.GET.get("q", "").strip()[:120]
+    params = {"q": query}
+    artists, songs = [], []
+    packs, artist = catalog_scope(request)
+    packs = (
+        packs.select_related(None)
+        .select_related("vs_artist")
+        .only("vs_artist", "vs_song_title", "name", "vs_r2_release", "is_deleted")
+    )
+    if artist:
+        params["artista"] = artist.pk
+    home = reverse("vs-catalog")
+    if len(query) >= 2:
+        name = normalize_vs_artist(query)
+        if name and not artist:
+            qualified = qualified_artist_match(query)
+            matches = packs.filter(Q(vs_artist__normalized_name__contains=name) | qualified).order_by(
+                Case(
+                    When(Q(vs_artist__normalized_name=name) | qualified, then=0),
+                    When(vs_artist__normalized_name__startswith=name, then=1),
+                    default=2,
+                ),
+                "vs_artist__normalized_name",
+                "vs_artist__normalized_qualifier",
+                "vs_artist_id",
+                "pk",
+            )
+            for pack, _ in visible_results(matches):
+                pk = pack.vs_artist_id
+                if artists and artists[-1]["id"] == pk:
+                    artists[-1]["count"] += 1
+                elif len(artists) == 3:
+                    break
+                else:
+                    artists.append(
+                        dict(id=pk, name=str(pack.vs_artist), count=1, url=home + "?" + urlencode({"artista": pk}))
+                    )
+        results = search_packs(packs, query, scoped=bool(artist), ranked=True)
+        for pack, manifest in islice(visible_results(results), 5):
+            songs.append(
+                dict(
+                    title=pack.vs_title,
+                    artist=str(pack.vs_artist) if pack.vs_artist_id else gettext("Unknown artist"),
+                    url=detail_url(pack),
+                    cover=cover_url(pack, manifest["version"]),
+                )
+            )
+    if artist and not songs and not any(visible_results(packs)):
+        raise Http404
+    return JsonResponse(dict(artists=artists, songs=songs, url=home + "?" + urlencode(params)))
+
+
 @require_safe
 def catalog(request):
     query = request.GET.get("q", "").strip()[:120]
@@ -369,49 +497,9 @@ def catalog(request):
         if "comments" in request.GET:
             target += "?" + urlencode({"comments": request.GET["comments"]})
         return HttpResponseRedirect(target)
-    candidates = vs_packs()
-    packs = candidates
-    artist = None
-    artist_id = request.GET.get("artista", "")
-    if artist_id:
-        if not artist_id.isascii() or not artist_id.isdecimal() or len(artist_id) > 10:
-            raise Http404
-        artist = get_object_or_404(VSArtist, pk=int(artist_id))
-        packs = packs.filter(vs_artist=artist)
-    if query:
-        legacy_title = Func("name", Value(" — "), Value(1), function="SPLIT_PART", output_field=CharField())
-        # PostgreSQL NFD keeps punctuation and separates accents without requiring an extension.
-        marks = "[\u0300-\u036f]"
-        title = Func(Coalesce("vs_song_title", legacy_title), template="NORMALIZE(%(expressions)s, NFD)")
-        search_title = Func(
-            title, Value(marks), Value(""), Value("g"), function="REGEXP_REPLACE", output_field=CharField()
-        )
-        plain_query = re.sub(marks, "", unicodedata.normalize("NFD", query)) or query
-        match = Q(search_title__icontains=plain_query)
-        normalized = normalize_vs_artist(query)
-        if normalized:
-            match |= Q(vs_artist__normalized_name__contains=normalized)
-        song, _, artist_name = plain_query.rpartition(" — ")
-        if song and artist_name:
-            artist_match = Q(vs_artist__normalized_name=normalize_vs_artist(artist_name))
-            name, separator, qualifier = artist_name.removesuffix(")").rpartition(" (")
-            if separator and artist_name.endswith(")"):
-                artist_match |= Q(
-                    vs_artist__normalized_name=normalize_vs_artist(name),
-                    vs_artist__normalized_qualifier=normalize_vs_artist(qualifier),
-                )
-            match |= Q(search_title__icontains=song) & artist_match
-        packs = packs.alias(search_title=search_title).filter(match)
-    cards = vs_cards(packs.order_by("-created", "-pk"))
-    visible_artists = {card["pack"].vs_artist_id for card in cards if card["artist_url"]}
-    if query or artist:
-        # Preserve the choices outside the current filter without rendering their cards.
-        other_packs = candidates.filter(vs_artist__isnull=False).exclude(vs_artist_id__in=visible_artists)
-        other_packs = other_packs.select_related(None).only("is_deleted", "vs_r2_release", "vs_artist_id")
-        for pack in other_packs:
-            if pack.vs_artist_id not in visible_artists and manifest_for(pack):
-                visible_artists.add(pack.vs_artist_id)
-    if artist and artist.pk not in visible_artists:
+    packs, artist = catalog_scope(request)
+    cards = vs_cards(search_packs(packs, query, scoped=bool(artist)).order_by("-created", "-pk"))
+    if artist and not cards and (not query or not any(visible_results(packs))):
         raise Http404
     return render(
         request,
@@ -419,7 +507,6 @@ def catalog(request):
         {
             "cards": cards,
             "query": query,
-            "artists": VSArtist.objects.filter(pk__in=visible_artists),
             "selected_artist": artist,
         },
     )
@@ -565,7 +652,7 @@ def mix(request, pack_id, version, display=None):
     if not manifest or version != manifest["version"]:
         raise Http404
     display = display or mix_filename(manifest)
-    if display in ("main.wave", "stems.wave"):
+    if display in ("main.wave", "stems.wave", "meter.wave"):
         key = pack.vs_r2_release.get("assets", {}).get(display)
         if not key:
             raise Http404
@@ -573,13 +660,15 @@ def mix(request, pack_id, version, display=None):
         if response.status_code in (200, 206):
             response["Content-Encoding"] = "gzip"
         return response
-    if display.endswith(".wave") and display in local_waves(pack, manifest).values():
+    if display.endswith((".wave", ".png")) and display in local_waves(pack, manifest).values():
         try:
             data = (wave_directory(pack, manifest) / display).read_bytes()
         except OSError as error:
             raise Http404 from error
-        if hashlib.sha256(data).hexdigest() != display[:-5]:
+        if hashlib.sha256(data).hexdigest() != display.rsplit(".", 1)[0]:
             raise Http404
+        if display.endswith(".png"):
+            return HttpResponse(data, content_type="image/png")
         response = HttpResponse(data, content_type="application/octet-stream")
         response["Content-Encoding"] = "gzip"
         response["Cache-Control"] = "public, max-age=86400"

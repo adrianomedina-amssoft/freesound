@@ -46,14 +46,14 @@ class Command(BaseCommand):
             manifest = pack.vs_r2_release["manifest"]
             waves = local_waves(pack, manifest)
             assets = dict(pack.vs_r2_release.get("assets", {}))
-            if waves and len(waves) != 2:
+            if waves and set(waves) != {"main", "stems", "meter", "png"}:
                 raise CommandError("Incomplete Canvas data. Run build_vs_waves again.")
             if not waves:
                 validate_wave_assets(assets, check_remote=True)
             displays = store_track_displays(sounds, pack.vs_r2_release)
             for role, filename in waves.items():
                 path = wave_directory(pack, manifest) / filename
-                assets[role + ".wave"] = vs_waves.upload_asset(path, role)
+                assets["wave.png" if role == "png" else role + ".wave"] = vs_waves.upload_asset(path, role)
             release = {**pack.vs_r2_release, "track_displays": displays, "assets": assets}
             activate_release(pack, release)
             self.stdout.write(json.dumps({"reference": release["reference"], "activated": True}))

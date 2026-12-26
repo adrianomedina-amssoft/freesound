@@ -381,14 +381,15 @@ class R2PreviewRefreshTests(TestCase):
             for name in ("waves.json", "old.wave", "wave.png"):
                 (output / name).touch()
             files = release_files({"stems": []}, output, output.parent / "manifest.json", {}, None, None)
-            self.assertEqual(set(files), {"preview/manifest.json", "preview/mix.mp3", "preview/wave.png"})
+            self.assertEqual(set(files), {"preview/manifest.json", "preview/mix.mp3"})
 
     @patch("sounds.vs_r2.original_paths", side_effect=FileNotFoundError)
     @patch("sounds.management.commands.build_vs_preview.Command.build_remote")
-    def test_displays_only_does_not_open_originals(self, build_remote, original_paths):
-        call_command("build_vs_preview", self.pack.pk, displays_only=True)
-        original_paths.assert_not_called()
-        build_remote.assert_called_once()
+    def test_displays_only_preserves_release_without_originals(self, build_remote, original_paths):
+        with self.assertRaises(FileNotFoundError):
+            call_command("build_vs_preview", self.pack.pk, displays_only=True)
+        original_paths.assert_called_once()
+        build_remote.assert_not_called()
 
     @patch("sounds.vs_r2.original_paths", side_effect=FileNotFoundError)
     def test_mix_only_requires_full_refresh_when_an_original_changes(self, original_paths):
@@ -505,13 +506,18 @@ class R2PublicationTests(TestCase):
         self.pack.refresh_from_db()
         release = self.pack.vs_r2_release
         urls = multitrack.wave_urls(self.pack, release["manifest"])
-        self.assertEqual(set(urls), {"main", "stems"})
+        self.assertIn("wave.png", release["assets"])
+        self.assertEqual(set(urls), {"main", "stems", "meter"})
         for role, url in urls.items():
             response = self.client.get(url)
             self.assertEqual(response.status_code, 200)
             self.assertEqual(response["Content-Encoding"], "gzip")
             self.assertIn("public", response["Cache-Control"])
             raw = gzip.decompress(b"".join(response.streaming_content))
+            if role == "meter":
+                self.assertEqual(raw[:4], b"VM01")
+                self.assertEqual(len(raw), 16388)
+                continue
             self.assertEqual(raw[:4], b"VS01")
             self.assertEqual(len(raw), 6 + (4096 if role == "main" else 2048))
         call_command("build_vs_preview", self.pack.pk, mix_only=True)
@@ -536,7 +542,7 @@ class R2PublicationTests(TestCase):
         for asset in (
             card["cover"],
             card["wave"],
-            card["spectrum"],
+            card["waves"]["meter"],
             card["mix"],
             manifest["stems"][0]["wave"],
             segment,
@@ -563,7 +569,9 @@ class R2PublicationTests(TestCase):
         digest = hashlib.sha256(mix_data).hexdigest()
         mix_key = f"vs-assets/{digest}/mix.ogg"
         self.objects[mix_key] = (mix_data, {"sha256": digest})
-        activate_release(self.pack, {**self.pack.vs_r2_release, "assets": {"mix.ogg": mix_key}})
+        activate_release(
+            self.pack, {**self.pack.vs_r2_release, "assets": {**self.pack.vs_r2_release["assets"], "mix.ogg": mix_key}}
+        )
 
         updated = self.client.get(url, follow=True).context["mix_card"]
         for asset in ("cover", "mix"):
@@ -673,7 +681,7 @@ class R2PublicationTests(TestCase):
         self.assertTrue(all(key.startswith(active["prefix"] + "/") for key in staged))
         self.assertTrue(all(self.uploads.count(key) == 1 for key in staged))
         displays = active["track_displays"][str(self.sound.pk)]
-        self.assertEqual(set(displays), {"wave.png", "spectrum.jpg"})
+        self.assertEqual(set(displays), {"wave.png"})
         self.path.unlink()
         call_command("stage_vs_r2", self.pack.pk, sync_displays=True)
         call_command("build_vs_preview", self.pack.pk)
@@ -721,8 +729,10 @@ class R2PublicationTests(TestCase):
         stems = release["assets"]["stems.wave"]
         for assets in ({"main.wave": main}, {"main.wave": stems, "stems.wave": main}):
             with self.assertRaisesRegex(CommandError, "Canvas"):
-                verify_release_objects({**release, "assets": assets}, inventory)
-        verify_release_objects({**release, "assets": {}}, inventory)
+                verify_release_objects(
+                    {**release, "assets": {"wave.png": release["assets"]["wave.png"], **assets}}, inventory
+                )
+        verify_release_objects({**release, "assets": {"wave.png": release["assets"]["wave.png"]}}, inventory)
         del self.objects[stems]
         with self.assertRaisesRegex(CommandError, "build_vs_waves"):
             call_command("stage_vs_r2", self.pack.pk, sync_displays=True)

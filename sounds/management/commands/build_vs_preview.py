@@ -5,7 +5,6 @@ import re
 import shutil
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import nullcontext
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import uuid4
@@ -26,8 +25,6 @@ from sounds.vs_original import (
 from sounds.vs_release import activate_release, release_files, store_release, store_track_displays
 from sounds.vs_tonality import update_pack_key
 from utils.audioprocessing import get_sound_type
-from utils.audioprocessing.color_schemes import BEASTWHOOSH_COLOR_SCHEME
-from utils.audioprocessing.processing import create_wave_images
 from utils.vs_audio import aac_timeline_filter, mix_filename
 
 RATE = 24000
@@ -250,30 +247,6 @@ def build_mix(sounds, manifest, directory, originals=None):
         temporary.unlink(missing_ok=True)
 
 
-def build_displays(directory, source):
-    with TemporaryDirectory(dir=directory) as temporary:
-        work = Path(temporary)
-        pcm = work / "mix.wav"
-        subprocess.run(
-            [
-                "/usr/bin/ffmpeg",
-                "-nostdin",
-                "-loglevel",
-                "error",
-                "-i",
-                str(source),
-                "-c:a",
-                "pcm_s16le",
-                str(pcm),
-            ],
-            check=True,
-        )
-        wave, spectrum = work / "wave.png", work / "spectrum.jpg"
-        create_wave_images(str(pcm), str(wave), str(spectrum), 780, 301, 2048, color_scheme=BEASTWHOOSH_COLOR_SCHEME)
-        wave.replace(directory / wave.name)
-        spectrum.replace(directory / spectrum.name)
-
-
 class Command(BaseCommand):
     help = "Build and activate synchronized previews for a published VS pack."
 
@@ -320,11 +293,11 @@ class Command(BaseCommand):
         if vs_r2.enabled() or pack.vs_r2_release:
             if manifest and not pack.vs_r2_release:
                 raise CommandError("Activate an R2 release first.")
-            if options["mix_only"] and any(
+            if manifest and any(
                 not vs_r2.matches_source(track, sounds_by_id[track["id"]]) for track in pack.vs_r2_release["tracks"]
             ):
                 raise CommandError("Original tracks have changed. Rebuild the full preview.")
-            sources = nullcontext() if options["displays_only"] else vs_r2.original_paths(pack, sounds_by_id)
+            sources = vs_r2.original_paths(pack, sounds_by_id)
             with sources as originals, TemporaryDirectory() as scratch:
                 self.build_remote(pack, sounds, sounds_by_id, originals, Path(scratch), options, manifest, pad_tails)
             if not manifest:
@@ -337,11 +310,10 @@ class Command(BaseCommand):
                 with TemporaryDirectory(dir=output) as staging:
                     work = Path(staging)
                     build_mix(sounds, manifest, work)
-                    build_displays(work, work / mix_filename(manifest))
                     updated = work / "manifest.json"
                     updated.write_text(json.dumps({k: v for k, v in manifest.items() if k != "base"}))
                     marker = vs_waves.wave_directory(pack, manifest) / "waves.json"
-                    targets = [output / name for name in (mix_filename(manifest), "wave.png", "spectrum.jpg")]
+                    targets = [output / mix_filename(manifest)]
                     backups = {}
                     for path in [*targets, marker]:
                         backup = work / ("old-" + path.name)
@@ -351,9 +323,7 @@ class Command(BaseCommand):
                     try:
                         for path in targets:
                             (work / path.name).replace(path)
-                        vs_waves.save_local(
-                            pack, manifest, targets[0], {s.pk: Path(s.locations("path")) for s in sounds}
-                        )
+                        vs_waves.save_local(pack, manifest, {s.pk: Path(s.locations("path")) for s in sounds})
                         updated.replace(directory / "manifest.json")
                     except Exception:
                         for path, backup in backups.items():
@@ -363,7 +333,7 @@ class Command(BaseCommand):
                                 path.unlink(missing_ok=True)
                         raise
             else:
-                build_displays(output, output / mix_filename(manifest))
+                vs_waves.save_local(pack, manifest, {s.pk: Path(s.locations("path")) for s in sounds})
             self.stdout.write(f"Pack {pack_id}: stereo displays ready")
             return
         version = uuid4().hex
@@ -380,11 +350,8 @@ class Command(BaseCommand):
                 pad_tails=pad_tails,
             )
             build_mix(sounds, manifest, output)
-            build_displays(output, output / mix_filename(manifest))
             archive = build_original_archive(pack, manifest, {sound.pk: sound for sound in sounds})
-            vs_waves.save_local(
-                pack, manifest, output / mix_filename(manifest), {s.pk: Path(s.locations("path")) for s in sounds}
-            )
+            vs_waves.save_local(pack, manifest, {s.pk: Path(s.locations("path")) for s in sounds})
             update_pack_key(pack, manifest, {s.pk: Path(s.locations("path")) for s in sounds})
             temporary.write_text(json.dumps(manifest), encoding="utf-8")
             temporary.replace(directory / "manifest.json")
@@ -404,12 +371,8 @@ class Command(BaseCommand):
             mix = work / mix_filename(manifest)
             if options["mix_only"]:
                 build_mix(sounds, manifest, work, originals)
-                assets.update(vs_waves.upload(manifest, mix, None if "stems.wave" in assets else originals))
-            else:
-                key = assets.get(mix.name, f"{pack.vs_r2_release['prefix']}/preview/{mix.name}")
-                vs_r2.client().download_file(vs_r2.bucket(), key, str(mix))
-            build_displays(work, mix)
-            names = (mix.name, "wave.png", "spectrum.jpg") if options["mix_only"] else ("wave.png", "spectrum.jpg")
+            assets.update(vs_waves.upload(manifest, originals, stems="stems.wave" not in assets))
+            names = (mix.name,) if options["mix_only"] else ()
             for name in names:
                 path = work / name
                 digest = vs_r2.checksum(path)
@@ -430,7 +393,6 @@ class Command(BaseCommand):
             pad_tails=pad_tails,
         )
         build_mix(sounds, manifest, output, originals)
-        build_displays(output, output / mix_filename(manifest))
         archive_target, _ = original_archive(pack, manifest, sounds_by_id)
         existing_index = pack.vs_r2_release.get("archive_index")
         existing_archive = reusable_remote_archive(pack, archive_target.stem, sounds_by_id) if existing_index else None
@@ -458,7 +420,7 @@ class Command(BaseCommand):
         def render_track(sound):
             directory = work / f"display-{sound.pk}"
             directory.mkdir()
-            build_displays(directory, originals[sound.pk])
+            (directory / "wave.png").write_bytes(vs_waves.png(vs_waves.encode(originals[sound.pk], 2048)[2:]))
             return directory
 
         displays = store_track_displays(sounds_by_id, pack.vs_r2_release, render=render_track)

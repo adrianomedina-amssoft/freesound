@@ -4,8 +4,7 @@
         // The card player may create its image after the module fails.
         for (const host of document.querySelectorAll('[data-vs-wave]')) {
             const image = host.matches('img') ? host : host.querySelector('.bw-player__img');
-            if (host === image) host.dataset.wave = host.dataset.png;
-            else host.dataset.waveform = host.dataset.png;
+            if (host !== image) host.dataset.waveform = host.dataset.png;
             if (image?.src.startsWith('data:')) image.src = host.dataset.png;
         }
     });

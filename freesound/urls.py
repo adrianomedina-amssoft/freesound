@@ -60,6 +60,7 @@ urlpatterns = [
     path("vs/<int:pack_id>/", multitrack.detail, name="vs-detail-legacy"),
     path("vs/<int:pack_id>/interact/", multitrack.interact, name="vs-interact"),
     path("vs/<int:pack_id>/<slug:slug>/", multitrack.detail, name="vs-detail"),
+    path("vs/sugestoes/", multitrack.suggestions, name="vs-suggestions"),
     path("vs/", multitrack.legacy_catalog, name="vs-catalog-legacy"),
     path("vs/mix/<int:pack_id>/<str:version>/", multitrack.mix, name="vs-mix"),
     path("vs/mix/<int:pack_id>/<str:version>/<str:display>/", multitrack.mix, name="vs-mix-display"),

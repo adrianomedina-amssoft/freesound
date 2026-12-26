@@ -1,13 +1,16 @@
 import gzip
 import json
+import re
 import struct
 import subprocess
+import unicodedata
 import wave
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import numpy as np
 from django.core.management.base import CommandError
+from PIL import Image, ImageDraw
 
 from sounds import vs_r2
 from sounds.multitrack import wave_directory, wave_sources
@@ -77,10 +80,81 @@ def encode_blocks(source, count, instrument):
     return struct.pack("<H", count) + values[np.arange(count) * bins // count].tobytes()
 
 
-def render(manifest, mix, originals=None):
-    """Encode in manifest order. The mixer may display a different order."""
-    yield "main", gzip.compress(b"VS01" + encode(mix, 4096, instrument=False), mtime=0)
-    if originals is not None:
+def visual_instrument(label):
+    name = unicodedata.normalize("NFKD", label.casefold()).encode("ascii", "ignore").decode()
+    return {"click", "clique", "metronomo", "metronome", "guide", "guia"}.isdisjoint(re.findall("[a-z]+", name))
+
+
+def instrumental(manifest, originals, path):
+    samples = round(manifest["duration"] * 24000)
+    command = ["/usr/bin/ffmpeg", "-nostdin", "-v", "error"]
+    filters = []
+    for stem in manifest["stems"]:
+        if not visual_instrument(stem["label"]):
+            continue
+        source = Path(originals[stem["id"]])
+        command.extend(["-i", str(source)])
+        trim = aac_timeline_filter(source) + "," if source.suffix.lower() == ".m4a" else ""
+        i = len(filters)
+        filters.append(f"[{i}:a]{trim}aformat=sample_fmts=flt:sample_rates=24000:channel_layouts=stereo[a{i}]")
+    if not filters:
+        return np.zeros(4096, dtype=np.uint8), np.tile(np.array([-32768, 0], dtype="<i2"), (4096, 1))
+    inputs = "".join(f"[a{i}]" for i in range(len(filters)))
+    filters.append(f"{inputs}amix=inputs={len(filters)}:normalize=0,apad,atrim=end_sample={samples}[out]")
+    subprocess.run(
+        command + ["-filter_complex", ";".join(filters), "-map", "[out]", "-f", "f32le", str(path)], check=True
+    )
+    pcm = np.memmap(path, dtype="<f4", mode="r", shape=(samples, 2))
+    bins = min(samples, 4096)
+    edges = np.arange(bins + 1) * samples // bins
+    peaks = np.zeros(bins)
+    colors = np.zeros(bins, dtype=np.uint8)
+    meter = np.zeros((bins, 2), dtype="<i2")
+    meter[:, 0] = -32768
+    freqs = np.fft.rfftfreq(4096, 1 / 24000)
+    for i in range(bins):
+        block = pcm[edges[i] : edges[i + 1]]
+        pos, ch = divmod(np.abs(block).argmax(), 2)
+        peak = peaks[i] = abs(block[pos, ch])
+        if not peak:
+            continue
+        meter[i, 0] = round(200 * np.log10(peak))
+        if len(block) < 1024:
+            start = max(0, min(samples - 1024, edges[i] + pos - 512))
+            block = pcm[start : start + 1024]
+        window = np.hanning(len(block) + 2)[1:-1]
+        spectrum = abs(np.fft.rfft(block[:, ch] * window, n=max(4096, len(block))))
+        hz = freqs if len(block) <= 4096 else np.fft.rfftfreq(len(block), 1 / 24000)
+        meter[i, 1] = round(hz[spectrum.argmax()])
+        centroid = (spectrum * hz).sum() / (spectrum.sum() + 1e-12)
+        colors[i] = round(7 * min(1, max(0, np.log10(max(1, centroid) / 100) / 2)))
+    levels = np.rint(peaks * (21.7 / peaks.max())).astype(np.uint8) if peaks.any() else colors
+    indexes = np.arange(4096) * bins // 4096
+    return ((levels << 3) | np.where(levels, colors, np.uint8(0)))[indexes], meter[indexes]
+
+
+def png(row):
+    from io import BytesIO
+
+    image = Image.new("RGBA", (len(row), 101))
+    draw = ImageDraw.Draw(image)
+    palette = ["#1d9fb5", "#10b69b", "#00c67a", "#00dc50", "#75d643", "#daca3c", "#ffc83a", "#ff0046"]
+    for x, v in enumerate(row):
+        h = round(int(v >> 3) * 50 / 31)
+        if h:
+            draw.line((x, 50 - h, x, 50 + h), fill=palette[v & 7])
+    data = BytesIO()
+    image.save(data, format="PNG")
+    return data.getvalue()
+
+
+def render(manifest, originals, *, stems=True):
+    with TemporaryDirectory() as tmp:
+        row, meter = instrumental(manifest, originals, Path(tmp) / "mix.raw")
+    yield "main", gzip.compress(b"VS01" + struct.pack("<H", 4096) + row.tobytes(), mtime=0)
+    yield "meter", gzip.compress(b"VM01" + meter.tobytes(), mtime=0)
+    yield "png", png(row)
+    if stems:
         tracks = bytearray(b"VS01")
         for stem in manifest["stems"]:
             count = 4096 if stem["label"].strip().casefold() == "clique" else 2048
@@ -88,16 +162,16 @@ def render(manifest, mix, originals=None):
         yield "stems", gzip.compress(tracks, mtime=0)
 
 
-def save_local(pack, manifest, mix, originals):
+def save_local(pack, manifest, originals):
     base = wave_directory(pack, manifest)
     index = {"sources": wave_sources(pack, manifest)}
     base.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=base) as tmp:
         work = Path(tmp)
-        for role, data in render(manifest, mix, originals):
+        for role, data in render(manifest, originals):
             path = work / role
             path.write_bytes(data)
-            filename = vs_r2.checksum(path) + ".wave"
+            filename = vs_r2.checksum(path) + (".png" if role == "png" else ".wave")
             path.replace(base / filename)
             index[role] = filename
         if index["sources"] != wave_sources(pack, manifest):
@@ -109,18 +183,18 @@ def save_local(pack, manifest, mix, originals):
 
 def upload_asset(path, role):
     digest = vs_r2.checksum(path)
-    if path.suffix == ".wave" and path.stem != digest:
+    if path.suffix in {".wave", ".png"} and path.stem != digest:
         raise CommandError("Canvas file changed. Run build_vs_waves again.")
-    key = f"vs-assets/{digest}/{role}.wave"
+    key = f"vs-assets/{digest}/" + ("wave.png" if role == "png" else role + ".wave")
     vs_r2.upload_file(key, path, digest)
     return key
 
 
-def upload(manifest, mix, originals=None):
+def upload(manifest, originals, *, stems=True):
     with TemporaryDirectory() as tmp:
         assets = {}
-        for role, data in render(manifest, mix, originals):
+        for role, data in render(manifest, originals, stems=stems):
             path = Path(tmp) / role
             path.write_bytes(data)
-            assets[role + ".wave"] = upload_asset(path, role)
+            assets["wave.png" if role == "png" else role + ".wave"] = upload_asset(path, role)
         return assets

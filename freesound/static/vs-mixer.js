@@ -226,11 +226,15 @@
     });
   };
 
+  function clock(value) {
+    const whole = Math.floor(value);
+    return Math.floor(whole / 60) + ':' + String(whole % 60).padStart(2, '0');
+  }
+
   function showTime(value) {
     seek.value = value;
     root.style.setProperty("--vs-position", (100 * value / manifest.duration) + "%");
-    const whole = Math.floor(value);
-    time.textContent = Math.floor(whole / 60) + ':' + String(whole % 60).padStart(2, '0');
+    time.textContent = clock(value);
     seek.setAttribute('aria-valuetext', time.textContent);
   }
 
@@ -720,51 +724,59 @@
     });
   }
   const graph = root.querySelector('.vs-main-wave');
-  const image = graph?.querySelector('img');
-  const spectrumButton = root.querySelector('[data-spectrum-toggle]');
-  const rulerButton = root.querySelector('[data-ruler]');
-  const readout = root.querySelector('[data-ruler-value]');
-  let showingSpectrum = false;
-  let rulerActive = false;
-  let cursorHeight = 0.25;
-  function updateReadout() {
-    if (showingSpectrum) {
-      // The spectrogram image uses the same logarithmic scale as the native player.
-      const rate = manifest.sample_rate || 24000;
-      const hz = 100 * Math.pow(22050 / 100, 1 - cursorHeight) * rate / 44100;
-      readout.value = hz >= 1000 ? (hz / 1000).toFixed(2) + ' kHz' : hz.toFixed(1) + ' Hz';
-    } else {
-      const amplitude = Math.abs(1 - 2 * cursorHeight);
-      readout.value = (amplitude ? (20 * Math.log10(amplitude)).toFixed(1) : '−∞') + ' dB';
+  const meter = graph?.querySelector('[data-meter]');
+  if (meter) {
+    let data, loading, ratio;
+    const db = new Intl.NumberFormat(document.documentElement.lang || undefined, {
+      minimumFractionDigits: 1, maximumFractionDigits: 1
+    });
+
+    function display() {
+      if (ratio === undefined || !data) return;
+      const offset = 4 + 4 * Math.min(4095, Math.floor(ratio * 4096));
+      const peak = data.getInt16(offset, true);
+      const hz = data.getUint16(offset + 2, true);
+      const level = peak === -32768 ? '−∞' : db.format(peak / 10);
+      meter.textContent = clock(ratio * manifest.duration) + ' · ' + level + ' dBFS · ' + (hz || '—') + ' Hz';
+      meter.hidden = false;
+      const space = graph.clientWidth - meter.offsetWidth;
+      meter.style.left = Math.max(0, Math.min(space, ratio * graph.clientWidth - meter.offsetWidth / 2)) + 'px';
     }
-  }
-  function measure(event) {
-    const box = image.getBoundingClientRect();
-    if (!box.height) return;
-    cursorHeight = Math.max(0, Math.min(1, (event.clientY - box.top) / box.height));
-    updateReadout();
-  }
-  if (image?.dataset?.spectrum && spectrumButton) {
-    spectrumButton.disabled = false;
-    spectrumButton.addEventListener('click', () => {
-      showingSpectrum = !showingSpectrum;
-      image.src = showingSpectrum ? image.dataset.spectrum : image.dataset.wave;
-      spectrumButton.setAttribute('aria-pressed', showingSpectrum);
-      if (rulerActive) updateReadout();
-    });
-  }
-  if (image && rulerButton && readout) {
-    rulerButton.disabled = false;
-    rulerButton.addEventListener('click', () => {
-      rulerActive = !rulerActive;
-      rulerButton.setAttribute('aria-pressed', rulerActive);
-      graph.classList.toggle('vs-main-wave--measure', rulerActive);
-      readout.hidden = !rulerActive;
-      if (rulerActive) updateReadout();
-    });
-    graph.addEventListener('pointermove', (event) => {
-      if (rulerActive) measure(event);
-    });
+
+    async function inspect(value) {
+      ratio = Math.max(0, Math.min(1, value));
+      if (data) return display();
+      if (loading) return;
+      loading = true;
+      try {
+        const response = await fetch(meter.dataset.meter, {signal: AbortSignal.timeout(10000)});
+        if (!response.ok) return;
+        const view = new DataView(await response.arrayBuffer());
+        if (view.byteLength !== 4 + 4096 * 4 || view.getUint32(0) !== 0x564d3031) return; // VM01
+        data = view;
+        display();
+      } catch {
+        // Measurements are optional. Seeking remains available.
+      }
+    }
+
+    function hide() {
+      ratio = undefined;
+      meter.hidden = true;
+      if (!data) loading = false;
+    }
+    function point(event) {
+      const box = graph.getBoundingClientRect();
+      if (event.isPrimary && box.width) inspect((event.clientX - box.left) / box.width);
+    }
+    graph.addEventListener('pointerdown', point);
+    graph.addEventListener('pointermove', point);
+    graph.addEventListener('pointerleave', hide);
+    graph.addEventListener('pointercancel', hide);
+    graph.addEventListener('pointerup', event => { if (event.pointerType === 'touch') hide(); });
+    seek.addEventListener('input', () => inspect(Number(seek.value) / manifest.duration));
+    seek.addEventListener('blur', hide);
+    window.addEventListener('blur', hide);
   }
   play.addEventListener('click', () => {
     const draft = seekDraft;
@@ -869,10 +881,6 @@
       if (event.target === seek) return;
       if (event.detail === 0) {
         seek.focus();
-        return;
-      }
-      if (wave === graph && rulerActive) {
-        measure(event);
         return;
       }
       const box = wave.getBoundingClientRect();

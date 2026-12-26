@@ -568,7 +568,7 @@ const createPlayerImage = (parentNode, audioElement, playerSize) => {
   }
   if (playerSize !== 'minimal') {
     const startWithSpectrum =
-      document.cookie.indexOf('preferSpectrogram=yes') > -1;
+      Boolean(parentNode.dataset.spectrum) && document.cookie.indexOf('preferSpectrogram=yes') > -1;
     const { waveform, spectrum, title } = parentNode.dataset;
     const playerImage = document.createElement('img');
     playerImage.setAttribute('loading', 'lazy');
@@ -597,7 +597,7 @@ const createPlayerImage = (parentNode, audioElement, playerSize) => {
 
     imageContainer.addEventListener('pointerup', evt => {
       // We use "pointerup" here so we can distinguish between mouse and touch events
-      if (evt.altKey) {
+      if (evt.altKey && spectrum) {
         toggleSpectrogramWaveform(playerImage, parentNode.dataset.waveform, spectrum, playerSize);
       } else {
         const clickPosition = evt.offsetX;

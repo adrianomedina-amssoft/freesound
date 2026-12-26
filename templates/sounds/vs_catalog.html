@@ -2,29 +2,31 @@
 {% load bw_templatetags l10n static %}
 {% block title %}{% translate 'VS Catalog' %}{% endblock %}
 {% block map_scripts %}{% endblock %}
-{% block navbar %}{% include 'molecules/navbar_front_page.html' %}{% endblock %}
+{% block navbar %}
+    {% if selected_artist %}{{ block.super }}{% else %}{% include 'molecules/navbar_front_page.html' %}{% endif %}
+{% endblock %}
 {% block content %}
 <main class="container v-spacing-5">
     <div class="bw-front__hero-container">
         <header><h1>{% translate 'VS Catalog' %}</h1></header>
         <div class="bw-front__hero-container--search">
             <form class="vs-catalog-search" role="search" method="get" action="{% url 'vs-catalog' %}">
-                <input name="q" type="search" class="bw-front__hero-search" maxlength="120"
-                       aria-label="{% translate 'Search by song or artist' %}"
-                       placeholder="{% translate 'Search by song or artist' %}" value="{{ query }}">
-                {% if artists %}
-                    <select id="vs-artist-filter" name="artista" data-native-select aria-label="{% translate 'Artist or band' %}">
-                        <option value="">{% translate "All artists" %}</option>
-                        {% for artist in artists %}
-                            <option value="{{ artist.pk|unlocalize }}"{% if selected_artist.pk == artist.pk %} selected{% endif %}>{{ artist }}</option>
-                        {% endfor %}
-                    </select>
+                {% if selected_artist %}
+                    <input type="hidden" name="artista" value="{{ selected_artist.pk|unlocalize }}">
+                    {% blocktranslate with artist=selected_artist asvar search_prompt %}Search songs by {{ artist }}{% endblocktranslate %}
+                {% else %}
+                    {% translate "Search by song or artist" as search_prompt %}
                 {% endif %}
+                <input name="q" type="search" class="bw-front__hero-search" maxlength="120" autocomplete="off"
+                       aria-label="{{ search_prompt }}" placeholder="{{ search_prompt }}" value="{{ query }}">
                 <button type="submit" class="btn-primary" aria-label="{% translate 'Search' %}">
                     <i class="bw-icon-search" aria-hidden="true"></i>
                 </button>
             </form>
-            <script src="{% static 'vs-catalog.js' %}" defer></script>
+            {% if selected_artist %}
+                <a class="vs-artist-chip" href="{% url 'vs-catalog' %}{% if query %}?q={{ query|urlencode }}{% endif %}"
+                   aria-label="{% translate 'Remove artist filter' %} {{ selected_artist }}">{{ selected_artist }} <span aria-hidden="true">×</span></a>
+            {% endif %}
         </div>
     </div>
     <div class="row">

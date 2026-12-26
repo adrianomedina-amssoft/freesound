@@ -102,7 +102,11 @@ class VSFormatTests(TestCase):
             self.assertEqual(license.icon_name, "download")
             call_command("build_vs_preview", pack.pk)
             manifest = manifest_for(pack)
-            self.assertEqual(set(local_waves(pack, manifest)), {"main", "stems"})
+            self.assertEqual(set(local_waves(pack, manifest)), {"main", "stems", "meter", "png"})
+            png = local_waves(pack, manifest)["png"]
+            fallback = self.client.get(reverse("vs-mix-display", args=[pack.pk, manifest["version"], png]))
+            self.assertEqual(fallback["Content-Type"], "image/png")
+            self.assertTrue(fallback.content.startswith(b"\x89PNG"))
             self.assertEqual(manifest["preview_codec"], "opus")
             self.assertEqual(manifest["chunks"], 2)
             self.assertAlmostEqual(manifest["duration"], 9.333, places=4)
@@ -313,3 +317,35 @@ class VSFormatTests(TestCase):
             str(path),
         )
         self.assertEqual(actual.decode().strip(), codec)
+
+
+class InstrumentalTests(TestCase):
+    def test_meter(self):
+        import wave
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        import numpy as np
+
+        from sounds import vs_waves
+
+        for label in ("Click1", "01Clique", "guide_voice", "Guia2", "Metronome"):
+            self.assertFalse(vs_waves.visual_instrument(label))
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            src = root / "ref.wav"
+            manifest = {
+                "duration": 3,
+                "stems": [{"label": "Clique", "id": 1}, {"label": "Guia", "id": 2}, {"label": "Bass", "id": 3}],
+            }
+            for hz in (100, 440, 1000):
+                signal = (16384 * np.sin(2 * np.pi * hz * np.arange(48000) / 24000)).astype("<i2")
+                with wave.open(str(src), "wb") as f:
+                    f.setparams((2, 2, 24000, 0, "NONE", ""))
+                    f.writeframes(np.stack([signal, -signal], axis=1).tobytes())
+                row, data = vs_waves.instrumental(manifest, {3: src}, root / str(hz))
+                self.assertEqual(row.max() >> 3, 22)
+                self.assertAlmostEqual(float(data[:2700, 0].max()) / 10, -6, delta=0.5)
+                self.assertAlmostEqual(float(np.median(data[:2700, 1])), hz, delta=6)
+                self.assertTrue((data[2800:, 0] == -32768).all())
+                self.assertFalse(row[2800:].any())

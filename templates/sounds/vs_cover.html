@@ -1,7 +1,8 @@
+{% load static %}
 <span class="vs-artwork" aria-hidden="true">
-    {% if card.cover or card.spectrum %}
-        <img src="{{ card.cover|default:card.spectrum }}" alt="" width="640" height="640">
+    {% if card.cover %}
+        <img src="{{ card.cover }}" alt="" width="640" height="640">
     {% else %}
-        <i class="bw-icon-stack"></i>
+        <img src="{% static 'bw-frontend/styles/assets/logos/logo-white.svg' %}" alt="" width="64" height="64" style="object-fit:contain;padding:15%;box-sizing:border-box">
     {% endif %}
 </span>

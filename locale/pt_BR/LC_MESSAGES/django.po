@@ -5289,9 +5289,6 @@ msgstr "Não foi possível mover %(file)s. Tente descrever o arquivo novamente."
 msgid "A pack with this name has a different artist. Select the existing pack or edit its artist."
 msgstr "Já existe um pacote com esse nome e outro vínculo de artista. Selecione o pacote existente ou edite o artista dele."
 
-msgid "All artists"
-msgstr "Todos os artistas"
-
 msgid "Filter"
 msgstr "Filtrar"
 
@@ -6426,3 +6423,24 @@ msgstr "Você já pode explorar o catálogo e ouvir as prévias."
 
 msgid "When the platform is ready, you will be able to create an account, sign in and download multitracks."
 msgstr "Quando a plataforma estiver pronta, você poderá criar sua conta, entrar e baixar os VS."
+
+msgid "Artists"
+msgstr "Artistas"
+
+msgid "Songs"
+msgstr "Músicas"
+
+msgid "song"
+msgstr "música"
+
+msgid "songs"
+msgstr "músicas"
+
+msgid "View all results"
+msgstr "Ver todos os resultados"
+
+msgid "Remove artist filter"
+msgstr "Remover filtro de artista"
+
+msgid "Search songs by %(artist)s"
+msgstr "Buscar músicas de %(artist)s"

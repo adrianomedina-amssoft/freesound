@@ -3,8 +3,9 @@
     {% if embedded %}
         {% if mix_card.wave %}
         <div class="vs-stem__wave vs-main-wave w-100" data-wave-seek>
-            <img {% if mix_card.waves.main %}data-vs-wave="{{ mix_card.waves.main }}" data-png="{{ mix_card.wave }}" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" data-wave="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="{% else %}src="{{ mix_card.wave }}" data-wave="{{ mix_card.wave }}"{% endif %} data-spectrum="{{ mix_card.spectrum }}" alt="">
+            <img {% if mix_card.waves.main %}data-vs-wave="{{ mix_card.waves.main }}" data-png="{{ mix_card.wave }}" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="{% else %}src="{{ mix_card.wave }}"{% endif %} alt="">
             <span class="vs-stem__head" aria-hidden="true"></span>
+            {% if mix_card.waves.meter %}<span class="vs-meter" aria-hidden="true" data-meter="{{ mix_card.waves.meter }}" hidden></span>{% endif %}
             <input id="vs-position" aria-label="{% translate 'Advance on the main waveform' %}" type="range" min="0" max="1" value="0" step="any" disabled>
         </div>
         {% endif %}
@@ -23,13 +24,6 @@
             <span class="vs-preview-spinner" aria-hidden="true"></span>
             <span data-play-label>{% translate "Play" %}</span>
         </button>
-        {% if embedded and mix_card.wave %}
-            {% if mix_card.spectrum %}
-            <button type="button" class="btn-secondary" data-spectrum-toggle aria-pressed="false" aria-label="{% translate 'Spectrogram/Waveform' %}" title="{% translate 'Spectrogram/Waveform' %}" disabled><i class="bw-icon-spectrogram" aria-hidden="true"></i></button>
-            {% endif %}
-            <button type="button" class="btn-secondary" data-ruler aria-pressed="false" aria-label="{% translate 'Ruler' %}" title="{% translate 'Ruler' %}" disabled><i class="bw-icon-ruler" aria-hidden="true"></i></button>
-            <output data-ruler-value hidden></output>
-        {% endif %}
     </div>
     {% if export_enabled %}
     <div class="vs-transport vs-transport--pitch" data-vs-pitch data-original-key="{{ pack.vs_original_key }}" data-module="{% static 'vendor/signalsmith/SignalsmithStretch.mjs' %}" data-login="{{ export_login }}">

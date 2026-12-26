@@ -86,7 +86,6 @@ def store_release(
     if upload:
         release["assets"] = vs_waves.upload(
             manifest,
-            files["preview/" + mix_filename(manifest)],
             {track["id"]: files[track["original"]] for track in tracks},
         )
         with ThreadPoolExecutor(max_workers=8) as pool:
@@ -157,6 +156,8 @@ def adopt_release(prefix, sounds):
 
 def validate_wave_assets(assets, *, check_remote=False):
     names = ("main.wave", "stems.wave")
+    if "meter.wave" in assets:
+        names += ("meter.wave",)
     if not check_remote and not any(name in assets for name in names):
         return  # Releases created before Canvas only contain the PNG fallback.
     for name in names:
@@ -208,10 +209,10 @@ def verify_release_objects(release, inventory):
     include("original.zip", release.get("archive"))
     if release["cover"]:
         include("cover.jpg", release["cover"])
-    for name in (mix_filename(manifest), "wave.png", "spectrum.jpg"):
+    for name in (mix_filename(manifest), "wave.png"):
         include(f"preview/{name}", release.get("assets", {}).get(name))
     validate_wave_assets(release.get("assets", {}))
-    for name in ("main.wave", "stems.wave"):
+    for name in ("main.wave", "stems.wave", "meter.wave"):
         if key := release.get("assets", {}).get(name):
             include(name, key)
     for assets in release.get("track_displays", {}).values():
@@ -277,7 +278,6 @@ def store_track_displays(sounds, previous=None, *, render=None):
         assets = dict(previous_displays.get(str(pk), {})) if old_track and not changed else {}
         paths = {
             "wave.png": Path(sound.locations("display.wave.M.path")),
-            "spectrum.jpg": Path(sound.locations("display.spectral.M.path")),
         }
         if changed and render is None:
             raise CommandError(f"Original track {pk} changed. Rebuild the full preview.")
@@ -301,7 +301,7 @@ def release_files(manifest, output, manifest_path, originals, archive, cover):
         files["original.zip"] = archive
     for path in output.rglob("*"):
         # Earlier local pilots stored their Canvas cache alongside the audio.
-        if path.is_file() and path.name != "waves.json" and path.suffix != ".wave":
+        if path.is_file() and path.name not in {"waves.json", "spectrum.jpg", "wave.png"} and path.suffix != ".wave":
             files[f"preview/{path.relative_to(output).as_posix()}"] = path
     if cover and cover.is_file():
         files["cover.jpg"] = cover

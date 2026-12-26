@@ -126,6 +126,17 @@ class VSArtistTests(TestCase):
         self.assertIsNone(unknown.vs_artist_id)
         self.assertEqual(self.client.get(home, {"artista": "invalid"}).status_code, 404)
 
+    def test_qualified_artist_name_in_catalog_and_suggestions(self):
+        other = VSArtist.objects.create(name="Fernandinho", qualifier="Outro intérprete")
+        self.visible_pack("Único", self.artist)
+        pack = self.visible_pack("Outro louvor", other)
+        params = {"q": "Fernandinho (Outro interprete)"}
+        page = self.client.get(reverse("vs-catalog"), params)
+        self.assertEqual([card["pack"].pk for card in page.context["cards"]], [pack.pk])
+        data = self.client.get(reverse("vs-suggestions"), params).json()
+        self.assertEqual([a["id"] for a in data["artists"]], [other.pk])
+        self.assertEqual([s["url"] for s in data["songs"]], [detail_url(pack)])
+
     def test_describing_and_editing_link_an_existing_artist_without_changing_url(self):
         self.client.force_login(self.publisher)
         response = self.client.post(
@@ -212,7 +223,7 @@ class VSArtistTests(TestCase):
         pack.refresh_from_db()
         self.assertEqual(pack.vs_title, "Único — Acústico")
 
-    def test_artist_filter_options_only_include_visible_packs(self):
+    def test_suggestions_only_include_visible_packs(self):
         hidden_artist = VSArtist.objects.create(name="Artista em moderação")
         hidden = self.visible_pack("Ainda em moderação", hidden_artist)
         Sound.objects.filter(pack=hidden).update(moderation_state="PE")
@@ -221,13 +232,65 @@ class VSArtistTests(TestCase):
         self.visible_pack("Único — Fernandinho", self.artist)
         home = reverse("vs-catalog")
 
-        for params in ({}, {"q": "Único"}, {"artista": self.artist.pk}):
-            with self.subTest(params=params):
-                self.assertEqual(
-                    {artist.pk for artist in self.client.get(home, params).context["artists"]},
-                    {self.artist.pk, other_artist.pk},
-                )
+        endpoint = reverse("vs-suggestions")
+        for query in ("moderação", "ainda", "f"):
+            response = self.client.get(endpoint, {"q": query}).json()
+            self.assertEqual(response["artists"], [])
+            self.assertEqual(response["songs"], [])
+        self.assertNotContains(self.client.get(home), "vs-artist-filter")
         self.assertEqual(self.client.get(home, {"artista": hidden_artist.pk}).status_code, 404)
+        for query in ("", "ainda"):
+            self.assertEqual(self.client.get(endpoint, {"artista": hidden_artist.pk, "q": query}).status_code, 404)
+            data = self.client.get(endpoint, {"artista": self.artist.pk, "q": query}).json()
+            self.assertEqual(data["songs"], [])
+            self.assertEqual(self.client.get(data["url"]).status_code, 200)
+
+    def test_suggestions_with_scope_and_accents(self):
+        pack = self.visible_pack("Único — Fernandinho", self.artist)
+        self.visible_pack("Seu Sangue — Fernandinho", self.artist)
+        self.visible_pack("Único — Outro", VSArtist.objects.create(name="Outro"))
+        endpoint = reverse("vs-suggestions")
+        data = self.client.get(endpoint, {"q": "FERNÁ"}).json()
+        self.assertEqual(
+            data["artists"], [dict(id=self.artist.pk, name="Fernandinho", count=2, url=f"/?artista={self.artist.pk}")]
+        )
+        self.assertEqual(len(data["songs"]), 2)
+        data = self.client.get(endpoint, {"q": "unico", "artista": self.artist.pk}).json()
+        self.assertFalse(data["artists"])
+        self.assertEqual([s["url"] for s in data["songs"]], [detail_url(pack)])
+        self.assertIn("artista=", data["url"])
+        self.assertEqual(self.client.get(endpoint, {"q": "test", "artista": "bad"}).status_code, 404)
+
+    def test_suggestions_do_not_load_artist_directory(self):
+        from django.test import RequestFactory
+
+        from sounds.multitrack import suggestions
+
+        VSArtist.objects.bulk_create([VSArtist(name=f"Artist {i}", normalized_name=f"artist {i}") for i in range(1000)])
+        for i in range(6):
+            self.visible_pack(f"Song {i}", self.artist)
+        request = RequestFactory().get("/vs/sugestoes/", {"q": "fern"})
+        with self.assertNumQueries(4):
+            response = suggestions(request)
+        self.assertEqual(response.status_code, 200)
+
+    def test_artist_count_across_batches_skips_moderated_packs(self):
+        for i in range(33):
+            self.visible_pack(f"Song {i}", self.artist)
+        hidden = self.visible_pack("Hidden", self.artist)
+        Sound.objects.filter(pack=hidden).update(moderation_state="PE")
+        data = self.client.get(reverse("vs-suggestions"), {"q": "fern"}).json()
+        self.assertEqual([a["count"] for a in data["artists"]], [33])
+        self.assertEqual(len(data["songs"]), 5)
+
+    def test_suggestion_limits_and_ranking(self):
+        for label in ("Nova Luz", "Luz do dia", "Luz", "Luz 1", "Luz 2", "Luz 3"):
+            self.visible_pack(label, VSArtist.objects.create(name=label))
+        result = self.client.get(reverse("vs-suggestions"), {"q": "luz"}).json()
+        self.assertEqual(len(result["artists"]), 3)
+        self.assertEqual(len(result["songs"]), 5)
+        self.assertEqual(result["artists"][0]["name"], "Luz")
+        self.assertEqual(result["songs"][0]["title"], "Luz")
 
     @override_settings(VS_EXPORT_ENABLED=True)
     def test_mixer_selects_ready_export_for_signed_pitch(self):
@@ -280,7 +343,7 @@ class VSArtistTests(TestCase):
         page = self.client.get(reverse("vs-catalog"), {"q": "Sangue", "artista": self.artist.pk})
         self.assertEqual([card["pack"].pk for card in page.context["cards"]], [pack.pk])
         self.assertContains(page, 'value="Sangue"')
-        self.assertContains(page, f'value="{self.artist.pk}" selected')
+        self.assertContains(page, f'value="{self.artist.pk}"')
         detail = self.client.get(detail_url(pack))
         self.assertContains(detail, 'id="vs-position"', count=1)
         self.assertNotContains(detail, 'for="vs-position"')

@@ -9,7 +9,7 @@ version of the logo with text if the "bw-nav--expanded" is added to the navbar.{
                 <a href="/" class="no-hover"></a>
             </div>{% endif %}
             <div class="input-wrapper">
-                <input name="q" type="search" placeholder="{% translate "Search VS" %}" autocomplete="off" />
+                <input name="q" type="search" maxlength="120" placeholder="{% translate "Search VS" %}" aria-label="{% translate 'Search VS' %}" autocomplete="off"  />
             </div>
         </div>
         </form>

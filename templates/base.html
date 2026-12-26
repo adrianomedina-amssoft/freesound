@@ -61,6 +61,14 @@
         {% comment %}This block can be overriden by pages that use a different navbar{% endcomment %}
         {% include 'molecules/navbar.html' %}
         {% endblock %}
+        {% url 'vs-suggestions' as vs_suggestions %}
+        {% if vs_suggestions %}
+            <script src="{% static 'vs-catalog.js' %}" defer data-endpoint="{{ vs_suggestions }}"
+                    data-artists="{% translate 'Artists' %}" data-songs="{% translate 'Songs' %}"
+                    data-song="{% translate 'song' %}" data-plural="{% translate 'songs' %}"
+                    data-empty="{% translate 'No VS found.' %}" data-all="{% translate 'View all results' %}"
+                    data-cover="{% static 'bw-frontend/styles/assets/logos/logo-white.svg' %}"></script>
+        {% endif %}
         {% block update_notice %}
         <aside id="vs-update-notice" hidden>
             <div class="container">

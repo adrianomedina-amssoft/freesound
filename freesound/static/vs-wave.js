@@ -17,7 +17,7 @@ async function decode(url) {
 
 const palette = ['#1d9fb5','#10b69b','#00c67a','#00dc50','#75d643','#daca3c','#ffc83a','#ff0046'];
 
-function paint(canvas, image, row) {
+function paint(canvas, image, row, heightFactor) {
   const w = image.clientWidth, h = image.clientHeight;
   if (!w || !h) return;
   const scale = window.devicePixelRatio || 1;
@@ -36,7 +36,7 @@ function paint(canvas, image, row) {
       total += row[i] >> 3;
       if ((row[i] >> 3) > (peak >> 3)) peak = row[i];
     }
-    const radius = mid * (total / (end-start) * .72 + (peak >> 3) * .28) / 31;
+    const radius = mid * heightFactor * (total / (end-start) * .72 + (peak >> 3) * .28) / 31;
     ctx.fillStyle = palette[peak & 7];
     ctx.fillRect(x, mid - radius, 1, radius * 2);
   }
@@ -47,42 +47,28 @@ function attach(host, image) {
   const canvas = document.createElement('canvas');
   canvas.style.cssText = 'position:absolute;left:0;top:50%;transform:translateY(-50%);pointer-events:none';
   canvas.setAttribute('aria-hidden', 'true');
-  const isWave = () => image.src.startsWith('data:');
-  let row, failed = false;
   function fallback() {
-    failed = true;
     canvas.remove();
-    if (image === host) image.dataset.wave = png;
-    else host.dataset.waveform = png;
-    if (isWave()) image.src = png;
+    if (image !== host) host.dataset.waveform = png;
+    image.src = png;
   }
   if (!window.ResizeObserver || !window.IntersectionObserver || !canvas.getContext('2d')) return fallback();
-  const redraw = () => {
-    canvas.hidden = !isWave();
-    if (!canvas.hidden && row) paint(canvas, image, row);
-  };
   const visible = new IntersectionObserver(async entries => {
-    if (!entries.some(entry => entry.isIntersecting) || !isWave() || failed) return;
+    if (!entries.some(entry => entry.isIntersecting)) return;
     visible.disconnect();
     try {
       if (!resources.has(vsWave)) resources.set(vsWave, decode(vsWave));
       const rows = await resources.get(vsWave);
       const expected = index === undefined ? 1 : host.closest('.vs-stems').children.length;
       if (rows.length !== expected) throw Error();
-      row = rows[Number(index || 0)];
+      const row = rows[Number(index || 0)];
       if (!row) throw Error();
       image.after(canvas);
+      const redraw = () => paint(canvas, image, row, index === undefined ? 0.5 : 1);
       redraw();
       new ResizeObserver(redraw).observe(image);
     } catch { fallback(); }
   });
-  new MutationObserver(() => {
-    redraw();
-    if (!row && !failed && isWave()) {
-      visible.disconnect();
-      visible.observe(image);
-    }
-  }).observe(image, {attributes:true, attributeFilter:['src']});
   visible.observe(image);
 }
 
